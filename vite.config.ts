@@ -1,2 +1,2 @@
 import { defineConfig } from 'vite';
-export default defineConfig({server:{allowedHosts:true}});
+export default defineConfig({ server: { allowedHosts: true } });

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Relay — Wi-Fi handoff</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="assets/gsap.min.js"></script>
+  </head>
+  <body>
+    <main
+      id="film"
+      data-composition-id="wifi-handoff"
+      data-width="1600"
+      data-height="900"
+      data-duration="43"
+    >
+      <section id="scan" class="clip scene" data-start="0" data-duration="6" data-track-index="0">
+        <div class="scene-inner">
+          <header>
+            <span class="wordmark"><img src="assets/relay.svg" alt="" />relay<span>.</span></span
+            ><span>Guest support · Lindenhof</span>
+          </header>
+          <div class="hero-copy enter">
+            <p class="eyebrow">APARTMENT 201</p>
+            <h1>The Wi‑Fi is down.</h1>
+            <p class="deck">Scan the room’s QR code to get help.</p>
+          </div>
+          <div class="qr-card enter">
+            <img src="assets/apartment-201-qr.png" alt="Relay guest QR code for apartment 201" />
+            <strong>Apartment 201</strong>
+            <span>Guest support</span>
+            <i class="scan-line"></i>
+          </div>
+          <figure class="phone scan-phone">
+            <img
+              src="assets/guest-landing.png"
+              alt="The Relay guest page opened for apartment 201"
+            />
+          </figure>
+          <footer><span>From Guest Problem to Fixed</span><span>Relay for Arbio</span></footer>
+        </div>
+      </section>
+
+      <section
+        id="report"
+        class="clip scene"
+        data-start="6"
+        data-duration="7.25"
+        data-track-index="0"
+      >
+        <div class="scene-inner">
+          <header>
+            <span class="wordmark"><img src="assets/relay.svg" alt="" />relay<span>.</span></span
+            ><span>Guest support · Apartment 201</span>
+          </header>
+          <div class="report-copy enter">
+            <p class="eyebrow">GUEST REPORT</p>
+            <h2>Help in their own language.</h2>
+            <div class="message report-message">
+              <span class="tag">DE</span>
+              <p lang="de">Das WLAN ist ausgefallen. Mein Handy zeigt „Kein Internet“.</p>
+            </div>
+          </div>
+          <figure class="phone report-phone enter">
+            <img
+              data-layout-allow-overflow
+              src="assets/guest-report.png"
+              alt="Relay conversation with the guest’s German Wi-Fi report"
+            />
+          </figure>
+          <div class="evidence-card">
+            <span class="concept">Concept preview · attachment</span>
+            <div class="settings">
+              <strong>WLAN</strong>
+              <div class="network"><b>Lindenhof Courtyard</b><span>Kein Internet</span></div>
+            </div>
+            <p>WLAN-Einstellungen.png</p>
+          </div>
+          <footer><span>From Guest Problem to Fixed</span><span>Relay for Arbio</span></footer>
+        </div>
+      </section>
+
+      <section
+        id="handoff"
+        class="clip scene"
+        data-start="13.25"
+        data-duration="8.75"
+        data-track-index="0"
+      >
+        <div class="scene-inner">
+          <header>
+            <span class="wordmark"><img src="assets/relay.svg" alt="" />relay<span>.</span></span
+            ><span>Operator workspace · Guest care</span>
+          </header>
+          <div class="heading enter">
+            <p class="eyebrow">LIVE HANDOFF</p>
+            <h2>The report lands in Guest Care.</h2>
+          </div>
+          <figure class="phone transfer-phone enter">
+            <img
+              data-layout-allow-overflow
+              src="assets/guest-report.png"
+              alt="Guest report on the apartment phone"
+            />
+          </figure>
+          <div class="transfer-line"></div>
+          <span class="packet">201 · Wi-Fi report</span>
+          <figure class="capture operator-capture enter">
+            <img
+              src="assets/operator-case.png"
+              alt="Relay case workspace showing the German report and work details"
+            />
+          </figure>
+          <div class="translation">
+            <span class="concept">Concept preview · staff translation</span>
+            <p><span class="tag">EN</span> The Wi-Fi is down. My phone says “No internet.”</p>
+            <span class="translation-note">Original German stays visible in the thread.</span>
+          </div>
+          <footer><span>Guest case</span><span>Owner · Guest care</span></footer>
+        </div>
+      </section>
+
+      <section
+        id="work"
+        class="clip scene"
+        data-start="22"
+        data-duration="7.25"
+        data-track-index="0"
+      >
+        <div class="scene-inner">
+          <header>
+            <span class="wordmark"><img src="assets/relay.svg" alt="" />relay<span>.</span></span
+            ><span>Field work · Maintenance</span>
+          </header>
+          <div class="heading enter">
+            <p class="eyebrow">TECHNICIAN HANDOFF</p>
+            <h2>Alex accepts and starts work.</h2>
+          </div>
+          <div class="route-stage enter">
+            <p class="panel-label">Guest care routes the task</p>
+            <figure class="capture route-image">
+              <img
+                src="assets/route-to-maintenance.png"
+                alt="Relay assignment form with the Maintenance team selected"
+              />
+            </figure>
+          </div>
+          <div class="tech-stage enter">
+            <p class="panel-label">Alex Weber · Technician</p>
+            <figure class="capture tech-image accepted">
+              <img
+                src="assets/technician-accepted.png"
+                alt="Alex’s field work card with Accepted status"
+              />
+            </figure>
+            <figure class="capture tech-image started">
+              <img
+                src="assets/technician-started.png"
+                alt="Alex’s field work card with In progress status"
+              />
+            </figure>
+          </div>
+          <footer>
+            <span>Apartment 201 · Investigate connection</span><span>One technician assigned</span>
+          </footer>
+        </div>
+      </section>
+
+      <section
+        id="match"
+        class="clip scene"
+        data-start="29.25"
+        data-duration="7.25"
+        data-track-index="0"
+      >
+        <div class="scene-inner">
+          <header>
+            <span class="wordmark"><img src="assets/relay.svg" alt="" />relay<span>.</span></span
+            ><span>Guest support · Apartment 202</span>
+          </header>
+          <div class="heading enter">
+            <p class="eyebrow">SAME FLOOR · SAME GATEWAY</p>
+            <h2>Next door, the Wi-Fi drops too.</h2>
+          </div>
+          <figure class="phone second-phone enter">
+            <img
+              data-layout-allow-overflow
+              src="assets/guest-shared.png"
+              alt="Second guest reports the outage and receives Relay’s automatic reply"
+            />
+          </figure>
+          <div class="match-copy enter">
+            <div class="message shared-message">
+              <span class="tag">AUTOMATIC REPLY</span>
+              <p>
+                Guest care is checking your report alongside another issue in the building. We’ll
+                update you here.
+              </p>
+            </div>
+            <div class="units"><span>201</span><i></i><b>Gateway B</b><i></i><span>202</span></div>
+          </div>
+          <footer>
+            <span>Relay detects matching reports</span><span>Guest conversations stay private</span>
+          </footer>
+        </div>
+      </section>
+
+      <section
+        id="repair"
+        class="clip scene"
+        data-start="36.5"
+        data-duration="6.5"
+        data-track-index="0"
+      >
+        <div class="scene-inner">
+          <header>
+            <span class="wordmark"><img src="assets/relay.svg" alt="" />relay<span>.</span></span
+            ><span>Shared repair · Gateway B</span>
+          </header>
+          <div class="heading enter">
+            <p class="eyebrow">GUEST CARE CONFIRMS THE LINK</p>
+            <h2>Two reports. One repair.</h2>
+          </div>
+          <div class="repair-copy enter">
+            <span class="concept">Concept preview · in-progress reply</span>
+            <div class="message final-message">
+              <p>
+                A technician is already working on the shared Wi-Fi issue. We’ll update you here.
+              </p>
+            </div>
+            <div class="units"><span>201</span><i></i><b>Gateway B</b><i></i><span>202</span></div>
+          </div>
+          <figure class="capture confirmed suggested">
+            <img
+              src="assets/shared-match.png"
+              alt="Relay suggests linking the second apartment to the active repair"
+            />
+          </figure>
+          <figure class="capture confirmed confirmed-state">
+            <img
+              src="assets/shared-repair.png"
+              alt="Relay shows one shared repair after the operator’s confirmation"
+            />
+          </figure>
+          <footer><span>From Guest Problem to Fixed</span><span>Relay for Arbio</span></footer>
+        </div>
+      </section>
+
+      <audio
+        id="vo-scan"
+        src="assets/scan.mp3"
+        data-start="0.65"
+        data-duration="4.29"
+        data-track-index="1"
+        data-volume="1"
+      ></audio>
+      <audio
+        id="vo-report"
+        src="assets/report.mp3"
+        data-start="6.45"
+        data-duration="4.68"
+        data-track-index="1"
+        data-volume="1"
+      ></audio>
+      <audio
+        id="vo-handoff"
+        src="assets/handoff.mp3"
+        data-start="13.8"
+        data-duration="6.15"
+        data-track-index="1"
+        data-volume="1"
+      ></audio>
+      <audio
+        id="vo-work"
+        src="assets/work.mp3"
+        data-start="22.4"
+        data-duration="4.02"
+        data-track-index="1"
+        data-volume="1"
+      ></audio>
+      <audio
+        id="vo-match"
+        src="assets/match.mp3"
+        data-start="29.65"
+        data-duration="6.20"
+        data-track-index="1"
+        data-volume="1"
+      ></audio>
+      <audio
+        id="vo-repair"
+        src="assets/repair.mp3"
+        data-start="37"
+        data-duration="4.39"
+        data-track-index="1"
+        data-volume="1"
+      ></audio>
+    </main>
+    <script src="motion.js"></script>
+  </body>
+</html>

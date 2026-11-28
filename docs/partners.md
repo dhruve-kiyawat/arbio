@@ -8,7 +8,7 @@ All four adapters run on the application server in `server/partners.ts`. They us
 | Gradium | `GRADIUM_API_KEY` | `GRADIUM_VOICE_ID` defaults to the English voice `Bla6SbVMczYnOhfK` |
 | Vonage Verify | `VONAGE_API_KEY`, `VONAGE_API_SECRET` | `VONAGE_BRAND` defaults to `Arbio` |
 | Vonage service SMS | Same account as Verify and `VONAGE_SMS_FROM` | Choose an approved sender for the destination country |
-| ClickHouse | `CLICKHOUSE_URL` set to the HTTP(S) endpoint | `CLICKHOUSE_USER` and `CLICKHOUSE_DATABASE` default to `default`. Set `CLICKHOUSE_PASSWORD` to the account password. |
+| ClickHouse | `CLICKHOUSE_URL` set to the database service’s HTTP(S) endpoint | `CLICKHOUSE_USER` and `CLICKHOUSE_DATABASE` default to `default`. Set `CLICKHOUSE_PASSWORD` to the database user’s password from the service connection dialog. |
 
 ## Teach a rule and triage a guest
 

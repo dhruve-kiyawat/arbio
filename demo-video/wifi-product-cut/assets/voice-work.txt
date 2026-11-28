@@ -1,0 +1,1 @@
+Guest Care routes the repair to Maintenance. Alex accepts it and starts work.

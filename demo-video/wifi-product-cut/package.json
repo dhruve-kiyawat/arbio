@@ -1,0 +1,10 @@
+{
+  "name": "relay-wifi-product-cut",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "npx --yes hyperframes@0.9.104 check",
+    "render": "npx --yes hyperframes@0.9.104 render --fps 30 --output relay-wifi-product-demo.mp4"
+  }
+}

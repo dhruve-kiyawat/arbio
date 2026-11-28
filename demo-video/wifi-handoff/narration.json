@@ -1,0 +1,32 @@
+[
+  {
+    "id": "scan",
+    "start": 0.65,
+    "text": "The Wi-Fi drops in apartment two oh one. The guest scans the room's QR code."
+  },
+  {
+    "id": "report",
+    "start": 6.45,
+    "text": "They explain the outage in German. A screenshot of their settings would show exactly what they see."
+  },
+  {
+    "id": "handoff",
+    "start": 13.8,
+    "text": "The report lands in Guest Care. On the staff side, the proposed translation keeps the original message alongside it."
+  },
+  {
+    "id": "work",
+    "start": 22.4,
+    "text": "Guest Care routes the repair to Maintenance. Alex accepts it and starts work."
+  },
+  {
+    "id": "match",
+    "start": 29.65,
+    "text": "Next door, another guest reports the same outage. Relay recognizes the shared gateway and sends an immediate update."
+  },
+  {
+    "id": "repair",
+    "start": 37.0,
+    "text": "Guest Care confirms the match. One repair, two private guest conversations."
+  }
+]

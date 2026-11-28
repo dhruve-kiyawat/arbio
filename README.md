@@ -4,23 +4,30 @@ A guest reports an issue by scanning an apartment QR or opening a reservation li
 
 ## Run the demo
 
-Use Node 24 or later.
+Use Node 24 or later. Run `npm ci` to install dependencies.
+
+The focused Arbio dataset is available via **Arbio situations** in the Operations overview. Read the [case-by-case situation model](docs/arbio-situations.md) or the [setup guide](docs/data.md#situation-focused-demo).
+
+To load the full organizer data into a separate database, follow the [Arbio data import guide](docs/data.md#arbio-hackathon-pack).
+
+### Original shared-outage demo
+
+Use an isolated database for the four-apartment fixture:
 
 ```sh
-npm ci
-npm run dev
+RELAY_DATA_DIR=.local/shared-outage-demo PORT=3006 npm run dev
 ```
 
-Open **http://localhost:3000**. Sign in as **Mara Fischer** to open the operator desk. The app starts with a synthetic property and an investigation for apartment 204. The default database is persistent embedded PostgreSQL using PGlite. Set `DATABASE_URL` to use a PostgreSQL server.
+Open **http://localhost:3006** and sign in as **Mara Fischer** to open the operator desk. The app starts with a synthetic property and an investigation for apartment 204. The default database is persistent embedded PostgreSQL using PGlite. Set `DATABASE_URL` to use a PostgreSQL server.
 
 1. Open **Teach a rule**, choose **Use demo instruction**, then extract, replay and publish. The sample routes shared Wi-Fi checks to **Local team**.
 2. From **Guest QR**, open apartment 206 in a separate browser profile and send *Our Wi-Fi just went out too*. A guest can submit a report immediately. To verify, enter the demo stay PIN shown on screen, then enter the displayed local OTP.
 3. Select **Link to existing repair** on the desk. Verify apartment 204 in another browser profile if you want to watch both guest timelines.
-4. Open **http://localhost:3000/field** in a separate profile and sign in as **Luca Stein**. Accept, start and complete the repair. Complete the dependent check once it appears in the ready queue.
+4. Open **http://localhost:3006/field** in a separate profile and sign in as **Luca Stein**. Accept, start and complete the repair. Complete the dependent check once it appears in the ready queue.
 5. In the guest views, select **Working again** in 204 and **Still offline** in 206. One case closes and the other keeps an active follow-up.
-6. For a standalone fix, open **http://localhost:3000/stay/DEMO-201**, ask *Which Wi-Fi network should I use?*, verify and confirm that the approved network works.
+6. For a standalone fix, open **http://localhost:3006/stay/DEMO-201**, ask *Which Wi-Fi network should I use?*, verify and confirm that the approved network works.
 
-Stop the server and run `npm run demo:reset` to restore the fixture state. Reset shortly before a demo so the seeded 204 report still falls within the rule window. For a real phone, serve over HTTPS and set `PUBLIC_BASE_URL` to that reachable origin so the printed QR points to the server.
+Stop the server and run `RELAY_DATA_DIR=.local/shared-outage-demo npm run demo:reset` to restore the fixture state. Reset shortly before a demo so the seeded 204 report still falls within the rule window. For a real phone, serve over HTTPS and set `PUBLIC_BASE_URL` to that reachable origin so the printed QR points to the server.
 
 ## Live providers and deployment
 
@@ -37,11 +44,11 @@ The local demo and provider configuration are ready for testing. Event and phone
 
 ## Data and verification
 
-- **React, Vite and TypeScript** render guest, staff and rule-authoring screens. **Express** implements the role-checked API and runs the outbox worker. Open screens poll committed backend state.
+- **React, Vite and TypeScript** render guest, staff and rule-authoring screens. **Express** implements the role-checked API and runs the outbox worker. Open guest and staff screens receive live updates after database commits. They fall back to periodic refreshes if the stream disconnects.
 - **PostgreSQL** stores dated stay assignments, shared assets, evidence-bearing guest cases, incidents, dependent work, approved rules and the audit timeline. A PostgreSQL transaction commits the workflow change and its pending deliveries together.
 - **ClickHouse** reads pseudonymous workflow events. The insights screen distinguishes guest reports, underlying incidents, staff response and guest recovery.
 - The importer takes a normalized JSON file. Run `npm run data:import -- path/to/property.json`. See [the data contract](docs/data.md). The checked-in fixtures are synthetic.
-- Run `npm test` for the evaluator, link and undo behavior, and concurrent assignment. Run `npm run build` for type and bundle checks. The [browser walkthrough](scripts/browser-check.mjs) exercises the complete demo on isolated desktop and mobile sessions.
+- Run `npm test` for the evaluator, link and undo behavior, and concurrent assignment. Run `npm run build` for type and bundle checks. The [browser walkthrough](scripts/browser-check.mjs) exercises the complete demo on isolated desktop and mobile sessions. On a fresh demo server, run `RELAY_URL=http://localhost:3000 RELAY_UI_AUDIT=1 node scripts/browser-check.mjs` to include QR downloads, rule edits, failed verification, staff controls, failure recovery, and 320 px layout checks. Set `CHROME_PATH` if Chrome is installed outside its default macOS location.
 - The [five-minute presentation](docs/pitch.md) includes the live walkthrough and rehearsal checklist. The editable demo is in [demo-video](demo-video).
 
 ## Project status

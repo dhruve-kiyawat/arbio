@@ -1,0 +1,197 @@
+{
+  "duration": 40,
+  "screens": [
+    {
+      "name": "guest-one",
+      "width": 440,
+      "height": 850
+    },
+    {
+      "name": "guest-two",
+      "width": 440,
+      "height": 850
+    },
+    {
+      "name": "desk",
+      "width": 1180,
+      "height": 760
+    },
+    {
+      "name": "field",
+      "width": 470,
+      "height": 850
+    }
+  ],
+  "marks": {
+    "firstInput": {
+      "time": 2.715,
+      "screen": "guest-one",
+      "target": {
+        "x": 45,
+        "y": 565.734375,
+        "width": 350,
+        "height": 84
+      }
+    },
+    "attach": {
+      "time": 7.45,
+      "screen": "guest-one",
+      "target": {
+        "x": 147.4375,
+        "y": 649.734375,
+        "width": 154.703125,
+        "height": 44
+      }
+    },
+    "firstSend": {
+      "time": 9.23,
+      "screen": "guest-one",
+      "target": {
+        "x": 311.859375,
+        "y": 713.96875,
+        "width": 83.140625,
+        "height": 44
+      }
+    },
+    "inbox": {
+      "time": 9.543,
+      "screen": "desk",
+      "target": {
+        "x": 282.390625,
+        "y": 324.546875,
+        "width": 89,
+        "height": 18
+      }
+    },
+    "openCase": {
+      "time": 12.988,
+      "screen": "desk",
+      "target": {
+        "x": 282.390625,
+        "y": 324.546875,
+        "width": 89,
+        "height": 18
+      }
+    },
+    "report": {
+      "time": 13.202,
+      "screen": "desk",
+      "target": {
+        "x": 460.46875,
+        "y": 307.265625,
+        "width": 352.390625,
+        "height": 19.5
+      }
+    },
+    "translation": {
+      "time": 13.907,
+      "screen": "desk",
+      "target": {
+        "x": 460.46875,
+        "y": 334.765625,
+        "width": 352.390625,
+        "height": 58.984375
+      }
+    },
+    "viewWork": {
+      "time": 17.47,
+      "screen": "desk",
+      "target": {
+        "x": 874.859375,
+        "y": 354.265625,
+        "width": 79.25,
+        "height": 36
+      }
+    },
+    "reassign": {
+      "time": 18.176,
+      "screen": "desk",
+      "target": {
+        "x": 451.109375,
+        "y": 462.171875,
+        "width": 70.40625,
+        "height": 36
+      }
+    },
+    "route": {
+      "time": 19.838,
+      "screen": "desk",
+      "target": {
+        "x": 282.390625,
+        "y": 532.171875,
+        "width": 133.703125,
+        "height": 36
+      }
+    },
+    "accept": {
+      "time": 21.558,
+      "screen": "field",
+      "target": {
+        "x": 129.3125,
+        "y": 813.84375,
+        "width": 60.40625,
+        "height": 36
+      }
+    },
+    "start": {
+      "time": 23.575,
+      "screen": "field",
+      "target": {
+        "x": 29,
+        "y": 813.84375,
+        "width": 92.3125,
+        "height": 36
+      }
+    },
+    "secondInput": {
+      "time": 26.268,
+      "screen": "guest-two",
+      "target": {
+        "x": 45,
+        "y": 565.734375,
+        "width": 350,
+        "height": 84
+      }
+    },
+    "secondSend": {
+      "time": 30.5,
+      "screen": "guest-two",
+      "target": {
+        "x": 311.859375,
+        "y": 649.734375,
+        "width": 83.140625,
+        "height": 44
+      }
+    },
+    "autoReply": {
+      "time": 30.905,
+      "screen": "guest-two",
+      "target": {
+        "x": 34,
+        "y": 614.671875,
+        "width": 343.15625,
+        "height": 91.328125
+      }
+    },
+    "link": {
+      "time": 34.489,
+      "screen": "desk",
+      "target": {
+        "x": 861.25,
+        "y": 432.5625,
+        "width": 254.359375,
+        "height": 36
+      }
+    },
+    "repairReply": {
+      "time": 34.903,
+      "screen": "guest-two",
+      "target": {
+        "x": 34,
+        "y": 744.234375,
+        "width": 343.15625,
+        "height": 68.21875
+      }
+    }
+  }
+}

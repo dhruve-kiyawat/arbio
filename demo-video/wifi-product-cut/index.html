@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Relay — live Wi-Fi walkthrough</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="assets/gsap.min.js"></script>
+    <script id="take" type="application/json">{"duration":40,"screens":[{"name":"guest-one","width":440,"height":850},{"name":"guest-two","width":440,"height":850},{"name":"desk","width":1180,"height":760},{"name":"field","width":470,"height":850}],"marks":{"firstInput":{"time":2.715,"screen":"guest-one","target":{"x":45,"y":565.734375,"width":350,"height":84}},"attach":{"time":7.45,"screen":"guest-one","target":{"x":147.4375,"y":649.734375,"width":154.703125,"height":44}},"firstSend":{"time":9.23,"screen":"guest-one","target":{"x":311.859375,"y":713.96875,"width":83.140625,"height":44}},"inbox":{"time":9.543,"screen":"desk","target":{"x":282.390625,"y":324.546875,"width":89,"height":18}},"openCase":{"time":12.988,"screen":"desk","target":{"x":282.390625,"y":324.546875,"width":89,"height":18}},"report":{"time":13.202,"screen":"desk","target":{"x":460.46875,"y":307.265625,"width":352.390625,"height":19.5}},"translation":{"time":13.907,"screen":"desk","target":{"x":460.46875,"y":334.765625,"width":352.390625,"height":58.984375}},"viewWork":{"time":17.47,"screen":"desk","target":{"x":874.859375,"y":354.265625,"width":79.25,"height":36}},"reassign":{"time":18.176,"screen":"desk","target":{"x":451.109375,"y":462.171875,"width":70.40625,"height":36}},"route":{"time":19.838,"screen":"desk","target":{"x":282.390625,"y":532.171875,"width":133.703125,"height":36}},"accept":{"time":21.558,"screen":"field","target":{"x":129.3125,"y":813.84375,"width":60.40625,"height":36}},"start":{"time":23.575,"screen":"field","target":{"x":29,"y":813.84375,"width":92.3125,"height":36}},"secondInput":{"time":26.268,"screen":"guest-two","target":{"x":45,"y":565.734375,"width":350,"height":84}},"secondSend":{"time":30.5,"screen":"guest-two","target":{"x":311.859375,"y":649.734375,"width":83.140625,"height":44}},"autoReply":{"time":30.905,"screen":"guest-two","target":{"x":34,"y":614.671875,"width":343.15625,"height":91.328125}},"link":{"time":34.489,"screen":"desk","target":{"x":861.25,"y":432.5625,"width":254.359375,"height":36}},"repairReply":{"time":34.903,"screen":"guest-two","target":{"x":34,"y":744.234375,"width":343.15625,"height":68.21875}}}}</script>
+  </head>
+  <body>
+    <main id="film" data-composition-id="wifi-product-cut" data-width="1920" data-height="1080" data-duration="40">
+      <div class="wordmark"><img src="assets/relay.svg" alt="">relay<span>.</span></div>
+      <aside id="qr" aria-label="Apartment QR card">
+        <p>Apartment 201</p>
+        <div id="qr-area"><img src="assets/qr.png" alt="Relay QR code for apartment 201"><i id="qr-scan"></i></div>
+        <small>Scan for guest support</small>
+      </aside>
+      <div id="screen-guest-one" class="screen mobile" style="--screen-width: 440px; --screen-height: 850px" data-layout-allow-overflow>
+        <div class="frame-label"><span></span>Apartment 201</div>
+        <video id="video-guest-one" class="clip source" src="assets/guest-one.mp4" data-start="0" data-duration="40" data-track-index="0" muted playsinline></video>
+      </div>
+      <div id="screen-guest-two" class="screen mobile" style="--screen-width: 440px; --screen-height: 850px" data-layout-allow-overflow>
+        <div class="frame-label"><span></span>Apartment 202</div>
+        <video id="video-guest-two" class="clip source" src="assets/guest-two.mp4" data-start="0" data-duration="40" data-track-index="1" muted playsinline></video>
+      </div>
+      <div id="screen-desk" class="screen desktop" style="--screen-width: 1180px; --screen-height: 760px" data-layout-allow-overflow>
+        <div class="frame-label"><span></span>Guest Care</div>
+        <video id="video-desk" class="clip source" src="assets/desk.mp4" data-start="0" data-duration="40" data-track-index="2" muted playsinline></video>
+      </div>
+      <div id="screen-field" class="screen mobile" style="--screen-width: 470px; --screen-height: 850px" data-layout-allow-overflow>
+        <div class="frame-label"><span></span>Alex · Maintenance</div>
+        <video id="video-field" class="clip source" src="assets/field.mp4" data-start="0" data-duration="40" data-track-index="3" muted playsinline></video>
+      </div>
+      <div id="packet">Wi-Fi report <span>· 201</span></div>
+      <div id="attachment-zoom" aria-label="Magnified view of the attached settings screenshot">
+        <img src="assets/WLAN-Einstellungen.png" alt="Lindenhof Courtyard Wi-Fi settings showing no internet">
+      </div>
+      <div id="focus-first" class="focus"></div>
+      <div id="focus-second" class="focus"></div>
+      <div id="focus-final" class="focus"></div>
+      <audio id="voice-scan" src="assets/voice-scan.mp3" data-start="0.420" data-duration="4.917" data-track-index="5" data-volume="1"></audio>
+      <audio id="voice-send" src="assets/voice-send.mp3" data-start="9.780" data-duration="3.373" data-track-index="5" data-volume="1"></audio>
+      <audio id="voice-work" src="assets/voice-work.mp3" data-start="17.420" data-duration="4.463" data-track-index="5" data-volume="1"></audio>
+      <audio id="voice-match" src="assets/voice-match.mp3" data-start="26.088" data-duration="5.311" data-track-index="5" data-volume="1"></audio>
+      <audio id="voice-link" src="assets/voice-link.mp3" data-start="35.053" data-duration="4.614" data-track-index="5" data-volume="1"></audio>
+      <audio id="arrival" src="assets/handoff-tone.mp3" data-start="9.843" data-duration="0.30" data-track-index="6" data-volume="0.52"></audio>
+      <audio id="connected" src="assets/handoff-tone.mp3" data-start="35.083" data-duration="0.30" data-track-index="6" data-volume="0.52"></audio>
+    </main>
+    <script src="camera.js"></script>
+  </body>
+</html>
