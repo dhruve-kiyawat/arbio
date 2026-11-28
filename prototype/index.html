@@ -36,6 +36,11 @@
   .head h1 { margin: 0; font-weight: 400; font-size: 2rem; letter-spacing: -0.035em; line-height: 1; }
   .head h1 span { color: var(--st-muted); }
   .head p { margin: 0.45rem 0 0; color: var(--st-sub); font-size: 0.9rem; max-width: 40rem; }
+  .head-r { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+  .demos { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9999px; border: 1px solid var(--st-line); background: var(--st-panel); }
+  .demos a { padding: 0.35rem 0.7rem; border-radius: 9999px; color: var(--st-sub); text-decoration: none; white-space: nowrap; }
+  .demos a:hover { color: var(--st-fg); }
+  .demos a[aria-current="page"] { background: var(--st-lime); color: #121212; }
   .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9999px; border: 1px solid var(--st-line); background: var(--st-panel); }
   .seg button { padding: 0.35rem 0.7rem; border-radius: 9999px; color: var(--st-sub); }
   .seg button[aria-pressed="true"] { background: var(--st-fg); color: #121212; }
@@ -117,7 +122,10 @@
         <h1>Arbio Front Desk <span>· prototype</span></h1>
         <p>Layer 1, from the guest's side. Saturday 28 November, replayed on Arbio's own reservation page. Everything on the phone is built from the data pack.</p>
       </div>
-      <div class="seg mono" role="group" aria-label="Phone theme"><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div>
+      <div class="head-r">
+        <nav class="demos mono" aria-label="Demos"><a href="index.html" aria-current="page">Visitor demo</a><a href="sous.html" target="arbio-sous" title="Opens Sous in its own window. Both stay in sync.">Technician demo ↗</a><a href="live.html">Side by side</a></nav>
+        <div class="seg mono" role="group" aria-label="Phone theme"><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div>
+      </div>
     </div>
 
     <div class="scenarios" id="scenarios" role="group" aria-label="Scenarios"></div>
@@ -152,6 +160,7 @@
     </div>
   </div>
 </div>
+<script src="js/bus.js"></script>
 <script src="js/stage.js"></script>
 </body>
 </html>

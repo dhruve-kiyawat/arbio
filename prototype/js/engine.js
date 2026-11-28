@@ -330,6 +330,9 @@ window.FDEngine = (function () {
     endCall: endCall, toggleSpeaker: toggleSpeaker, setLifeline: setLifeline,
     setChatOpen: setChatOpen, dismissNotif: dismissNotif, setFlag: setFlag, flags: flags, patch: patch, log: function (t, d, k) { log(t, d, k); emit(); },
     state: function () { return state; }, ctx: function () { return ctx; }, scenario: function () { return sc; },
+    // Layer 2 link: the step the engine waits on, and a message from a person (Sous) into the guest chat.
+    current: function () { return queue[0] || null; },
+    say: function (m) { if (!state) return; pushMsg(m); if (m.from !== "guest") noteReply(); emit(); },
     upcoming: function () { return queue.filter(function (s) { return (s.world || s.guest || s.call) && !(s.when && !s.when(flags, state)); }).map(labelFor); },
     on: function (f) { listeners.push(f); }, onSpeak: function (f) { speakers.push(f); },
     plusMinutes: plusMinutes

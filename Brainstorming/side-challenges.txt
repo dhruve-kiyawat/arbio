@@ -1,0 +1,46 @@
+Vonage
+Lock It Down with 2FAby Vonage
+Add a working two-factor authentication (2FA) flow to their app using one or more of the Vonage APIs. Your 2FA must verify a user’s identity beyond just a password.
+Divoom MiniToo Retro Pixel Bluetoothⓘ100 $ Vonage API Credits.
+−
+→A trigger - something that kicks off the 2FA flow (e.g. login, checkout, account change)
+→A delivery step - the OTP or verification sent to the user via a Vonage API
+→A verification step - your app checks the code the user enters
+→A result - access granted or denied based on the outcome
+
+
+<Gradium
+Best use of voice with Gradiumby Gradium
+Best use of Gradium
+Best use of voice with Gradium 1Million in Gradium Credits + Fastrack to Gradium for startups program ($2,000 worth) Integrate Gradium’s realtime voice API in your project. Make voice agent,  give a game character a voice, or build an app that listens and talks back. Teams from any track can enter.
+1,000,000 Gradium CreditsFastrack to Gradium for startups programⓘ
+−
+→Integrate Gradium’s realtime voice API in your project.
+→Make voice agent,  give a game character a voice, or build an app that listens and talks back.
+→Teams from any track can enter.
+→
+
+Tavily
+Best use of Tavilyby Tavily
+Best use of Tavily
+
+Aikido
+Most Secure Buildby Aikido
+Use Aikido to identify and fix security vulnerabilities in your hackathon project.
+€1,000
+−
+→Submit a screenshot of your final Aikido security report in the submission form, clearly showing the number and categories of remaining vulnerabilities – the most secure build wins.
+
+ClickHouse
+Best Build on ClickHouseby ClickHouse
+ClickHouse helps teams build, observe, and secure apps and AI agents with real-time data at scale.
+Fulham FC shirtsⓘ1,000 $ in ClickHouse credits for the team€500 Amazon gift card
+
+Google DeepMind
+Best use of Geminiby Google DeepMind
+Build with Gemini in your live core path. Teams from any track can enter.
+Google Cloud credits for each member of the top 3 teams: $3,000 (1st), $1,000 (2nd), $500 (3rd). Credits cover post-hackathon Gemini API, Vertex AI and Google Cloud usage.
+−
+→Run Gemini 4 Neon, Carbon, Hydrogen, Decision 1, Managed Agents or Gemini multimodal models in your live core path
+→Write your core product and agent logic during the 28–29 November hackathon sprint in Berlin
+→Submit a public GitHub repository with clean commit history, clear model documentation and zero exposed API keys

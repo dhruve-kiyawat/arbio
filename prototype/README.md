@@ -17,6 +17,25 @@ Open <http://127.0.0.1:8770/prototype/>. The page loads the data pack from `../a
 
 Keys on the stage: `Space` next · `A` auto-play · `R` restart · `1`–`6` pick a scenario. You can also act as the guest on the phone: tap the suggested replies, tap options, send a photo, or type anything.
 
+## Two demos, connected
+
+| Page | Demo | What it shows |
+|---|---|---|
+| `index.html` | **Visitor demo** (Layer 1, the guest) | The phone and the director panel, as above |
+| `sous.html` | **Technician demo** (Layer 2, *Sous*) | Lena's Shift Board on Sat 28 Nov from 10:00: cases sorted by consequence, brief, The Move, drafts written from the plan, pre-send check, promise ledger, the Kowalczyk live call, the 15:00 handover, teach-back. Threads come from `conversations.json` and `emails.json` |
+| `live.html` | **Side by side** (for the pitch) | Both at once, on one clock |
+
+Sous has two worlds (top bar):
+- **Today** is the auto-reply plus a person, as in the data pack.
+- **With Front Desk** is the world with Layer 1. Front Desk answers most guests alone. Sous keeps the approvals Front Desk waits on (A2), the cases handed to a person (A3), promises, and a **live lane** for the guest on the phone. It switches to this world by itself as soon as a visitor demo is open.
+
+**How they connect.** `js/bus.js` is one `BroadcastChannel`, so it works in two windows, two tabs or side by side. `js/link.js` runs inside `stay.html`. It publishes a guest-safe snapshot of the scenario (cases, promises, chat, tool calls), and it carries Sous's actions back into the engine:
+- **Approvals.** Steps tagged `l2: { kind: "approval", key, … }` in `scenarios.js` (Anna 08:52 · Sophie's weekend call-out, Owen 08:29 · Lena's €121 refund) show up in Sous's "Needs you". One click there continues the scenario on the phone. Next on the stage still works too.
+- **Handovers.** Any `handover_to_human` (for example the guest types "I want to talk to a person") lands in Sous with a drafted reply. Sending it puts the message in the guest's chat, signed with the agent's name.
+- **Opening a guest.** Clicking a Front Desk case in Sous opens that scenario on the phone.
+
+Try it: open `live.html#owen`, press Space once, then approve in Sous on the right.
+
 ## Scenarios
 
 | # | Situation | What it shows |
@@ -42,6 +61,13 @@ js/stay.js       renders the guest page from the engine state (never decides any
 js/stage.js      the director panel
 css/ark.css      Arbio's styles and fonts, extracted unchanged from the mock
 css/frontdesk.css  new components, all prefixed fd-, on top of Arbio's tokens (light and dark)
+
+js/bus.js        BroadcastChannel between the visitor demo and Sous
+js/link.js       Layer 1 → Layer 2 bridge inside stay.html (snapshots out, approvals and replies in)
+js/sous-cases.js the cases on Lena's board: briefs, plans, drafts, checks (stand-ins for the model's
+                 structured output), each fact naming its record; threads are read from the data pack
+js/sous.js       the Sous app: board, conversation, Sous panel, live call, handover, teach-back, live lane
+css/sous.css     Sous on Ark tokens (monochrome ink, lime for selection and AI), light and dark
 ```
 
 **Real vs. simulated.** These parts are real and come from the data pack:
@@ -87,7 +113,7 @@ When you add a scenario, give every typed guest step a `match` pattern and every
 
 - **Cases.** `state.cases[]` follows the *guest-safe case view* from the spec (§9): title, severity, status, steps (`done` / `now` / `next` / `bad`), `hold` (plan B), `nextUpdate`. If Layer 3 sends this shape, the Fix Tracker renders it unchanged.
 - **Tool calls.** Each one the log shows (`create_task`, `request_approval`, `hold_option`, `extend_access_code`, …) is a write that Layer 2 or 3 should own. Today they are log lines.
-- **Approvals.** `request_approval` is where Layer 2's one-click yes plugs in. The guest sees "confirming, answer by HH:MM" until the yes arrives.
+- **Approvals.** `request_approval` is where Layer 2's one-click yes plugs in. The guest sees "confirming, answer by HH:MM" until the yes arrives. Wired to Sous for the steps tagged `l2` (see "Two demos, connected").
 
 ## Next steps
 

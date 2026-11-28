@@ -52,6 +52,9 @@ window.FDScenarios = (function () {
           promise(st, "Technician confirmed", "Front Desk", "by 09:15");
         } },
       { at: "08:52", world: { label: "Approval and technician slot", text: "Sophie approved the weekend call-out in one click · Haustechnik Kowalczyk: today 16:00" },
+        l2: { kind: "approval", key: "anna-callout", title: "Weekend call-out for Loft 31", amount: "180 € call-out + hours",
+          detail: "Haustechnik Kowalczyk can come today at 16:00 at the weekend rate. Over the owner's 300 € line, and the owner is away until Monday, so the person on call decides.",
+          approver: "Sophie Wendt · Property Management on call", told: "Technician confirmed by 09:15" },
         calls: [["approval", "PM on call approved the weekend call-out (owner out of office until Mon) · 08:49"], ["book_technician", "Haustechnik Kowalczyk · today 16:00 · weekend rate"]] },
       { agent: { text: "Update: a technician from Haustechnik Kowalczyk is booked for today at 16:00. Sophie from our Berlin team brings two more heaters at about 12:40. And if it can't be fixed today, a family hotel room is on hold for you tonight.", nx: "Next update by 12:00, or as soon as anything changes", card: { type: "tracker", caseId: "heating" } },
         apply: function (st) {
@@ -306,7 +309,10 @@ window.FDScenarios = (function () {
       { agent: { text: "Hi Owen. You're right: on 12 Nov we promised that someone would contact you, and nobody did. That's on us, and I'm sorry.", nx: "A concrete offer by 08:45 at the latest" },
         calls: [["get_promises", "12 Nov \"Guest Experience will contact you about a gesture\" · never done · 9 days late"], ["precedents", "1 night (wifi, Nina) · 15 % (mould, Lisa) · €20 (cleaning, Lucas)"], ["request_approval", "Lena Hartmann (Guest Comm, on shift) · 1 night = €121 · within her limit"], ["rule", "A review threat does not change the amount"]],
         apply: function (st) { var p = st.promises.find(function (x) { return x.text === "Gesture for the cold night"; }); p.due = "today 08:45"; p.state = "open"; } },
-      { at: "08:29", world: { label: "Lena approves", text: "Lena Hartmann (Guest Communication) approved the offer in one click" }, calls: [["approval", "€121 approved · 08:29"]] },
+      { at: "08:29", world: { label: "Lena approves", text: "Lena Hartmann (Guest Communication) approved the offer in one click" }, calls: [["approval", "€121 approved · 08:29"]],
+        l2: { kind: "approval", key: "owen-refund", title: "Refund one night to Owen", amount: "€121 · 1 night",
+          detail: "We broke a promise from 12 Nov. Precedents: Nina 1 night (wifi), Lisa 15 % (mould), Lucas €20 (cleaning). A review threat does not change the amount.",
+          approver: "Lena Hartmann · Guest Communication", told: "A concrete offer by 08:45" } },
       { agent: { text: "For the cold night and the morning you spent waiting for the technician, we'd like to refund one night: €121. That's what we give in similar cases." },
         choice: { id: "owen", default: "accept", options: [{ id: "accept", label: "Accept the refund", sub: "Back on your card in 3–5 days", reply: "OK, that is fair. Thank you." }, { id: "talk", label: "Talk to a person", sub: "Priya from Guest Experience calls you on Monday at 09:00", reply: "I'd like to talk to someone." }],
           branches: {

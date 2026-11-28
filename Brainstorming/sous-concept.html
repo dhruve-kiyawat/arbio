@@ -1,0 +1,1574 @@
+<title>Sous Copilot</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- Ark fonts are licensed to Arbio: they load only when this file is opened inside the repo. Elsewhere the Ark fallback stacks apply. -->
+<link rel="stylesheet" href="../design-system/fonts/fonts.css">
+<style>
+/* Layout: one-screen ops tool. Shift Board | Conversation | Sous panel. Stacks into tabs on phones.
+   Tokens follow the team's Ark design system (design-system/tokens.css): monochrome ink, Arbio lime for
+   selection and AI suggestions, restrained status colours, mono labels. */
+:root {
+  --bg: #f3f3f3;                 /* ark light-80 */
+  --panel: #ffffff;              /* ark background */
+  --panel-2: #f3f3f3;            /* ark background-secondary */
+  --ink: #121212;                /* ark text-default */
+  --ink-2: #717171;              /* ark text-subtle */
+  --ink-3: #939393;              /* ark text-muted */
+  --line: rgba(18, 18, 18, .1);
+  --line-2: rgba(18, 18, 18, .2);
+  --accent: #121212;             /* primary actions are inverse ink */
+  --accent-ink: #ffffff;
+  --accent-weak: #ddf299;        /* Arbio lime: selected, AI suggestions */
+  --lime: #ddf299;
+  --lime-soft: #f8ffd9;
+  --lime-border: rgba(159, 191, 42, .45);
+  --promise: #175cd3;            /* ark info */
+  --promise-weak: #eff8ff;
+  --urgent: #b42318;             /* ark danger */
+  --urgent-weak: #fef3f2;
+  --high: #b54708;               /* ark warning */
+  --high-weak: #fffaeb;
+  --medium: #717171;
+  --medium-weak: #f3f3f3;
+  --ok: #067647;                 /* ark success */
+  --ok-weak: #ecfdf3;
+  --warn: #b54708;
+  --warn-weak: #fffaeb;
+  --guest-bubble: #f3f3f3;
+  --agent-bubble: #121212;       /* outgoing messages are inverse in Ark */
+  --agent-ink: #ffffff;
+  --bot-bubble: #f8ffd9;
+  --shadow: 0 8px 24px rgba(18, 18, 18, .08);
+  --f-ui: "Neue Haas Grotesk Display Pro", "Haas Grot Disp", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --f-mono: "ABC Monument Grotesk Mono", "Monument Grotesk Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-display: var(--f-ui);
+  --r-col: 20px;                 /* ark radius-card */
+  --r-row: 12px;                 /* ark radius-xl */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121212; --panel: #161616; --panel-2: #212121; --ink: #ffffff; --ink-2: #b3b3b3; --ink-3: #939393;
+    --line: rgba(255, 255, 255, .1); --line-2: rgba(255, 255, 255, .2); --accent: #ffffff; --accent-ink: #121212;
+    --accent-weak: rgba(221, 242, 153, .16); --lime: #ddf299; --lime-soft: rgba(221, 242, 153, .1); --lime-border: rgba(221, 242, 153, .4);
+    --promise: #84caff; --promise-weak: rgba(46, 144, 250, .16); --urgent: #f97066; --urgent-weak: rgba(217, 45, 32, .16);
+    --high: #fdb022; --high-weak: rgba(247, 144, 9, .14); --medium: #b3b3b3; --medium-weak: #212121;
+    --ok: #75e0a7; --ok-weak: rgba(69, 178, 107, .16); --warn: #fdb022; --warn-weak: rgba(247, 144, 9, .14);
+    --guest-bubble: #212121; --agent-bubble: #ffffff; --agent-ink: #121212; --bot-bubble: rgba(221, 242, 153, .1);
+    --shadow: 0 24px 64px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121212; --panel: #161616; --panel-2: #212121; --ink: #ffffff; --ink-2: #b3b3b3; --ink-3: #939393;
+  --line: rgba(255, 255, 255, .1); --line-2: rgba(255, 255, 255, .2); --accent: #ffffff; --accent-ink: #121212;
+  --accent-weak: rgba(221, 242, 153, .16); --lime: #ddf299; --lime-soft: rgba(221, 242, 153, .1); --lime-border: rgba(221, 242, 153, .4);
+  --promise: #84caff; --promise-weak: rgba(46, 144, 250, .16); --urgent: #f97066; --urgent-weak: rgba(217, 45, 32, .16);
+  --high: #fdb022; --high-weak: rgba(247, 144, 9, .14); --medium: #b3b3b3; --medium-weak: #212121;
+  --ok: #75e0a7; --ok-weak: rgba(69, 178, 107, .16); --warn: #fdb022; --warn-weak: rgba(247, 144, 9, .14);
+  --guest-bubble: #212121; --agent-bubble: #ffffff; --agent-ink: #121212; --bot-bubble: rgba(221, 242, 153, .1);
+  --shadow: 0 24px 64px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 14px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px; box-sizing: border-box;
+}
+*, *::before, *::after { box-sizing: inherit; }
+button { font: inherit; color: inherit; }
+b, strong { font-weight: 500; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.app { height: 100%; min-height: 640px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Top bar */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-col); padding: 10px 14px; }
+.brand { display: flex; align-items: baseline; gap: 8px; }
+.brand b { font-family: var(--f-display); font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
+.brand .lime { background: var(--lime); color: #121212; border-radius: 6px; padding: 1px 7px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.brand span { color: var(--ink-3); font-size: 12px; }
+.shift { color: var(--ink-2); font-size: 13px; }
+.shift strong { color: var(--ink); font-weight: 500; }
+.clock { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.clock .now { font-family: var(--f-mono); font-size: 20px; font-weight: 500; padding: 0 6px; }
+.chip-btn { border: 1px solid var(--line-2); background: var(--panel-2); border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; font-family: var(--f-mono); }
+.chip-btn:hover { border-color: var(--accent); }
+.chip-btn[aria-pressed="true"] { background: var(--accent-weak); border-color: var(--accent); color: var(--ink); }
+.chip-btn:disabled { opacity: .45; cursor: default; }
+.chip-btn.past { opacity: .55; text-decoration: line-through; }
+.stats { display: flex; gap: 14px; margin-left: auto; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+.stat b { font-family: var(--f-mono); font-size: 15px; color: var(--ink); font-weight: 500; margin-right: 3px; }
+.stat.good b { color: var(--ok); }
+.stat.bad b { color: var(--urgent); }
+.btn { border: 1px solid var(--line-2); background: var(--panel); border-radius: 8px; padding: 7px 13px; cursor: pointer; font-weight: 500; font-size: 13px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.small { padding: 3px 9px; font-size: 12px; border-radius: 6px; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+/* Tabs on phones */
+.tabs { display: none; gap: 6px; }
+.tabs button { flex: 1; border: 1px solid var(--line-2); background: var(--panel); border-radius: 8px; padding: 8px; font-weight: 500; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* Main grid */
+.main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(360px, 470px); gap: 10px; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-col); min-height: 0; overflow: auto; position: relative; }
+.col-head { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.col-head h2 { margin: 0; font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); font-weight: 400; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; margin-left: auto; }
+.seg button { border: 0; background: transparent; padding: 4px 9px; font-size: 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+/* Board */
+.sec { padding: 10px 12px 4px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); font-weight: 400; display: flex; justify-content: space-between; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 9px 12px; border-top: 1px solid var(--line); cursor: pointer; background: transparent; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; width: 100%; }
+.row:hover { background: var(--panel-2); }
+.row[aria-current="true"] { background: var(--accent-weak); }
+.row[aria-current="true"] .sub, .row[aria-current="true"] .tag { color: var(--ink); }
+.row .nm { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .sub { color: var(--ink-3); font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; grid-column: 1 / -1; }
+.row .meta { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 3px; }
+.row .why { grid-column: 1 / -1; font-size: 12px; color: var(--ink-2); margin: 4px 0 0; padding-left: 14px; display: none; }
+.row:hover .why, .row:focus-visible .why, .row[aria-current="true"] .why { display: block; }
+.row.flash { animation: flash 1.4s ease-out; }
+@keyframes flash { from { background: var(--warn-weak); } to { background: transparent; } }
+.row.enter { animation: enter .45s ease-out both; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.pill.urgent { background: var(--urgent-weak); color: var(--urgent); }
+.pill.high { background: var(--high-weak); color: var(--high); }
+.pill.medium { background: var(--medium-weak); color: var(--medium); }
+.pill.ok { background: var(--ok-weak); color: var(--ok); }
+.pill.warn { background: var(--warn-weak); color: var(--warn); }
+.pill.prom { background: var(--promise-weak); color: var(--promise); }
+.pill.lang { background: var(--panel-2); color: var(--ink-2); border: 1px solid var(--line); font-family: var(--f-mono); font-weight: 400; }
+.tag { font-size: 11px; color: var(--ink-2); display: inline-flex; gap: 3px; align-items: center; white-space: nowrap; }
+.tag.dl { color: var(--ink); font-weight: 500; }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.on { background: var(--ok); } .dot.off { background: var(--urgent); } .dot.unk { background: var(--ink-3); }
+.ic { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
+.badge-new { background: var(--urgent); color: #fff; border-radius: 999px; font-size: 10px; padding: 0 6px; font-weight: 500; }
+
+/* Conversation */
+.case-head { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.case-head h1 { font-family: var(--f-display); font-size: 22px; font-weight: 500; margin: 0 0 2px; letter-spacing: -.015em; text-wrap: balance; }
+.case-head .meta { color: var(--ink-2); font-size: 13px; display: flex; gap: 6px 12px; flex-wrap: wrap; }
+.banner { margin: 12px 16px 0; padding: 10px 12px; border-radius: var(--r-row); border: 1px solid var(--line-2); background: var(--panel-2); display: grid; gap: 4px; }
+.banner.update { border-color: var(--lime-border); background: var(--lime-soft); }
+.banner.broke { border-color: var(--urgent); background: var(--urgent-weak); }
+.banner.call { border-color: var(--promise); background: var(--promise-weak); }
+.banner b { font-size: 13px; }
+.banner p { margin: 0; font-size: 13px; color: var(--ink-2); }
+.thread { padding: 8px 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.thread h3 { margin: 14px 0 2px; font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); font-weight: 400; }
+.msg { max-width: 86%; display: grid; gap: 3px; }
+.msg .who { font-size: 11px; color: var(--ink-3); }
+.msg .bubble { padding: 9px 12px; border-radius: 14px; background: var(--guest-bubble); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.bot { align-self: flex-end; }
+.msg.bot .bubble { background: var(--bot-bubble); }
+.msg.agent { align-self: flex-end; }
+.msg.agent .bubble { background: var(--agent-bubble); color: var(--agent-ink); }
+.msg.new .bubble { box-shadow: 0 0 0 2px var(--urgent); }
+.msg.sent .bubble { box-shadow: 0 0 0 3px var(--lime); }
+.flag { font-size: 12px; display: flex; gap: 5px; align-items: flex-start; padding: 4px 8px; border-radius: 6px; }
+.flag.bad { background: var(--urgent-weak); color: var(--urgent); }
+.flag.promise { background: var(--warn-weak); color: var(--warn); }
+.daysep { align-self: center; font-size: 11px; color: var(--ink-3); font-family: var(--f-mono); padding: 4px 0; }
+
+/* Flat timeline */
+.tl { margin: 12px 16px 0; border: 1px solid var(--line); border-radius: var(--r-row); padding: 10px 12px 8px; background: var(--panel-2); }
+.tl-title { font-size: 12px; font-weight: 500; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.tl-row { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; }
+.tl-track { position: relative; height: 22px; background: var(--panel); border-radius: 4px; border: 1px solid var(--line); overflow: hidden; }
+.tl-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; font-size: 11px; display: flex; align-items: center; padding: 0 6px; white-space: nowrap; overflow: hidden; transition: left .5s ease, width .5s ease; }
+.tl-bar.stay { background: var(--high-weak); color: var(--high); }
+.tl-bar.clean { background: var(--lime); color: #121212; }
+.tl-bar.arr { background: var(--ok-weak); color: var(--ok); }
+.tl-bar.ghost { background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line) 5px 7px); color: var(--ink-3); border: 1px dashed var(--line-2); }
+.tl-axis { display: grid; grid-template-columns: 74px 1fr; gap: 8px; font-size: 10px; color: var(--ink-3); font-family: var(--f-mono); }
+.tl-axis div:last-child { display: flex; justify-content: space-between; }
+.tl-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--urgent); }
+
+/* Sous panel */
+.sous { display: flex; flex-direction: column; min-height: 100%; }
+.blk { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.blk h3 { margin: 0 0 8px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); font-weight: 400; display: flex; align-items: center; gap: 8px; }
+.blk h3 .r { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.brief p { margin: 0 0 6px; }
+.brief .lbl { font-size: 11px; color: var(--ink-3); display: block; margin-bottom: 1px; }
+.brief .diff { background: var(--warn-weak); border-radius: 6px; padding: 6px 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.src { display: inline-flex; align-items: center; gap: 4px; font-family: var(--f-mono); font-size: 11px; border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 6px; color: var(--ink-2); background: var(--panel-2); cursor: help; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.conflict { margin-top: 8px; border: 1px solid var(--urgent); background: var(--urgent-weak); color: var(--urgent); border-radius: 6px; padding: 6px 8px; font-size: 12px; display: flex; gap: 6px; }
+.reach { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+.reach span { display: inline-flex; gap: 5px; align-items: center; }
+details.more summary { cursor: pointer; font-size: 12px; color: var(--accent); margin-top: 6px; }
+details.more ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--ink-2); }
+
+.act { display: grid; grid-template-columns: 18px 1fr; gap: 2px 8px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.act:first-of-type { border-top: 0; }
+.act input { margin: 2px 0 0; accent-color: var(--accent); width: 15px; height: 15px; }
+.act label { cursor: pointer; }
+.act .who { grid-column: 2; font-size: 12px; color: var(--ink-2); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.act .gate { grid-column: 2; font-size: 12px; color: var(--warn); }
+.act.dis { opacity: .62; }
+.act.dis label { text-decoration: line-through; cursor: default; }
+.act.dis .why2 { grid-column: 2; font-size: 12px; color: var(--ink-2); }
+.act.done label { color: var(--ok); }
+
+.draft { border: 1px solid var(--line); border-radius: var(--r-row); margin-bottom: 10px; overflow: hidden; }
+.draft-h { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--panel-2); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+.draft-h b { color: var(--ink); }
+.draft-b { padding: 8px 10px; display: grid; gap: 7px; }
+.sent-note { font-size: 12px; color: var(--ok); display: flex; gap: 6px; align-items: center; }
+.s { display: grid; gap: 2px; }
+.s .tx { overflow-wrap: anywhere; }
+.s .en { font-size: 12px; color: var(--ink-3); font-style: italic; }
+.s .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.s.changed .tx { animation: changed 1.4s ease-out; border-radius: 3px; }
+@keyframes changed { from { background: var(--lime); } to { background: transparent; } }
+.pchip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; border-radius: 5px; padding: 1px 6px; background: var(--promise-weak); color: var(--promise); font-weight: 500; white-space: nowrap; }
+.pchip.unc { background: var(--warn-weak); color: var(--warn); }
+
+.check { display: grid; grid-template-columns: 16px 1fr; gap: 2px 8px; padding: 5px 0; font-size: 13px; }
+.check .ic { margin-top: 2px; }
+.check.ok .ic { color: var(--ok); } .check.warn .ic { color: var(--warn); } .check.block .ic { color: var(--urgent); } .check.info .ic { color: var(--ink-3); }
+.check .fx { grid-column: 2; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+
+.sendbar { position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 14px; display: flex; gap: 8px; align-items: center; margin-top: auto; z-index: 2; }
+.sendbar .hint { font-size: 11px; color: var(--ink-3); margin-right: auto; }
+kbd { font-family: var(--f-mono); font-size: 10px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel-2); }
+
+/* Compensation helper */
+.prec { display: grid; grid-template-columns: 92px 1fr 64px; gap: 4px 8px; align-items: center; font-size: 12px; margin: 6px 0 10px; }
+.prec .bar { height: 8px; background: var(--line); border-radius: 4px; position: relative; overflow: hidden; }
+.prec .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--medium); border-radius: 4px; }
+.prec .bar.ask i { background: var(--urgent); }
+.prec .bar.sug i { background: var(--accent); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt { border: 1px solid var(--line-2); background: var(--panel); border-radius: 8px; padding: 6px 10px; cursor: pointer; text-align: left; font-size: 12px; }
+.opt b { display: block; font-size: 13px; }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-weak); }
+.teach { margin-top: 10px; border: 1px solid var(--promise); background: var(--promise-weak); border-radius: 8px; padding: 10px; display: grid; gap: 8px; }
+.teach p { margin: 0; font-size: 13px; }
+.teach .opts .opt { background: var(--panel); }
+.rule { border: 1px dashed var(--promise); border-radius: 8px; padding: 8px 10px; font-size: 12px; background: var(--panel); }
+.rule b { color: var(--promise); }
+
+/* Live call */
+.call { display: grid; gap: 10px; padding: 12px 14px; }
+.call-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.call-h b { font-size: 15px; }
+.live { display: inline-flex; align-items: center; gap: 5px; color: var(--urgent); font-size: 12px; font-weight: 500; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--urgent); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.tr { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; gap: 7px; max-height: 300px; overflow: auto; background: var(--panel-2); }
+.tr .ln { font-size: 13px; animation: enter .35s ease-out both; }
+.tr .ln b { font-size: 11px; color: var(--ink-3); display: block; }
+.tr .ln .en { font-size: 12px; color: var(--ink-3); font-style: italic; }
+.whisper { border-radius: 8px; padding: 8px 10px; font-size: 13px; display: flex; gap: 8px; animation: enter .35s ease-out both; }
+.whisper.ask { background: var(--lime-soft); border: 1px solid var(--lime-border); }
+.whisper.say { background: var(--panel-2); border: 1px solid var(--line); }
+.whisper.dont { background: var(--urgent-weak); color: var(--urgent); }
+.whisper b { white-space: nowrap; }
+.offer { border: 1px solid var(--promise); border-radius: 8px; padding: 10px; display: grid; gap: 6px; animation: enter .35s ease-out both; }
+.offer .o { display: grid; grid-template-columns: 76px 1fr; gap: 6px; font-size: 13px; }
+.offer .o .k { font-family: var(--f-mono); font-size: 11px; color: var(--promise); padding-top: 2px; }
+
+/* Today (no Sous) panel */
+.today { padding: 16px; display: grid; gap: 12px; color: var(--ink-2); }
+.today textarea { width: 100%; min-height: 110px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel-2); color: var(--ink); padding: 10px; font: inherit; resize: vertical; }
+.today ul { margin: 0; padding-left: 18px; font-size: 13px; columns: 2; }
+
+/* Overlays */
+.toast-wrap { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; z-index: 30; width: min(380px, calc(100vw - 32px)); }
+.toast { background: var(--ink); color: var(--panel); border-radius: 10px; padding: 10px 12px; font-size: 13px; box-shadow: var(--shadow); animation: enter .3s ease-out both; }
+.toast b { display: block; font-size: 12px; opacity: .8; margin-bottom: 2px; }
+.modal-bg { position: fixed; inset: 0; background: rgba(10, 16, 15, .45); z-index: 40; display: grid; place-items: center; padding: 16px; }
+.modal { background: var(--panel); border-radius: var(--r-col); border: 1px solid var(--line); box-shadow: var(--shadow); width: min(640px, 100%); max-height: 86vh; overflow: auto; }
+.modal-h { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.modal-h h2 { font-family: var(--f-display); font-size: 20px; font-weight: 500; margin: 0; }
+.modal-b { padding: 6px 16px 14px; }
+.modal-b h4 { font-family: var(--f-mono); font-weight: 400; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 14px 0 6px; }
+.ho { display: grid; grid-template-columns: 18px 1fr; gap: 8px; padding: 6px 0; border-top: 1px dashed var(--line); font-size: 13px; }
+.ho input { accent-color: var(--accent); margin-top: 3px; }
+.modal-f { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; position: sticky; bottom: 0; background: var(--panel); }
+
+.tour { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 35; width: min(560px, calc(100vw - 32px)); background: var(--panel); border: 2px solid var(--ink); border-radius: var(--r-col); box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 8px; }
+.tour p { margin: 0; }
+.tour .step { font-family: var(--f-mono); font-size: 11px; background: var(--lime); color: #121212; border-radius: 6px; padding: 1px 7px; justify-self: start; text-transform: uppercase; letter-spacing: .04em; }
+.tour .nav { display: flex; gap: 8px; justify-content: flex-end; }
+.hl { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.empty { padding: 24px 16px; color: var(--ink-3); font-size: 13px; }
+
+@media (max-width: 1180px) {
+  .main { grid-template-columns: minmax(230px, 260px) minmax(0, 1fr) minmax(330px, 400px); }
+}
+@media (max-width: 900px) {
+  html, body { height: auto; }
+  .app { height: auto; min-height: 0; }
+  .tabs { display: flex; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 4px; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+  .main { display: block; }
+  .col { overflow: visible; display: none; }
+  .col.show { display: block; }
+  .col-head { position: static; }
+  .stats { margin-left: 0; }
+  .sendbar { position: sticky; bottom: env(safe-area-inset-bottom, 0px); }
+  .today ul { columns: 1; }
+  .msg { max-width: 94%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="app" id="app">
+  <header class="top" id="top"></header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Panels">
+    <button role="tab" data-tab="board" aria-selected="true">Board</button>
+    <button role="tab" data-tab="conv" aria-selected="false">Conversation</button>
+    <button role="tab" data-tab="sous" aria-selected="false">Sous</button>
+  </nav>
+  <main class="main">
+    <section class="col show" id="colBoard" aria-label="Shift Board"></section>
+    <section class="col" id="colConv" aria-label="Conversation"></section>
+    <section class="col" id="colSous" aria-label="Sous copilot"></section>
+  </main>
+</div>
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+<div id="overlay"></div>
+
+<script>
+(function () {
+"use strict";
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const dur = (m) => (m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min");
+const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const I = {
+  ok: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6.5 11.5h-13z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  block: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 12L12 4" stroke="currentColor" stroke-width="1.6"/></svg>',
+  info: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  src: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="width:11px;height:11px"><path d="M4 2h6l3 3v9H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  user: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="width:11px;height:11px"><circle cx="8" cy="5.5" r="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.8 14c.6-2.8 2.7-4.2 5.2-4.2s4.6 1.4 5.2 4.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  clock: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="width:12px;height:12px"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  phone: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 2.5l1.6 3-1.3 1.2a8 8 0 003.8 3.8l1.2-1.3 3 1.6-.6 2.4c-5.6.4-10.4-4.4-10-10z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+};
+const SEV = { urgent: "Urgent", high: "High", medium: "Medium" };
+
+/* ---------- people on the weekend ---------- */
+const P = {
+  sophie: { n: "Sophie Wendt", r: "PM Berlin · on call · car", ok: 1 },
+  katharina: { n: "Katharina Gruber", r: "PM Wien · on call", ok: 1 },
+  kowalczyk: { n: "Kowalczyk", r: "weekend emergency · 180 € call-out", ok: 1 },
+  owner_lh: { n: "Frau Weiß (owner)", r: "not yet contacted", ok: 2 },
+  ge: { n: "Guest Experience", r: "Mon–Fri", ok: 0 },
+  finops: { n: "FinOps", r: "Mon–Fri", ok: 0 },
+  felix: { n: "Felix Brandt", r: "Central Ops · Sat 09–17", ok: 1 },
+  sauber: { n: "Sauber & Co", r: "every day 09–17", ok: 1 },
+  cleancrew: { n: "CleanCrew", r: "every day 10–18", ok: 1 },
+  stefan: { n: "Stefan Huber", r: "not on weekends", ok: 0 },
+  lechner: { n: "Herr Lechner (owner)", r: "call before anyone enters", ok: 2 },
+  marek: { n: "Marek (night)", r: "23:00–07:00 · phone", ok: 1 },
+  jonas: { n: "Jonas Albrecht", r: "PM Berlin · Mon–Fri", ok: 0 }
+};
+
+/* ---------- case data (from the Arbio data pack) ---------- */
+function makeCases() {
+  return {
+    top7: {
+      id: "top7", name: "Top 7 · Hoffmann + Berger", sub: "Hofgarten Family 7 · Wien", lang: "DE", sev: "urgent", section: "now", score: 98, since: 192,
+      next: "Check-out and door code end 10:00", effort: "2 min", tagline: "2 guests · same flat",
+      reasons: ["Check-out and Hoffmann's door code end now (10:00)", "Children on both sides: 2 kids · daughter (4) + dog", "Smoke detector beeping since 03:12, no human reply", "One decision answers both guests"],
+      title: "Hofgarten Family 7: two families, one flat, one day",
+      meta: ["Wien", "Hoffmann: Airbnb · 2 adults, 2 kids · leaves today 10:00", "Berger: Booking.com · 2 adults, daughter 4, beagle · arrives today 15:00"],
+      vars: { cleanStart: 660, until: 660 },
+      threads: [
+        { title: "Markus Hoffmann · Airbnb · DE", msgs: [
+          { d: "Sat 28 Nov", t: "03:12", who: "guest", text: "Hallo, der Rauchmelder im Kinderzimmer piept alle paar Sekunden, die Kinder können nicht schlafen. Was sollen wir tun?" },
+          { t: "03:13", who: "bot", text: "Danke für Ihre Nachricht. Ich habe das an meine Kolleginnen und Kollegen weitergegeben, sie melden sich in Kürze.", flag: { k: "bad", t: "Night: no human until 07:00. Knowledge entry kne-43feb2ed2cf0 has the answer (end of life, twist off the mount)." } },
+          { t: "03:40", who: "guest", text: "Hallo?? Wir haben ihn jetzt mit einem Handtuch umwickelt, hilft nicht viel." },
+          { t: "08:40", who: "guest", text: "Guten Morgen. Wir haben kaum geschlafen. Können wir bitte bis 13 Uhr bleiben? Unser Zug geht erst um 14:30." },
+          { t: "08:41", who: "bot", text: "Guten Morgen Markus. Ich habe das an meine Kolleginnen und Kollegen weitergegeben, sie melden sich in Kürze." }
+        ] },
+        { title: "Emma Berger · Booking.com · DE", msgs: [
+          { d: "Sat 28 Nov", t: "07:55", who: "guest", text: "Guten Morgen! Wir kommen mit dem Nachtzug um 08:30 am Hauptbahnhof an, mit unserer Tochter (4) und unserem Hund. Können wir schon um 9 Uhr in die Wohnung? Sonst wissen wir nicht wohin mit Kind, Hund und Gepäck." },
+          { t: "07:56", who: "bot", text: "Guten Morgen Emma! Check-in ist ab 15:00 Uhr möglich. Für das Gepäck gibt es am Hauptbahnhof Schließfächer und eine Gepäckaufbewahrung (6 bis 22 Uhr)." },
+          { t: "08:50", who: "guest", text: "Danke, aber mit Hund und Kind 6 Stunden warten ist schwierig. Gibt es keine Möglichkeit?" },
+          { t: "08:51", who: "bot", text: "Ich verstehe. Ich habe das an meine Kolleginnen und Kollegen weitergegeben, sie melden sich in Kürze." },
+          { t: "09:30", who: "guest", text: "Wir sitzen jetzt in einem Café am Hauptbahnhof." }
+        ] }
+      ],
+      brief: {
+        what: "Hoffmann asks to stay until 13:00 (train 14:30); the kids' smoke detector beeps. Berger waits in a café since 09:30 with a 4-year-old and a dog, asking to come in early.",
+        tried: "Only automatic replies. Nobody answered the 03:12 message.",
+        diff: "Two requests for one flat on one day. Cleaning here takes 3 h (unit note). Smoke detectors in Hofgarten are from 2016 with 10-year batteries: a beep every 40 s means end of life.",
+        facts: [
+          { l: "Cleaning 11:00 · Dario · job 31961140", s: "cleaning_and_repairs.json · Hofgarten Family 7 · scheduled 2026-11-28 11:00 · not_started" },
+          { l: "Cleaning takes 3 h · unit note", s: "units.json · Hofgarten Family 7 · operationalInfo.notes: 'Cleaning takes 3h here (family flat, often dog hair). Cleaner Mirela usually starts 11:00.'" },
+          { l: "Detector end of life · kne-43feb2ed2cf0", s: "Hofgarten: smoke detectors. Beep every 40 s = end of life. Guests may twist it off the mount. Spares: Katharina has 2 in the Vienna office. Installed 2016." },
+          { l: "Hoffmann code ends 10:00 · slc-4badd42310be", s: "smart_locks.json · code 779659 · valid until 2026-11-28T10:00" },
+          { l: "Pet fee 40 € unpaid · rsv-a461f8854adb", s: "reservations.json · paymentState partially_paid · extras: Pet fee 40 EUR. kne-9a1115fd02be: guest pays it with the payment link before arrival." },
+          { l: "Top bunk only 6+ · kne-9a1115fd02be", s: "Top 7: dog and baby cot · 'Bunk bed: top bed only for kids 6+.' Berger daughter is 4." }
+        ],
+        reach: ["katharina", "sauber", "stefan"]
+      },
+      move: [
+        { id: "extend", t: "Extend Hoffmann's door code to {until}", owner: "Sous, on send", ok: 1, on: true },
+        { id: "mirela", t: "Ask Sauber & Co to add Mirela, so two cleaners start at {cleanStart}", owner: "Sauber & Co", ok: 1, due: "10:15", on: true },
+        { id: "detector", t: "Katharina brings a spare detector from the office and fits it before the Bergers arrive", owner: "Katharina", ok: 1, due: "before ready time", on: true },
+        { id: "petfee", t: "Send Berger the pet-fee payment link (40 €)", owner: "Lena", ok: 1, on: true },
+        { id: "late13", t: "Let Hoffmann stay until 13:00", dis: true, why: "Pushes the Bergers' ready time past 16:00 (cleaning takes 3 h)." },
+        { id: "early9", t: "Let Berger in at 09:00", dis: true, why: "The Hoffmann family is still inside, and cleaning takes 3 h." }
+      ],
+      drafts: [
+        { to: "Markus Hoffmann", lang: "DE", s: [
+          { t: "Guten Morgen Herr Hoffmann, es tut mir sehr leid, dass Sie in der Nacht keine Antwort bekommen haben.", en: "Good morning Mr Hoffmann, I'm very sorry you got no answer during the night." },
+          { t: "Der Rauchmelder piept, weil seine fest eingebaute Batterie am Ende ist. Sie dürfen ihn von der Deckenhalterung abdrehen und auf den Tisch legen. Wir ersetzen ihn heute.", en: "The detector beeps because its built-in battery has reached end of life. You may twist it off the ceiling mount and put it on the table. We'll replace it today.", src: ["kne-43feb2ed2cf0"], req: "detector", p: { o: "Katharina", d: "today", key: "detector", c: true } },
+          { t: "Sie können gern bis {until} Uhr bleiben, ohne Aufpreis. Ihr Türcode gilt bis dahin.", en: "You're welcome to stay until {until} at no extra cost. Your door code works until then.", src: ["job 31961140", "slc-4badd42310be"], req: "extend" },
+          { t: "Länger geht es heute leider nicht, weil danach die Reinigung beginnt.", en: "Longer isn't possible today, sorry, because the cleaning starts then." },
+          { t: "Für Ihr Gepäck: Am Hauptbahnhof gibt es eine Gepäckaufbewahrung mit Personal (6 bis 22 Uhr).", en: "For your luggage: Hauptbahnhof has a staffed luggage service (6:00 to 22:00).", src: ["kne-ad1a1d43d3f8"] },
+          { t: "Wenn Sie noch etwas brauchen, schreiben Sie mir einfach. Ich bin bis 15:00 Uhr da.", en: "If you need anything else, just write to me. I'm here until 15:00." }
+        ] },
+        { to: "Emma Berger", lang: "DE", s: [
+          { t: "Liebe Frau Berger, entschuldigen Sie bitte, dass Sie so lange auf eine Antwort warten mussten.", en: "Dear Ms Berger, I'm sorry you had to wait so long for an answer." },
+          { t: "Die Wohnung ist heute ab ca. {ready} Uhr fertig. Wir schicken zwei Reinigungskräfte, damit es schneller geht.", en: "The flat will be ready from about {ready} today. We're sending two cleaners to make it faster.", req: "mirela", alt: "Die Wohnung ist heute ab ca. {ready} Uhr fertig.", altEn: "The flat will be ready from about {ready} today.", src: ["job 31961140"], p: { o: "Sauber & Co", d: "{ready}", key: "mirela", c: false }, softT: "Die Wohnung ist heute voraussichtlich zwischen {ready} und {readySlow} Uhr fertig.", softEn: "The flat should be ready between {ready} and {readySlow} today." },
+          { t: "Bis dahin können Sie Ihr Gepäck bei der Gepäckaufbewahrung am Hauptbahnhof abgeben (mit Personal, 6 bis 22 Uhr).", en: "Until then you can leave your luggage at the staffed luggage service at Hauptbahnhof (6:00 to 22:00).", src: ["kne-ad1a1d43d3f8"] },
+          { t: "Die Haustiergebühr von 40 € ist noch offen. Hier ist der Zahlungslink: [Link]", en: "The €40 pet fee is still open. Here is the payment link: [link]", src: ["rsv-a461f8854adb"], req: "petfee" },
+          { t: "Ich melde mich spätestens um {update} Uhr mit dem genauen Zeitpunkt.", en: "I'll get back to you by {update} at the latest with the exact time.", p: { o: "Lena", d: "{update}", key: "upd", c: true } }
+        ] }
+      ],
+      checks: [
+        { key: "mirela", kind: "confirm", st: "warn", t: "'ab ca. {ready}' depends on Mirela joining. Sauber & Co hasn't confirmed yet.", okT: "Sauber & Co confirmed Mirela.", who: "Sauber & Co" },
+        { kind: "static", st: "ok", t: "Code extension goes out with the message (slc-4badd42310be, slc-e3f20088406b → {until})." },
+        { kind: "static", st: "ok", t: "No other guest is mentioned in either message." },
+        { key: "bunk", kind: "apply", st: "info", t: "Berger's daughter is 4; the top bunk is for 6+. Add a note to the cleaning job?", okT: "Note added to job 31961140: make up the lower bed.", fix: "Add note to cleaning job" }
+      ]
+    },
+
+    anna: {
+      id: "anna", name: "Anna Zielińska", sub: "Lindenhof Loft 31 · Berlin", lang: "EN", sev: "urgent", section: "now", score: 95, since: 511,
+      next: "Book a technician while one is free", effort: "6 min", tagline: "toddler · 15 °C",
+      reasons: ["No heating or hot water, 15 °C", "Son is 2 years old", "Weekend: technicians and shops are limited", "The 09:04 reply promised nothing concrete"],
+      title: "Anna Zielińska · no heating or hot water",
+      meta: ["Booking.com", "2 adults + son (2)", "26 Nov → 1 Dec", "EN"],
+      threads: [{ title: "Anna Zielińska · Booking.com · EN", msgs: [
+        { d: "Thu 26 Nov", t: "16:02", who: "guest", text: "We arrived, everything is great, thank you! Where is the travel cot?" },
+        { t: "16:03", who: "bot", text: "Welcome Anna! The travel cot is in the cupboard in the hallway." },
+        { d: "Sat 28 Nov", t: "07:48", who: "guest", text: "Hello, there is no heating and no hot water since the night. The boiler in the bathroom shows F.28. It is 15 degrees in the apartment and our son is 2 years old. Please help." },
+        { t: "07:49", who: "bot", text: "Good morning Anna, I am sorry to hear that. The boiler can be reset: press the round reset button with the flame symbol for about 3 seconds and wait 2 minutes. Please let me know if it starts again." },
+        { t: "08:31", who: "guest", text: "We did it, it worked for some time and now it shows F.28 again. The radiators are getting cold again." },
+        { t: "08:32", who: "bot", text: "Thank you for trying. I have passed this on to my colleagues, they will get back to you shortly." },
+        { t: "09:04", who: "agent", name: "Lena Hartmann", text: "Hi Anna, this is Lena from Arbio. I am very sorry. We are organising a technician and will update you as soon as we know when he can come. In the cupboard in the hallway there is an electric heater you can use in the meantime.", flag: { k: "promise", t: "Promise without a time: 'will update you as soon as we know'." } },
+        { t: "09:11", who: "guest", text: "Thank you. One heater for the whole apartment? The bedroom is under the roof and very cold." }
+      ] }],
+      brief: {
+        what: "No heating or hot water since the night. The boiler shows F.28; the reset worked briefly, then F.28 came back. 15 °C, son is 2.",
+        tried: "Reset at 08:31 (failed). One electric heater. Lena promised a technician at 09:04, with no time.",
+        diff: "2nd F.28 failure in 17 days (Owen, 11 Nov). The technician recommended replacing the 2009 boiler; the 4,380 € offer has been unanswered since 26 Nov. Next guest: Hannah, Tue 1 Dec.",
+        facts: [
+          { l: "Vaillant ecoTEC, 2009 · kne-0c2424dac83b", s: "F.28 = no ignition. Reset once. If F.28 comes back within the hour: technician. Back building 31 boiler is from 2009." },
+          { l: "Job 31360996 · 12 Nov", s: "Kowalczyk: ignition electrode dirty, cleaned. Boiler from 2009, we recommend replacing it. Offer follows by email." },
+          { l: "Email 26 Nov · offer 4,380 €", s: "emails.json · 'Angebot Gastherme Lindenhofer Str. 38, HH 3. OG' · read: true · no action" },
+          { l: "Owner: call before > 300 € · Lindenhof", s: "properties.json · 'Wants a call BEFORE any repair over 300 EUR.'" },
+          { l: "1 electric heater · unit equipment", s: "units.json · Loft 31 · Electric heater · Cupboard in the hallway · 1 piece, bought 11/2026" }
+        ],
+        reach: ["sophie", "kowalczyk", "owner_lh", "ge"]
+      },
+      move: [
+        { id: "call", t: "Call Kowalczyk for a weekend emergency visit today", owner: "Lena", ok: 1, due: "now", on: true },
+        { id: "heaters", t: "Sophie buys 2 more heaters (shops close Sunday) and brings them by 13:00", owner: "Sophie", ok: 1, due: "13:00", on: true },
+        { id: "approve", t: "Approval for the call-out: over 300 € goes to the owner first", owner: "Owner → Sophie", ok: 2, gate: "Owner not reached and urgent → Sophie (on call) decides. Rule to confirm with mentors.", on: true },
+        { id: "hotel", t: "Hold a family hotel room for tonight in case there's no fix by 17:00", owner: "Lena", ok: 1, due: "17:00", on: true },
+        { id: "move", t: "Move the family to another flat", dis: true, why: "No free family flat with working heating in Berlin tonight. Balcony 21 is in the front building, whose heating is off today." }
+      ],
+      drafts: [{ to: "Anna Zielińska", lang: "EN", s: [
+        { t: "Hi Anna, I'm sorry. A cold flat with a two-year-old is not OK, and we're treating this as urgent.", en: "" },
+        { t: "Sophie, our colleague on call, is bringing two more electric heaters by 13:00, so the bedroom gets one too.", req: "heaters", src: ["unit equipment"], p: { o: "Sophie", d: "13:00", key: "heaters", c: false }, softT: "Sophie, our colleague on call, is bringing two more electric heaters early this afternoon, so the bedroom gets one too." },
+        { t: "We're booking our heating technician for a visit today. I'll tell you the time as soon as it's confirmed.", req: "call", p: { o: "Lena", d: "on confirm", key: "tech", c: true } },
+        { t: "If the boiler can't be fixed today, we'll arrange a warm place for you to sleep tonight. You won't have to organise it yourself.", req: "hotel", p: { o: "Lena", d: "17:00", key: "hotel", c: true } },
+        { t: "I'll update you by 12:00 at the latest.", p: { o: "Lena", d: "12:00", key: "upd", c: true } }
+      ] }],
+      checks: [
+        { key: "heaters", kind: "confirm", st: "warn", t: "'by 13:00' depends on Sophie. She hasn't confirmed yet.", okT: "Sophie confirmed: heaters by 13:00.", who: "Sophie" },
+        { kind: "static", st: "ok", t: "No technician time promised before it's confirmed." },
+        { kind: "static", st: "ok", t: "Next update time included (12:00)." },
+        { kind: "static", st: "ok", t: "One apology, no blame. Replying in English (the guest writes English)." }
+      ]
+    },
+
+    henrik: {
+      id: "henrik", name: "Henrik Lund", sub: "Kanalblick 1.2 · Berlin", lang: "EN", sev: "high", section: "now", score: 90, since: 532,
+      next: "Client call at 11:00", effort: "3 min", tagline: "remote worker",
+      reasons: ["Remote worker, 12-night stay in a 'Work and Stay' flat", "Client call in 60 minutes", "The bot gave the old router's steps (Vodafone Station)"],
+      title: "Henrik Lund · internet down before a client call",
+      meta: ["Direct · WhatsApp", "1 adult", "21 Nov → 3 Dec", "EN"],
+      vars: { provider: 0 },
+      threads: [{ title: "Henrik Lund · WhatsApp · EN", msgs: [
+        { d: "Sun 22 Nov", t: "10:30", who: "guest", text: "Wifi is super fast, thanks!" },
+        { d: "Sat 28 Nov", t: "08:52", who: "guest", text: "Morning, the internet is down since about 8:30. I have a client call at 11:00." },
+        { t: "08:53", who: "bot", text: "Sorry about that! Please unplug the Vodafone Station in the hallway cupboard (black cable at the back), wait 30 seconds and plug it in again. It takes about 5 minutes until the lights are white.", flag: { k: "bad", t: "Stale knowledge entry kne-4ce8284acf81 (2025). The router is a FRITZ!Box since 15 Nov (job 31906841)." } },
+        { t: "09:20", who: "guest", text: "There is no Vodafone Station, there is a FRITZ!Box. I restarted it anyway, the Internet light stays off. Also my phone shows a network called Kanalblick-12 that I can't join, is that yours?" },
+        { t: "09:21", who: "bot", text: "Thank you for checking. I have passed this on to my colleagues, they will get back to you shortly." }
+      ] }],
+      brief: {
+        what: "Internet down since about 08:30. Client call at 11:00.",
+        tried: "Restarted the FRITZ!Box; the Internet light stays off.",
+        diff: "Internet light off means the line or provider is down, not the router. The knowledge entry still describes the old Vodafone Station. 'Kanalblick-12' is the old network name. Precedent: Nina, 12 Nov, 1 night refunded for slow wifi.",
+        facts: [
+          { l: "Router FRITZ!Box 5590 · since 15 Nov", s: "units.json · Kanalblick Work and Stay · wifi KB12-5G · 'New router since 15.11.2026 (FRITZ!Box 5590 Fiber)'" },
+          { l: "Stale entry · kne-4ce8284acf81", s: "Kanalblick 1.2 internet (2025-06-12) · WLAN Kanalblick-12 · Vodafone Station · AI eligible: yes" },
+          { l: "Precedent · Nina Petrova · 1 night", s: "conversations.json · 12 Nov · Aylin: 'As a small gesture we refund one night.'" }
+        ],
+        reach: ["sophie", "jonas"]
+      },
+      move: [
+        { id: "hotspot", t: "Tell Henrik to use his phone hotspot for the 11:00 call; we cover the mobile data", owner: "Lena", ok: 1, on: true },
+        { id: "provider", t: "Check the provider's status for 12047 and give an ETA", owner: "Lena", ok: 1, due: "10:45", on: true },
+        { id: "kb", t: "Fix knowledge entry kne-4ce8284acf81 (FRITZ!Box, KB12-5G) so the bot stops repeating it", owner: "Lena", ok: 1, on: true },
+        { id: "ssid", t: "Repair job: find out where the old 'Kanalblick-12' network comes from", owner: "PM Berlin", ok: 0, due: "Mon", on: true }
+      ],
+      drafts: [{ to: "Henrik Lund", lang: "EN", s: [
+        { t: "Hi Henrik, thanks for checking, and sorry for the wrong router instructions earlier.", en: "" },
+        { t: "If the Internet light on the FRITZ!Box stays off, the line itself is down, so restarting won't help.", src: ["unit wifi details"] },
+        { t: "For your 11:00 call, please use your phone's hotspot. We'll cover the extra mobile data.", req: "hotspot", p: { o: "Lena", d: "on receipt", key: "data", c: true } },
+        { t: "{providerText}", req: "provider", p: { o: "Lena", d: "{providerDue}", key: "upd", c: true } },
+        { t: "Please don't join 'Kanalblick-12': it isn't the flat's network. We'll check where it comes from.", src: ["units.json wifi: KB12-5G"], req: "ssid" }
+      ] }],
+      checks: [
+        { kind: "static", st: "ok", t: "Next update time included." },
+        { key: "kbfix", kind: "apply", st: "warn", t: "The bot will keep giving the Vodafone steps until kne-4ce8284acf81 is fixed.", okT: "Knowledge fix applied: FRITZ!Box 5590, KB12-5G. The bot uses it from now on.", fix: "Apply knowledge fix" }
+      ]
+    },
+
+    sarah: {
+      id: "sarah", name: "Sarah Whitfield", sub: "Lindenhof Balcony 21 · Berlin", lang: "EN", sev: "high", section: "now", score: 86, since: 495,
+      next: "Wants to shower before going out", effort: "2 min", tagline: "cause known",
+      reasons: ["Cause known: planned building work until about 16:00 (unread email)", "Lena's 09:14 reply had no time", "Quick win: one honest message"],
+      title: "Sarah Whitfield · cold shower, cold radiators",
+      meta: ["Airbnb", "2 adults", "25 → 29 Nov", "EN"],
+      threads: [{ title: "Sarah Whitfield · Airbnb · EN", msgs: [
+        { d: "Sat 28 Nov", t: "08:15", who: "guest", text: "Good morning, there is no hot water, the shower is ice cold." },
+        { t: "08:16", who: "bot", text: "Good morning Sarah, in this building it can take about a minute until the water gets warm, please let it run for a moment.", flag: { k: "bad", t: "Contradicts a known building event: no hot water or heating in the front building 08:00–16:00 (email 27 Nov, unread)." } },
+        { t: "09:10", who: "guest", text: "We let it run for 5 minutes. Still cold. The radiators are cold too." },
+        { t: "09:11", who: "bot", text: "Thank you for checking. I have passed this on to my colleagues, they will get back to you shortly." },
+        { t: "09:14", who: "agent", name: "Lena Hartmann", text: "Hi Sarah, sorry about this! We are checking what is going on and will come back to you.", flag: { k: "promise", t: "Promise without a time: 'will come back to you'." } }
+      ] }],
+      brief: {
+        what: "No hot water; radiators cold.",
+        tried: "Ran the water for 5 minutes.",
+        diff: "Planned work: HV Brandl replaces the central heating pump in the front building today, 08:00 to about 16:00. The owner forwarded the notice to ops@ on Fri at 18:47; it is still unread. Same building: Daniel arrives tonight.",
+        facts: [
+          { l: "Email 27 Nov 18:47 · unread", s: "emails.json · 'WG: Wartungsarbeiten Heizung Vorderhaus' · Sat 28.11. 08:00 to ca. 16:00, no hot water and no heating in the front building" },
+          { l: "Front building central heating · HV Brandl", s: "kne-354d3eb61abf · 'Run by HV Brandl, NOT by us. Boiler room in the basement, we have no key.'" }
+        ],
+        reach: ["sophie"]
+      },
+      move: [
+        { id: "explain", t: "Tell Sarah: planned building work until about 16:00", owner: "Lena", ok: 1, on: true },
+        { id: "gesture", t: "Partial refund for today, within your limit", owner: "Lena", ok: 1, on: true },
+        { id: "incident", t: "Open building incident 'Front building heating 08:00–16:00' and link Daniel (arrives 23:30)", owner: "Layer 3", ok: 1, on: true }
+      ],
+      drafts: [{ to: "Sarah Whitfield", lang: "EN", s: [
+        { t: "Hi Sarah, I'm sorry. We should have told you this yesterday.", en: "" },
+        { t: "The building management is replacing a pump in the central heating today, so the whole front building has no hot water or heating until about 16:00.", src: ["email 27 Nov", "kne-354d3eb61abf"] },
+        { t: "It's not something we can speed up, but we'll refund part of today. I'll confirm the amount by 12:00.", req: "gesture", p: { o: "Lena", d: "12:00", key: "refund", c: true } },
+        { t: "I'll check with you at 16:30 that the hot water is back.", p: { o: "{lateOwner}", d: "16:30", key: "check", c: true } }
+      ] }],
+      checks: [
+        { key: "handover", kind: "apply", st: "warn", t: "16:30 is after your shift (ends 15:00). Who owns this promise?", okT: "Promise assigned to Tomás (late shift). It's in the 15:00 handover.", fix: "Assign to Tomás" },
+        { kind: "static", st: "ok", t: "The cause comes from a source (email 27 Nov)." }
+      ]
+    },
+
+    chloe: {
+      id: "chloe", name: "Chloé Laurent", sub: "Stadtbahn Studio · Wien", lang: "EN", sev: "high", section: "now", score: 84, since: 555,
+      next: "Won't sleep there tonight · next guest Sun 11:00", effort: "10 min", tagline: "suspected bed bugs",
+      reasons: ["Suspected bed bugs: health and hygiene", "The owner must be called before anyone enters", "Mateusz arrives Sun 11:00, and the key kiosk is closed on Sundays", "Early signal on 19 Nov: 'itchy red spots'"],
+      title: "Chloé Laurent · bites in the bed",
+      meta: ["Airbnb", "1 adult", "25 → 29 Nov", "writes EN · profile FR"],
+      threads: [{ title: "Chloé Laurent · Airbnb · EN", msgs: [
+        { d: "Wed 25 Nov", t: "18:30", who: "guest", text: "Got the keys at the kiosk, all good." },
+        { d: "Sat 28 Nov", t: "09:15", who: "guest", text: "Hello, I woke up with many itchy red bites on my arms and neck. When I lifted the sheet I saw small brown bugs at the seam of the mattress. I think these are bed bugs. I am disgusted and I will not sleep here another night. What do you do?" },
+        { t: "09:16", who: "bot", text: "I am very sorry to hear that, Chloé. I have passed this on to my colleagues, they will get back to you shortly." }
+      ] }],
+      brief: {
+        what: "Itchy red bites, small brown bugs at the mattress seam. She suspects bed bugs and won't sleep there again (leaves Sunday).",
+        tried: "Nothing yet.",
+        diff: "Early signal on 19 Nov: Felipe wrote 'itchy, red spots' and was told 'different detergent'. Herr Lechner (owner, lives in Top 9) must be called before anyone enters and chooses the pest company himself. Mateusz arrives Sun 11:00: the kiosk is closed on Sundays.",
+        facts: [
+          { l: "Felipe · 19 Nov · 'red spots'", s: "conversations.json · Lena: 'We will ask the cleaning team to use a different detergent.'" },
+          { l: "Owner rules · kne-5a470477d5d1", s: "Before any technician or company goes into the flat: call him. He wants to decide who comes. Mattress and linen are his." },
+          { l: "Kiosk closed Sunday · kne-95725f03ae54", s: "Trafik: Mon to Sat 6 to 19, Sunday closed!! Sunday arrivals: owner hands over the key, or Stefan." },
+          { l: "Pest control: 2 visits, 14 days apart", s: "people.json · Schädlingsfrei Wien · Mon to Fri, first visit usually within 2 to 3 working days" }
+        ],
+        reach: ["katharina", "lechner", "felix", "stefan"]
+      },
+      move: [
+        { id: "photos", t: "Ask Chloé for photos of the bites and the bugs", owner: "Lena", ok: 1, on: true },
+        { id: "owner", t: "Katharina calls Herr Lechner before anyone enters", owner: "Katharina", ok: 1, due: "11:00", on: true },
+        { id: "block", t: "Block Stadtbahn Studio on all channels until it's treated", owner: "Felix (Central Ops)", ok: 1, on: true },
+        { id: "dario", t: "Hold Dario's Sunday 10:30 cleaning (he also cleans Hofgarten)", owner: "Sauber & Co", ok: 1, on: true },
+        { id: "refund", t: "Reimburse her hotel tonight and refund the last night", owner: "Lena → approval", ok: 1, on: true },
+        { id: "mateusz", t: "Rebook Mateusz (Sun 11:00) and tell the 3 later guests", owner: "Lena + Felix", ok: 1, on: true }
+      ],
+      drafts: [{ to: "Chloé Laurent", lang: "EN", s: [
+        { t: "Hi Chloé, I'm so sorry. That sounds awful, and you're right not to sleep there again.", en: "" },
+        { t: "Could you send me photos of the bites and the bugs? It helps the pest specialist.", req: "photos" },
+        { t: "Please book a hotel for tonight if you haven't yet. We'll reimburse it and refund your last night.", req: "refund", p: { o: "Lena", d: "13:00", key: "refund", c: true } },
+        { t: "Before you go, wash your clothes at 60 °C and check the seams of your luggage, so nothing travels with you.", key: "advice" },
+        { t: "I'll confirm the refund by 13:00.", p: { o: "Lena", d: "13:00", key: "upd", c: true } }
+      ] }],
+      checks: [
+        { key: "advice", kind: "unsourced", st: "warn", t: "'wash at 60 °C…' has no source in our knowledge.", okT: "Kept. Task created: add a bed bug guest-advice entry to the knowledge base.", fix: "Keep and add a knowledge task", fix2: "Remove the sentence" },
+        { kind: "static", st: "ok", t: "Replying in English: the guest writes English, though her profile says French." },
+        { kind: "static", st: "info", t: "Refund + hotel may be above your limit. Approval route: Guest Experience is off → weekend fallback (to confirm with mentors)." }
+      ]
+    },
+
+    moreau: {
+      id: "moreau", name: "Camille Moreau", sub: "Lindenhof Garden Flat 02 · Berlin", lang: "EN", sev: "high", section: "now", score: 82, since: 570,
+      next: "4 nights left · child with asthma", effort: "8 min", tagline: "4th mould complaint",
+      reasons: ["Child with asthma coughed all night", "4th mould complaint since 03/2025", "The bot implied blame ('open the window')", "No free 4-person flat in Berlin → hotel or free cancellation"],
+      title: "Camille Moreau · mould, and a child with asthma",
+      meta: ["Airbnb", "2 adults, children 6 and 9", "26 Nov → 2 Dec", "writes EN · profile FR"],
+      threads: [{ title: "Camille Moreau · Airbnb · EN", msgs: [
+        { d: "Thu 26 Nov", t: "17:20", who: "guest", text: "Bonjour, we arrived, the apartment is lovely, thank you." },
+        { d: "Sat 28 Nov", t: "09:30", who: "guest", text: "Hello, we noticed black mould in the bathroom, in the corner of the ceiling and behind the washing machine (photos attached). Our daughter has asthma and she coughed a lot this night. We are worried. Is it possible to move to another apartment? We have 4 more nights." },
+        { t: "09:31", who: "bot", text: "Thank you for letting us know. For good air in the bathroom, please open the window for 10 minutes after showering. I have passed this on to my colleagues, they will get back to you shortly.", flag: { k: "bad", t: "Ventilation tip in a flat with an open mould history (kne-49ac76f409fb): reads as blame." } },
+        { t: "09:52", who: "guest", text: "We do open the window. This is not from us, it was there when we arrived." }
+      ] }],
+      brief: {
+        what: "Black mould on the bathroom ceiling and behind the washing machine. Their daughter has asthma and coughed all night. They ask to move for the last 4 nights.",
+        tried: "The bot told them to air the bathroom; they do.",
+        diff: "4th mould complaint: 03/2025, 01/2026, 10/2026 (Lisa, 15 % refund, same spots), now. The owner says guests cause it. No free 4-person flat in Berlin until 2 Dec. Sophie speaks French.",
+        facts: [
+          { l: "Mould history · kne-49ac76f409fb", s: "03/2025 cleaned · 01/2026 painter · 10/2026 complaint with photos, 15% refund, anti-mould paint 16.10., dehumidifier 21.10. Owner: 'guests not ventilating'." },
+          { l: "Precedent · Lisa · 15 %", s: "conversations.json · 15 Oct · Aylin: 'A cleaner will come today at 14:00 to clean it and we will refund 15% of your stay.'" }
+        ],
+        reach: ["sophie", "owner_lh", "ge"]
+      },
+      move: [
+        { id: "believe", t: "Apologise without blame: the history confirms what they say", owner: "Lena", ok: 1, on: true },
+        { id: "offer", t: "Offer a hotel for the remaining nights (Arbio pays) or free cancellation of the 4 nights", owner: "Lena → approval", ok: 1, on: true },
+        { id: "visit", t: "Sophie (speaks French) visits today and photographs it for the incident", owner: "Sophie", ok: 1, due: "15:00", on: true },
+        { id: "chronic", t: "Open unit incident 'Chronic mould' with all 4 complaints · owner meeting Monday", owner: "Layer 3 · Jonas", ok: 0, due: "Mon", on: true },
+        { id: "relocate", t: "Move them to another Berlin flat", dis: true, why: "No free 4-person flat in Berlin until 2 Dec." }
+      ],
+      drafts: [{ to: "Camille Moreau", lang: "EN", s: [
+        { t: "Dear Camille, thank you for the photos, and I'm sorry. This is not caused by you, and we take it seriously, especially with your daughter's asthma.", en: "" },
+        { t: "We don't have another flat for four people free in Berlin right now, so we'd like to offer you two options: a hotel for your remaining nights, paid by us, or cancelling your remaining 4 nights free of charge.", req: "offer", p: { o: "Lena", d: "on answer", key: "offer", c: true } },
+        { t: "My colleague Sophie, who speaks French, can come by today to look at it with you.", req: "visit", p: { o: "Sophie", d: "today", key: "visit", c: false }, softT: "A colleague can come by to look at it with you." },
+        { t: "Please tell me which option you prefer. I'll check in with you by 13:00 either way.", p: { o: "Lena", d: "13:00", key: "upd", c: true } }
+      ] }],
+      checks: [
+        { key: "visit", kind: "confirm", st: "warn", t: "Sophie hasn't confirmed a visit today.", okT: "Sophie confirmed: visit at 14:30.", who: "Sophie" },
+        { kind: "static", st: "ok", t: "No ventilation advice in a flat with an open mould history." },
+        { kind: "static", st: "ok", t: "Answer comes before their 18:00 deadline." }
+      ]
+    },
+
+    owen: {
+      id: "owen", name: "Owen Garrity", sub: "Loft 31 · stayed 10–14 Nov", lang: "EN", sev: "high", section: "now", score: 78, since: 492,
+      next: "Review window closes tonight", effort: "5 min", tagline: "promise overdue 9 days",
+      reasons: ["Promise from 12 Nov was never tracked: overdue 9 days", "Last day to write his review", "Same boiler as Anna's case today"],
+      title: "Owen Garrity · an old promise",
+      meta: ["Airbnb", "2 adults", "10 → 14 Nov · 585 € total", "EN"],
+      threads: [{ title: "Owen Garrity · Airbnb · EN", msgs: [
+        { d: "Wed 11 Nov", t: "19:12", who: "guest", text: "Hi, the heating is off and the display on the boiler says F28. It's freezing." },
+        { t: "19:13", who: "bot", text: "Hi Owen, sorry about that. The boiler can be reset: press the round reset button with the flame symbol for about 3 seconds and wait 2 minutes." },
+        { t: "19:40", who: "guest", text: "Reset didn't help, it goes off again after a few minutes." },
+        { t: "20:15", who: "agent", name: "Tomás Ribeiro", text: "Hi Owen, Tomás here. So sorry! A technician will come tomorrow morning. My colleague Sophie will bring you an electric heater tonight, around 21:30." },
+        { d: "Thu 12 Nov", t: "12:30", who: "guest", text: "Technician was here, heating works again. Not great to be cold for a night and to wait all morning though." },
+        { t: "12:45", who: "agent", name: "Tomás Ribeiro", text: "Glad it works again! I am really sorry for the cold night. My colleagues from Guest Experience will get in touch with you about a gesture after your stay.", flag: { k: "promise", t: "Promise to another team, with no task and no date. Never followed up." } },
+        { d: "Sat 28 Nov", t: "08:12", who: "guest", text: "Hi, two weeks ago you told me someone would contact me about compensation for the night without heating. Nobody did. I paid 4 nights, one of them we froze and the next day we waited for the technician until noon. I think 40% back is fair. Otherwise I will mention it in my review, today is the last day I can write it." },
+        { t: "08:13", who: "bot", text: "Thank you for your message, Owen. I have passed this on to my colleagues, they will get back to you shortly." }
+      ] }],
+      brief: {
+        what: "Asks for 40 % back (about 234 € of 585 €) for a cold night and a morning waiting for the technician. Today is the last day for his review.",
+        tried: "Nothing since 12 Nov.",
+        diff: "We broke a promise: on 12 Nov Tomás wrote that Guest Experience would contact him. No task was created. Rule: a review threat does not change the amount. Same boiler as Anna's case today.",
+        facts: [
+          { l: "Promise · 12 Nov 12:45 · Tomás", s: "'My colleagues from Guest Experience will get in touch with you about a gesture after your stay.'" },
+          { l: "Rule · compensation", s: "HOW_WE_WORK.md · 'A threat of a bad review does not change the amount.'" },
+          { l: "rsv-4008fed7aa7f · 585.30 €", s: "accommodation 484 € (121 €/night) · cleaning 65 € · tax 36.30 €" }
+        ],
+        reach: ["ge"]
+      },
+      move: [
+        { id: "own", t: "Own the broken promise in plain words", owner: "Lena", ok: 1, on: true },
+        { id: "comp", t: "Offer compensation within the band (see helper)", owner: "Lena", ok: 1, on: true },
+        { id: "link", t: "Link to the Loft 31 boiler incident (same root cause as Anna)", owner: "Layer 3", ok: 1, on: true },
+        { id: "close", t: "Close the 12 Nov promise in the ledger as 'kept late'", owner: "Sous", ok: 1, on: true }
+      ],
+      drafts: [{ to: "Owen Garrity", lang: "EN", s: [
+        { t: "Hi Owen, you're right, and I'm sorry. On 12 Nov we told you a colleague would contact you, and nobody did. That's our mistake.", req: "own" },
+        { t: "For the cold night and the morning waiting for the technician, we'd like to refund {amount}.", req: "comp" },
+        { t: "I'll send the refund through Airbnb today and confirm here once it's done, by 14:00.", p: { o: "Lena", d: "14:00", key: "refund", c: true } }
+      ] }],
+      checks: [
+        { kind: "static", st: "ok", t: "The review is not mentioned. We don't bargain over reviews." },
+        { kind: "static", st: "ok", t: "Next update time included (14:00)." },
+        { kind: "compcheck", st: "ok", t: "" }
+      ],
+      comp: true
+    },
+
+    arjun: {
+      id: "arjun", name: "Arjun Mehta + Laura Bianchi", sub: "Hofgarten Top 3 · Wien", lang: "EN · IT", sev: "medium", section: "now", score: 60, since: 485,
+      next: "Arjun wants confirmation today", effort: "10 min", tagline: "linked: one flat, two stays",
+      reasons: ["Arjun can stay in Top 3 only if Laura moves", "Family 7 (same building) is free 1–6 Dec and has a baby cot", "Availability changes during the day: hold now"],
+      title: "Top 3: an extension and a family with a baby",
+      meta: ["Arjun: direct · until Mon 30 Nov · invoice to Fennwick & Doyle", "Laura: Booking.com · 2 → 6 Dec · baby (8 months) · IT"],
+      threads: [
+        { title: "Arjun Mehta · email · EN", msgs: [
+          { d: "Mon 23 Nov", t: "18:10", who: "guest", text: "Arrived, all good. Could you send the invoice to Fennwick & Doyle again like last time?" },
+          { t: "18:40", who: "agent", name: "Aylin Demir", text: "Hi Arjun, of course, the invoice will go to Fennwick & Doyle after your stay." },
+          { d: "Sat 28 Nov", t: "08:05", who: "guest", text: "Hi team, my project in Vienna got extended. Could I stay one more week, until Monday 7 December? Same apartment would be ideal, I have my whole setup here. Invoice again to Fennwick & Doyle please." },
+          { t: "08:06", who: "bot", text: "Hi Arjun, thank you for your message. I have passed this on to my colleagues, they will get back to you shortly." }
+        ] },
+        { title: "Laura Bianchi · Booking.com · IT", msgs: [
+          { d: "Sat 28 Nov", t: "09:05", who: "guest", text: "Buongiorno, arriviamo il 2 dicembre verso le 22:30 con la nostra bambina di 8 mesi. Avete un lettino da campeggio? E c'è un parcheggio vicino per la nostra auto a noleggio? Grazie, Laura" },
+          { t: "09:06", who: "bot", text: "Buongiorno Laura! Il check-in è self check-in, potete arrivare a qualsiasi ora. Ho passato le altre domande ai miei colleghi, vi risponderanno a breve." }
+        ] }
+      ],
+      brief: {
+        what: "Arjun (Top 3 until Mon 30 Nov) wants to stay until Mon 7 Dec in the same flat. Laura arrives in Top 3 on 2 Dec at 22:30 with a baby and asks for a travel cot and parking.",
+        tried: "Only automatic replies. Nobody on shift speaks Italian.",
+        diff: "Top 3 is booked by Laura 2–6 Dec. Family 7 in the same building is free 1–6 Dec and has a baby cot. If Laura takes a free upgrade, Arjun keeps his flat and desk. Hofgarten has no parking data at all.",
+        facts: [
+          { l: "Family 7 free 1–6 Dec · has baby cot", s: "reservations.json + kne-9a1115fd02be · 'Baby cot: also in the storage room. Cleaner sets it up only if it is in the booking notes.'" },
+          { l: "Cleaning 30 Nov · job 31186268", s: "Departure cleaning for Arjun, must move if he extends" },
+          { l: "Over 30 nights needs an addendum", s: "units.json · Top 3 note · 14 nights total → not needed" },
+          { l: "Parking: no data", s: "properties.json · Hofgarten · parking: null → knowledge gap" }
+        ],
+        reach: ["felix", "katharina", "finops"]
+      },
+      move: [
+        { id: "hold", t: "Hold Top 3 for Arjun until Laura answers", owner: "Felix (Central Ops)", ok: 1, due: "now", on: true },
+        { id: "upgrade", t: "Offer Laura a free upgrade to Family 7, cot set up (in Italian)", owner: "Lena", ok: 1, on: true },
+        { id: "ripple", t: "If yes: move Laura's booking, extend Arjun's codes to 7 Dec, cancel job 31186268, add cleaning 7 Dec", owner: "Sous → Layer 3", ok: 1, on: true },
+        { id: "quote", t: "Quote for Arjun at 129 €/night to Fennwick & Doyle (FinOps invoices Monday)", owner: "Lena", ok: 1, due: "14:00", on: true },
+        { id: "parking", t: "Find the nearest public garage and add it to the knowledge base", owner: "Katharina", ok: 0, due: "Mon", on: true }
+      ],
+      drafts: [
+        { to: "Laura Bianchi", lang: "IT", s: [
+          { t: "Buongiorno Laura, grazie per il messaggio!", en: "Good morning Laura, thanks for your message!" },
+          { t: "Abbiamo una bella notizia: possiamo offrirvi gratuitamente un appartamento più grande nello stesso edificio, Hofgarten Top 7, con due camere e un lettino per la vostra bambina già montato.", en: "Good news: we can offer you a bigger flat in the same building for free, Hofgarten Top 7, with two bedrooms and a cot already set up for your baby.", src: ["kne-9a1115fd02be"], req: "upgrade" },
+          { t: "Il check-in resta self check-in, quindi potete arrivare anche alle 22:30.", en: "Check-in stays self check-in, so arriving at 22:30 is fine.", src: ["unit access info"] },
+          { t: "Per il parcheggio vi mandiamo un suggerimento entro lunedì.", en: "For parking, we'll send you a suggestion by Monday.", req: "parking", p: { o: "Katharina", d: "Mon", key: "parking", c: true } },
+          { t: "Ci fate sapere se l'upgrade vi va bene?", en: "Let us know if the upgrade works for you?" }
+        ] },
+        { to: "Arjun Mehta", lang: "EN", s: [
+          { t: "Hi Arjun, good news is likely: we're holding your flat for the extra week while we confirm one detail.", req: "hold", en: "" },
+          { t: "I'll confirm by 14:00 today, with a quote at your current rate (129 € per night) for Fennwick & Doyle.", req: "quote", p: { o: "Lena", d: "14:00", key: "quote", c: true } }
+        ] }
+      ],
+      checks: [
+        { kind: "static", st: "ok", t: "Italian written from the plan; back-translation matches." },
+        { kind: "static", st: "info", t: "Arjun's message keeps the price at 129 €/night. Is that within your authority? (Question for mentors.)" }
+      ]
+    },
+
+    julia: {
+      id: "julia", name: "Julia Brenner", sub: "Lindenhof Balcony 21 · arrives 3 Dec", lang: "DE", sev: "medium", section: "now", score: 50, since: 560,
+      next: "Same-day answer", effort: "3 min", tagline: "dog question",
+      reasons: ["No pets anywhere in Lindenhof (owner's lease)", "Booking.com says 'pets on request': our listing is wrong", "Free cancellation ended 26 Nov → waive the fee"],
+      title: "Julia Brenner · can I bring my dog?",
+      meta: ["Booking.com", "3 → 6 Dec", "DE"],
+      threads: [{ title: "Julia Brenner · Booking.com · DE", msgs: [
+        { d: "Sat 28 Nov", t: "09:20", who: "guest", text: "Hallo, ich komme am 3.12. Darf ich meinen kleinen Hund mitbringen (6 kg, sehr ruhig)? Bei Booking stand 'Haustiere auf Anfrage'." },
+        { t: "09:21", who: "bot", text: "Hallo Julia, danke für Ihre Nachricht. Ich habe das an meine Kolleginnen und Kollegen weitergegeben, sie melden sich in Kürze." }
+      ] }],
+      brief: {
+        what: "Wants to bring a small dog (6 kg) on 3 Dec. The Booking.com listing said 'pets on request'.",
+        tried: "Nothing yet.",
+        diff: "No pets in the whole Lindenhof (owner's lease, maxPetsAllowed 0). The listing is wrong. Free cancellation ended 26 Nov (7 days before arrival). No Berlin flat allows pets.",
+        facts: [
+          { l: "No pets · kne-c8bca49063ac", s: "Lindenhof house manual · 'No pets in the whole building (lease of the owner).'" },
+          { l: "Cancellation: free until 7 days before", s: "rsv-972e641d2606 · free cancellation ended 26 Nov" }
+        ],
+        reach: ["felix"]
+      },
+      move: [
+        { id: "no", t: "Say no and explain the owner's rule", owner: "Lena", ok: 1, on: true },
+        { id: "waive", t: "Offer free cancellation, because our listing was wrong", owner: "Lena", ok: 1, on: true },
+        { id: "listing", t: "Central Ops fixes the pet setting on Booking.com and checks all Lindenhof listings", owner: "Felix", ok: 1, due: "today", on: true }
+      ],
+      drafts: [{ to: "Julia Brenner", lang: "DE", s: [
+        { t: "Hallo Frau Brenner, vielen Dank für Ihre Nachricht.", en: "Hello Ms Brenner, thank you for your message." },
+        { t: "Leider sind Hunde im ganzen Haus Lindenhof nicht erlaubt. Das ist eine Regel aus dem Mietvertrag der Eigentümerin.", en: "Unfortunately dogs aren't allowed anywhere in the Lindenhof building. It's a rule in the owner's lease.", src: ["kne-c8bca49063ac"] },
+        { t: "Die Angabe 'Haustiere auf Anfrage' bei Booking.com war unser Fehler, das tut mir leid.", en: "The 'pets on request' on Booking.com was our mistake, I'm sorry.", req: "listing" },
+        { t: "Wenn Sie deshalb lieber stornieren möchten, ist das für Sie kostenlos.", en: "If you'd rather cancel because of this, it's free of charge for you.", req: "waive", p: { o: "Lena", d: "on answer", key: "waive", c: true } },
+        { t: "Schreiben Sie mir einfach, wie Sie sich entscheiden.", en: "Just let me know what you decide." }
+      ] }],
+      checks: [
+        { kind: "static", st: "ok", t: "Formal 'Sie' (German default)." },
+        { kind: "static", st: "info", t: "Fee waiver because of our listing error: within your authority? (Question for mentors.)" }
+      ]
+    },
+
+    carlos: {
+      id: "carlos", name: "Carlos Medina", sub: "Kanalblick Loft · arrives 15:00", lang: "EN", sev: "high", section: "hidden", score: 88, since: 536,
+      next: "Arrives 15:00 with 5 people", effort: "5 min", tagline: "bot said the washer works",
+      reasons: ["Washing machine out_of_order since 20 Nov; the bot said it works", "Cleaning 11:30, but the previous guest leaves at 12:30", "5 guests next: 5 towel sets, sofa bed made"],
+      title: "Carlos Medina · five friends arrive by car",
+      meta: ["Airbnb", "5 adults", "28 Nov → 2 Dec · garage booked", "writes EN · profile ES"],
+      threads: [
+        { title: "Carlos Medina · Airbnb · EN", msgs: [
+          { d: "Mon 2 Nov", t: "18:12", who: "guest", text: "Hi, can we book the garage space? We come by car." },
+          { t: "18:30", who: "agent", name: "Tomás Ribeiro", text: "Hi Carlos, done! The garage space is booked for your 4 nights, 15 EUR per night, we added it to your reservation." },
+          { d: "Sat 28 Nov", t: "08:55", who: "guest", text: "Hola! We are 5 friends coming by car from Hamburg, we arrive around 15:00. Is the apartment ready? Also do you have a washing machine? We need to wash our football kits after the match on Sunday." },
+          { t: "08:56", who: "bot", text: "Hola Carlos! Check-in is from 15:00. Yes, the apartment has a washing machine and a dryer in the bathroom.", flag: { k: "bad", t: "Wrong: the washing machine is out_of_order since 20 Nov (job 31143390, part ordered, no date)." } }
+        ] },
+        { title: "Same flat · Tobias Keller · Booking.com · DE", msgs: [
+          { d: "Fri 27 Nov", t: "19:55", who: "guest", text: "Hallo, können wir morgen bis 12:30 auschecken? Unser Zug fährt erst um 14 Uhr." },
+          { t: "20:10", who: "agent", name: "Tomás Ribeiro", text: "Hallo Tobias, 12:30 ist in Ordnung, genießt euren letzten Abend!", flag: { k: "promise", t: "Side effect not handled: cleaning job 31295767 is still at 11:30." } }
+        ] }
+      ],
+      brief: {
+        what: "5 friends arrive around 15:00 by car (garage booked). They asked about the washing machine for football kits.",
+        tried: "The bot said yes, washer and dryer.",
+        diff: "The washing machine is out of order (part ordered, no date). Tobias checks out at 12:30, but the cleaning is planned for 11:30. This loft's cleaning takes 2.5 to 4.5 h. 5 guests need 5 towel sets and the sofa bed. The garage remote is inside the flat.",
+        facts: [
+          { l: "Washing machine · out_of_order", s: "units.json · Kanalblick Loft · equipment status out_of_order · job 31143390 'Waiting for the part. No date.'" },
+          { l: "Cleaning 11:30 · job 31295767", s: "cleaning_and_repairs.json · Olena · not_started · Tobias leaves 12:30" },
+          { l: "5 guests = 5 towel sets · unit note", s: "units.json · 'Cleaning: 5 guests = 5 towel sets, sofa bed made only if more than 4 guests.'" },
+          { l: "Garage · kne-68cf4ec7d881", s: "Entry from Kanalgasse. Remote in the kitchen drawer left of the stove. Spare remote with the building management, weekdays only." },
+          { l: "Laundromat 300 m · 19 Nov", s: "Tomás to Sofia: 'Laundromat Waschsalon Kanal is 300 m away (open until 22:00).'" }
+        ],
+        reach: ["cleancrew", "sophie"]
+      },
+      move: [
+        { id: "clean", t: "Move cleaning job 31295767 to 12:30", owner: "CleanCrew", ok: 1, on: true },
+        { id: "ana", t: "Add a second cleaner (Ana works Thu–Mon) so the flat is ready by 15:00", owner: "CleanCrew", ok: 1, due: "12:30", on: true },
+        { id: "towels", t: "Tell the cleaners: 5 guests next → 5 towel sets, sofa bed made", owner: "CleanCrew", ok: 1, on: true },
+        { id: "correct", t: "Correct the bot: washer broken, dryer works, laundromat 300 m, we cover it", owner: "Lena", ok: 1, on: true },
+        { id: "garage", t: "Garage tip: go up first, the remote is in the kitchen drawer", owner: "Lena", ok: 1, on: true }
+      ],
+      drafts: [{ to: "Carlos Medina", lang: "EN", s: [
+        { t: "Hola Carlos, a correction to our automatic reply, sorry about that: the washing machine is out of order at the moment (a part is on order). The dryer works.", req: "correct", src: ["equipment status"] },
+        { t: "The laundromat Waschsalon Kanal is 300 m away (open until 22:00), and we'll cover the cost of washing your kits.", req: "correct", src: ["message 19 Nov"], p: { o: "Lena", d: "on receipt", key: "laundry", c: true } },
+        { t: "For the garage: the entrance is on Kanalgasse, and the remote is in the kitchen drawer left of the stove. So please stop briefly, go up first, then park.", req: "garage", src: ["kne-68cf4ec7d881"] },
+        { t: "The apartment will be ready for you at 15:00.", req: "ana", p: { o: "CleanCrew", d: "15:00", key: "ana", c: false }, softT: "The apartment should be ready around 15:00." },
+        { t: "If anything changes, I'll write to you by 14:00.", p: { o: "Lena", d: "14:00", key: "upd", c: true } }
+      ] }],
+      checks: [
+        { key: "ripple", kind: "apply", st: "warn", t: "Side effects in this flat: cleaning at 11:30 while Tobias stays until 12:30, and the next group is 5 people.", okT: "Applied: cleaning 12:30, second cleaner requested, 5 towel sets and sofa bed noted.", fix: "Apply all 3 to the cleaning plan" },
+        { key: "ana", kind: "confirm", st: "warn", t: "'ready at 15:00' depends on a second cleaner. CleanCrew hasn't confirmed.", okT: "CleanCrew confirmed Ana from 12:30.", who: "CleanCrew" }
+      ]
+    },
+
+    daniel: {
+      id: "daniel", name: "Daniel Okafor", sub: "Lindenhof Studio 11 · arrives ~23:30", lang: "EN", sev: "high", section: "hidden", score: 85, since: 600,
+      next: "Lock battery 9 % · arrives after the shift", effort: "4 min", tagline: "bot said 'any time'",
+      reasons: ["Arrives after the shift ends (23:00)", "Lock battery 9 %; the batteries are inside the door", "Backup code on file twice: 2580 vs 1937", "Front building: no heating until about 16:00"],
+      title: "Daniel Okafor · a late arrival",
+      meta: ["Booking.com", "1 adult", "28 Nov → 1 Dec", "EN"],
+      threads: [{ title: "Daniel Okafor · Booking.com · EN", msgs: [
+        { d: "Fri 27 Nov", t: "21:05", who: "guest", text: "Hello, my flight from Lagos lands in Frankfurt and I connect to Berlin. I will arrive late, maybe around 23:30. Is self check-in possible?" },
+        { t: "21:06", who: "bot", text: "Hello Daniel, yes, check-in is self check-in with your personal code, you can arrive any time after 15:00. Your code and the steps are in your check-in message.", flag: { k: "bad", t: "Answered without checking the device: lock sml-a8eb8ee4c426 battery at 9 %." } }
+      ] }],
+      brief: {
+        what: "Arrives around 23:30 from Lagos via Frankfurt. Self check-in: one code for the gate, the house door and the flat.",
+        tried: "The bot said 'arrive any time'.",
+        diff: "Lock battery 9 %. The 4×AA sit inside the door, so they can't be changed once he's locked out. The flat has been empty since 23 Nov, so they can be changed today. The front building has no heating until about 16:00. He arrives after the shift; Marek works remotely.",
+        facts: [
+          { l: "Lock 11 · battery 9 % · 09:58", s: "smart_locks.json · sml-a8eb8ee4c426 · vendor_b · batteryLevel 9" },
+          { l: "Red blink = lock not reached · kne-c0ef2ad3446e", s: "Very often it is the lock battery (4x AA in the lock, NOT in the keypad). Battery changed 29.07.2026 (Sophie)." }
+        ],
+        conflict: "Backup key box code: 2580 (unit note, 'changed 10/2026?') vs 1937 (kne-c0ef2ad3446e, 2 Oct). Blocked from every draft until someone checks the box.",
+        reach: ["sophie", "marek"]
+      },
+      move: [
+        { id: "batt", t: "Sophie changes the lock batteries today, checks the key box code, and sends a photo", owner: "Sophie", ok: 1, due: "18:00", on: true },
+        { id: "fixcode", t: "After Sophie's check: correct the wrong code in the unit note or the knowledge entry", owner: "Sous", ok: 1, on: true },
+        { id: "msg", t: "Message Daniel: late arrival is fine, building work today, night line", owner: "Lena", ok: 1, on: true },
+        { id: "ho", t: "Put Daniel in the 23:00 handover for Marek", owner: "Sous", ok: 1, on: true }
+      ],
+      drafts: [{ to: "Daniel Okafor", lang: "EN", s: [
+        { t: "Hello Daniel, a late arrival is no problem. Your personal code opens the courtyard gate, the house door and your apartment.", req: "msg", src: ["check-in steps"] },
+        { t: "Heads-up: the building had planned heating work today. It should be warm again by the time you arrive.", req: "msg", src: ["email 27 Nov"] },
+        { t: "If anything doesn't work when you arrive, call our guest line. At night it goes straight to our colleague on call.", req: "msg" },
+        { t: "Safe travels!", en: "" }
+      ] }],
+      checks: [
+        { kind: "conflict", st: "block", t: "The backup key code (2580 / 1937) is blocked from drafts until it's verified. This draft doesn't use it." },
+        { key: "batt", kind: "confirm", st: "warn", t: "Sophie hasn't confirmed the battery change yet.", okT: "Sophie confirmed: batteries today by 18:00, photo of the key box.", who: "Sophie" }
+      ]
+    },
+
+    rhys: {
+      id: "rhys", name: "Rhys Pendlebury", sub: "Hofgarten Penthouse · last night tonight", lang: "EN", sev: "high", section: "hidden", score: 80, since: 581,
+      next: "Owner hears about it around 13:00", effort: "5 min", tagline: "bot said 'Of course!'",
+      reasons: ["Police came at 01:50 (building management email 09:41, unread)", "Owner rules: max 4 guests, no visitors after 22:00", "3rd complaint this year: a formal warning is possible"],
+      title: "Rhys Pendlebury · the neighbours called the police",
+      meta: ["Booking.com", "4 adults", "26 → 29 Nov", "EN"],
+      threads: [
+        { title: "Rhys Pendlebury · Booking.com · EN", msgs: [
+          { d: "Thu 26 Nov", t: "14:00", who: "guest", text: "Hi! Can we invite a few friends for dinner on Friday?" },
+          { t: "14:01", who: "bot", text: "Of course! Please respect the quiet hours between 22:00 and 06:00.", flag: { k: "bad", t: "The flat is marked 'Party risk!!'. Owner rules: max 4 guests, no visitors after 22:00." } }
+        ] },
+        { title: "Ops mailbox · to Katharina, cc ops@", msgs: [
+          { d: "Sat 28 Nov", t: "09:41", who: "guest", name: "Hausverwaltung Pichler & Söhne", text: "Lärmbeschwerde Hofgartengasse 12, Top 12, Nacht 27./28.11. · Laute Musik 23:00 bis 02:30, mindestens 10 Personen, Polizei um 01:50. Dritte Beschwerde 2026. Stellungnahme bis Montag.", flag: { k: "promise", t: "Unread. Statement due Monday." } }
+        ] }
+      ],
+      brief: {
+        what: "4 guests, last night tonight. On 26 Nov they asked to invite friends; the bot said 'Of course!'.",
+        tried: "Nothing yet.",
+        diff: "The building management emailed at 09:41: loud music 23:00–02:30, 10+ people, police at 01:50, 3rd complaint in 2026, statement wanted by Monday. Terrace is closed Nov–Mar but the door isn't locked. The owner will hear it from the building management.",
+        facts: [
+          { l: "Owner rules · kne-8ec212f630fe", s: "Max 4 guests. The owner does not want visitors after 22:00. Terrace closed November to March; the terrace door is NOT locked." },
+          { l: "House rules · kne-bd0f087c097f", s: "Quiet hours 22:00 to 06:00. After the third complaint in a year, a formal warning is possible." },
+          { l: "Unit note: 'Party risk!!'", s: "units.json · Hofgarten Penthouse · complaints June and 2 Nov 2026" }
+        ],
+        reach: ["katharina"]
+      },
+      move: [
+        { id: "rules", t: "Message Rhys: house rules for tonight, firm and friendly", owner: "Lena", ok: 1, on: true },
+        { id: "owner", t: "Katharina calls the owner before the building management does", owner: "Katharina", ok: 1, due: "12:30", on: true },
+        { id: "statement", t: "Draft the statement for Pichler (due Monday)", owner: "Katharina", ok: 0, due: "Mon", on: true },
+        { id: "damage", t: "After check-out: damage check with photos", owner: "Sauber & Co", ok: 1, due: "Sun", on: true }
+      ],
+      drafts: [{ to: "Rhys Pendlebury", lang: "EN", s: [
+        { t: "Hi Rhys, we heard about last night: the neighbours called the police at about 01:50.", req: "rules", src: ["email 09:41"] },
+        { t: "Our automatic reply on Thursday should have mentioned the house rules, so that's on us.", req: "rules" },
+        { t: "For your last night, please keep to them: at most 4 people in the apartment, no visitors after 22:00, and the terrace stays closed in winter.", req: "rules", src: ["kne-8ec212f630fe"] },
+        { t: "If there's another complaint tonight, we'll have to ask your visitors to leave.", key: "threat" },
+        { t: "Thanks for helping us keep things good with the neighbours. Enjoy your last evening.", en: "" }
+      ] }],
+      checks: [
+        { key: "threat", kind: "unsourced", st: "warn", t: "'we'll have to ask your visitors to leave' isn't in a written rule.", okT: "Kept. Question for mentors logged: the consequence for a repeat complaint.", fix: "Keep and log a question", fix2: "Remove the sentence" },
+        { kind: "static", st: "ok", t: "No details about the neighbours or the building management." }
+      ]
+    }
+  };
+}
+
+const ARRIVAL = [
+  { k: "hoffmann", c: "top7", n: "Markus Hoffmann", t: "03:12", prev: "Der Rauchmelder im Kinderzimmer piept alle paar Sekunden…", lang: "DE" },
+  { k: "berger", c: "top7", n: "Emma Berger", t: "07:55", prev: "Können wir schon um 9 Uhr in die Wohnung?", lang: "DE" },
+  { k: "arjun", c: "arjun", n: "Arjun Mehta", t: "08:05", prev: "Could I stay one more week, until Monday 7 December?", lang: "EN" },
+  { k: "owen", c: "owen", n: "Owen Garrity", t: "08:12", prev: "Two weeks ago you told me someone would contact me…", lang: "EN" },
+  { k: "henrik", c: "henrik", n: "Henrik Lund", t: "08:52", prev: "The internet is down since about 8:30. I have a client call at 11:00.", lang: "EN" },
+  { k: "laura", c: "arjun", n: "Laura Bianchi", t: "09:05", prev: "Avete un lettino da campeggio? E c'è un parcheggio vicino…", lang: "IT" },
+  { k: "anna", c: "anna", n: "Anna Zielińska", t: "09:11", prev: "One heater for the whole apartment?", lang: "EN" },
+  { k: "sarah", c: "sarah", n: "Sarah Whitfield", t: "09:14", prev: "You: We are checking what is going on…", lang: "EN" },
+  { k: "chloe", c: "chloe", n: "Chloé Laurent", t: "09:15", prev: "I think these are bed bugs…", lang: "EN" },
+  { k: "julia", c: "julia", n: "Julia Brenner", t: "09:21", prev: "Darf ich meinen kleinen Hund mitbringen?", lang: "DE" },
+  { k: "moreau", c: "moreau", n: "Camille Moreau", t: "09:52", prev: "We do open the window. This is not from us…", lang: "EN" }
+];
+
+const BASE_PROMISES = [
+  { id: "p-owen", g: "Owen", o: "Guest Experience", text: "will get in touch about a gesture after your stay", made: "12 Nov", due: "19 Nov", st: "overdue", c: "owen" },
+  { id: "p-anna", g: "Anna", o: "Lena", text: "will update you as soon as we know", made: "09:04", due: "", st: "notime", c: "anna" },
+  { id: "p-sarah", g: "Sarah", o: "Lena", text: "will come back to you", made: "09:14", due: "", st: "notime", c: "sarah" },
+  { id: "p-arjun", g: "Arjun", o: "FinOps", text: "invoice to Fennwick & Doyle after your stay", made: "23 Nov", due: "30 Nov", st: "ok", c: "arjun" }
+];
+
+const EVENTS = [
+  { at: 615, c: "top7", kind: "chase", th: 0, text: "Hallo, können wir nun bis 13 Uhr bleiben oder nicht? Wir müssen packen." },
+  { at: 620, c: "top7", kind: "patch", fn: "dario" },
+  { at: 620, c: "anna", kind: "chase", th: 0, text: "Any news? It is getting colder. The heater only warms the living room." },
+  { at: 625, c: "henrik", kind: "chase", th: 0, text: "Still nothing. Is there anything else I can try? Otherwise I need to find a café with good wifi." },
+  { at: 640, c: "sarah", kind: "chase", th: 0, text: "Any update? We would like to shower before going out." },
+  { at: 645, c: "top7", kind: "chase", th: 1, text: "Unsere Tochter ist müde und der Hund muss raus. Gibt es eine Antwort?" },
+  { at: 650, c: "henrik", kind: "patch", fn: "outage" },
+  { at: 690, c: "moreau", kind: "chase", th: 0, text: "Any news? We are going out for the day, please tell us before 18:00 what will happen." },
+  { at: 700, c: "anna", kind: "patch", fn: "callIn" },
+  { at: 720, c: "arjun", kind: "chase", th: 0, text: "Hi, could you confirm today? My company needs to approve the cost by Monday." },
+  { at: 900, kind: "handover" },
+  { at: 900, c: "owen", kind: "chase", th: 0, text: "No answer yet. I am writing my review tonight." },
+  { at: 1005, c: "anna", kind: "patch", fn: "part" },
+  { at: 1030, c: "anna", kind: "chase", th: 0, after: 1005, text: "So we will be cold until Monday?? We want to move to another apartment or get money back." }
+];
+const STOPS = [600, 620, 700, 900, 1005, 1030];
+
+const CALL = [
+  { who: "Kowalczyk", t: "Kowalczyk Haustechnik, guten Tag.", en: "Kowalczyk heating, hello." },
+  { who: "Lena", t: "Hallo, hier ist Lena von Arbio. Die Therme in der Lindenhofer Straße 38, Hinterhaus, 3. OG zeigt wieder F.28.", en: "Hi, Lena from Arbio. The boiler at Lindenhofer Str. 38, back building, 3rd floor, shows F.28 again.", w: { k: "say", t: "Mention: same boiler as job 31360996 on 12 Nov. The ignition electrode was cleaned then." } },
+  { who: "Kowalczyk", t: "Ah, die alte ecoTEC von 2009. Heute kann ich um 16 Uhr, mit Wochenendzuschlag: 180 Euro Anfahrt plus Stunden. Oder Montag um 8 zum normalen Satz.", en: "Ah, the old 2009 ecoTEC. Today I can do 16:00 with the weekend surcharge: 180 € call-out plus hours. Or Monday at 8 at the normal rate.", offer: true, w: { k: "ask", t: "Ask next: can he bring a spare ignition electrode? Last time the electrode was the cause." } },
+  { who: "Lena", t: "Können Sie eine Zündelektrode als Ersatz mitbringen?", en: "Can you bring a spare ignition electrode?" },
+  { who: "Kowalczyk", t: "Wenn ich eine im Wagen habe. Versprechen kann ich es nicht.", en: "If I have one in the van. I can't promise it.", w: { k: "dont", t: "Don't tell the guest it will be fixed today. Only the visit is confirmed." } },
+  { who: "Lena", t: "Dann bitte heute um 16 Uhr. Ich bestätige Ihnen das gleich schriftlich.", en: "Then today at 16:00, please. I'll confirm in writing right away." },
+  { who: "Kowalczyk", t: "Passt. Bis später.", en: "Fine. See you later." }
+];
+
+/* ---------- state ---------- */
+let S;
+function reset() {
+  S = {
+    cases: makeCases(), T: 600, sort: "sous", sel: "top7", sent: {}, sentAt: {}, on: {}, confirmed: {}, soft: {}, applied: {}, removed: {},
+    promises: BASE_PROMISES.map((p) => Object.assign({}, p)), chases: 0, avoided: 0, newMsg: {}, flash: {},
+    call: null, comp: "band", teach: null, rule: null, agent: "Lena", handoverDone: false, tab: "board", pending: {}, tour: null
+  };
+  Object.values(S.cases).forEach((c) => { S.on[c.id] = {}; c.move.forEach((a) => { if (!a.dis) S.on[c.id][a.id] = a.on !== false; }); });
+}
+reset();
+
+/* ---------- derived values ---------- */
+function top7Vars() {
+  const c = S.cases.top7; const two = S.on.top7.mirela;
+  const start = c.vars.cleanStart; const ready = start + (two ? 90 : 180); const slow = start + 180;
+  return { until: hm(c.vars.until), cleanStart: hm(start), ready: hm(ready), readySlow: hm(slow), update: hm(Math.min(ready - 30, 720)) };
+}
+function vars(c) {
+  if (c.id === "top7") return top7Vars();
+  if (c.id === "henrik") {
+    return c.vars.provider ? { providerText: "The provider confirms a fiber outage in your area (12047), expected to be fixed by 13:00. I'll check in with you at 13:15.", providerDue: "13:15" }
+      : { providerText: "We're checking with the provider, and I'll update you by 10:45.", providerDue: "10:45" };
+  }
+  if (c.id === "sarah") return { lateOwner: S.applied["sarah:handover"] ? "Tomás" : "Lena" };
+  if (c.id === "owen") return { amount: compAmount() };
+  if (c.id === "anna") return { owner17: S.applied["anna:owner17"] ? "Tomás" : "Lena" };
+  return {};
+}
+const fill = (s, v) => String(s || "").replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m));
+function compAmount() { return S.comp === "band" ? "one night, 121 €" : S.comp === "plus" ? "one night plus 30 € for the broken promise, 151 € in total" : "40 % of your stay, 234 €"; }
+
+function sentencesOf(c, d) {
+  const v = vars(c); const on = S.on[c.id];
+  return d.s.map((s, i) => {
+    if (s.key && S.removed[c.id + ":" + s.key]) return null;
+    let t = s.t, en = s.en;
+    if (s.req && !on[s.req]) { if (!s.alt) return null; t = s.alt; en = s.altEn; }
+    const pk = s.p && s.p.key;
+    if (pk && S.soft[c.id + ":" + pk] && s.softT) { t = s.softT; en = s.softEn || ""; }
+    let p = null;
+    if (s.p) {
+      const conf = s.p.c || S.confirmed[c.id + ":" + pk] || S.soft[c.id + ":" + pk];
+      p = { o: fill(s.p.o, v), d: fill(s.p.d, v), key: pk, c: !!conf };
+    }
+    return { i, t: fill(t, v), en: en ? fill(en, v) : "", src: s.src || [], p };
+  }).filter(Boolean);
+}
+function checksOf(c) {
+  const v = vars(c);
+  return c.checks.map((k) => {
+    const id = c.id + ":" + k.key;
+    if (k.kind === "compcheck") {
+      if (S.comp === "ask") return { st: "warn", t: "40 % is above the band from precedents (about 1 night). The rule says a review threat doesn't change the amount." };
+      return { st: "ok", t: "Amount is consistent with precedents (Nina: 1 night for a day of broken wifi)." };
+    }
+    if (k.kind === "confirm") {
+      if (k.key === "mirela" && !S.on.top7.mirela) return null;
+      if (S.confirmed[id]) return { st: "ok", t: fill(k.okT, v) };
+      if (S.soft[id]) return { st: "ok", t: "Softened to a time window. No unconfirmed time goes out." };
+      if (S.pending[id]) return { st: "info", t: "Waiting for " + k.who + " to confirm…" };
+      return { st: "warn", t: fill(k.t, v), fx: [{ l: "Ask " + k.who + " to confirm", a: "confirm", id }, { l: "Soften the time", a: "soften", id }] };
+    }
+    if (k.kind === "apply") {
+      if (S.applied[id]) return { st: "ok", t: fill(k.okT, v) };
+      return { st: k.st, t: fill(k.t, v), fx: [{ l: k.fix, a: "apply", id }] };
+    }
+    if (k.kind === "unsourced") {
+      if (S.removed[id]) return { st: "ok", t: "Sentence removed." };
+      if (S.applied[id]) return { st: "ok", t: k.okT };
+      return { st: "warn", t: k.t, fx: [{ l: k.fix, a: "apply", id }, { l: k.fix2, a: "remove", id }] };
+    }
+    return { st: k.st, t: fill(k.t, v) };
+  }).filter(Boolean);
+}
+
+/* ---------- time & events ---------- */
+function advanceTo(target) {
+  if (target <= S.T) return;
+  const evs = EVENTS.filter((e) => e.at > S.T && e.at <= target);
+  S.T = target;
+  evs.forEach(runEvent);
+  render();
+}
+function runEvent(e) {
+  if (e.kind === "chase") {
+    const sentAt = S.sentAt[e.c];
+    const ok = sentAt != null && sentAt <= e.at && (e.after == null || sentAt >= e.after);
+    if (ok) { S.avoided++; toast("Chase avoided · " + hm(e.at), S.cases[e.c].name + " already has a plan and a time for the next update."); }
+    else {
+      S.chases++;
+      const c = S.cases[e.c];
+      c.threads[e.th].msgs.push({ t: hm(e.at), who: "guest", text: e.text, isNew: true });
+      c.score += 4; S.newMsg[e.c] = (S.newMsg[e.c] || 0) + 1; S.flash[e.c] = true;
+      if (S.sent[e.c]) { S.sent[e.c] = false; }
+      toast("Guest is chasing · " + hm(e.at), c.name + ': "' + e.text.slice(0, 70) + (e.text.length > 70 ? '…"' : '"'));
+    }
+  } else if (e.kind === "patch") { PATCH[e.fn](); }
+  else if (e.kind === "handover") { S.agent = "Tomás"; if (!S.tour) openHandover(); else toast("15:00 · Shift change", "Sous wrote the handover for Tomás. Open it from the top bar."); }
+}
+const PATCH = {
+  dario() {
+    const c = S.cases.top7; c.vars.cleanStart = 720; c.vars.until = 720;
+    c.banner = { k: "update", title: "10:20 · Sauber & Co: Dario can start Top 7 only at 12:00", text: "Sous recalculated the day: cleaning starts at 12:00, so the Hoffmann family can stay until 12:00 at no cost. With Mirela the flat is ready at about 13:30." };
+    c.move.find((a) => a.id === "extend").t = "Extend Hoffmann's door code to {until}";
+    if (S.sent.top7) {
+      S.sent.top7 = false;
+      c.drafts = [
+        { to: "Markus Hoffmann", lang: "DE", s: [{ t: "Gute Nachricht: Sie können sogar bis 12:00 Uhr bleiben, ohne Aufpreis. Ihr Türcode gilt bis dahin.", en: "Good news: you can even stay until 12:00 at no extra cost. Your door code works until then.", src: ["partner update 10:20"], req: "extend" }] },
+        { to: "Emma Berger", lang: "DE", s: [{ t: "Kurzes Update: Die Reinigung beginnt erst um 12:00 Uhr. Die Wohnung ist ab ca. {ready} Uhr fertig, ich schreibe Ihnen, sobald sie bereit ist.", en: "Quick update: cleaning only starts at 12:00. The flat will be ready from about {ready}; I'll write as soon as it is.", src: ["partner update 10:20"], p: { o: "Lena", d: "{ready}", key: "upd2", c: true } }] }
+      ];
+    }
+    c.score = 99; S.flash.top7 = true;
+    toast("10:20 · Partner update", "Sauber & Co: Dario can start only at 12:00. Sous re-planned Top 7.");
+  },
+  outage() {
+    const c = S.cases.henrik; c.vars.provider = 1;
+    c.banner = { k: "update", title: "10:50 · Provider status: fiber outage in 12047, fix expected 13:00", text: "It's the line, as Sous said. The next update to Henrik now carries the ETA." };
+    c.brief.tried = "Restarted the FRITZ!Box; the Internet light stays off. 10:50: the provider confirms a fiber outage in 12047, expected fix 13:00.";
+    if (S.sent.henrik) { S.sent.henrik = false; c.drafts = [{ to: "Henrik Lund", lang: "EN", s: [{ t: "{providerText}", src: ["provider status 10:50"], p: { o: "Lena", d: "13:15", key: "upd2", c: true } }] }]; }
+    S.flash.henrik = true;
+  },
+  callIn() {
+    const c = S.cases.anna;
+    c.banner = { k: "call", title: "11:40 · Haustechnik Kowalczyk is calling back", text: "Open the live call. Sous listens, prompts you, and turns the offer into a card.", callBtn: true };
+    c.score = 99; S.flash.anna = true;
+    toast("11:40 · Incoming call", "Kowalczyk is calling about Loft 31. Open Anna's case to join with Sous.");
+  },
+  callDone() {
+    const c = S.cases.anna;
+    c.banner = { k: "update", title: "Call summary · 11:46", text: "Kowalczyk comes today at 16:00 (weekend rate: 180 € call-out + hours). He'll try to bring a spare electrode. Approved by Sophie because the owner wasn't reached. Task sent to Layer 3, verified by the technician's note and Anna's confirmation." };
+    const call = c.move.find((a) => a.id === "call"); call.t = "Kowalczyk today 16:00 · approved by Sophie"; call.done = true;
+    S.sent.anna = false;
+    c.drafts = [{ to: "Anna Zielińska", lang: "EN", s: [
+      { t: "Hi Anna, good news: our heating technician is coming today at 16:00.", src: ["call 11:40", "approval 11:44"] },
+      { t: "Sophie's two extra heaters arrive by 13:00, so the bedroom gets one too.", req: "heaters", p: { o: "Sophie", d: "13:00", key: "heaters", c: false }, softT: "Sophie's two extra heaters arrive early this afternoon." },
+      { t: "If he can't fix it today, we'll arrange a warm place for you to sleep tonight.", req: "hotel", p: { o: "Lena", d: "17:00", key: "hotel", c: true } },
+      { t: "I'll check in with you after his visit, around 17:00.", p: { o: "{owner17}", d: "17:00", key: "upd3", c: true } }
+    ] }];
+    c.checks = [
+      { key: "heaters", kind: "confirm", st: "warn", t: "'by 13:00' depends on Sophie. She hasn't confirmed yet.", okT: "Sophie confirmed: heaters by 13:00.", who: "Sophie" },
+      { key: "owner17", kind: "apply", st: "warn", t: "17:00 is after your shift (ends 15:00). Who owns this promise?", okT: "Assigned to Tomás. It's in the 15:00 handover.", fix: "Assign to Tomás" },
+      { kind: "static", st: "ok", t: "Technician time is confirmed (call 11:40), so it may go out." },
+      { kind: "static", st: "ok", t: "Doesn't promise the boiler will be fixed today." }
+    ];
+    S.call = null;
+  },
+  part() {
+    const c = S.cases.anna;
+    c.banner = { k: "broke", title: "16:45 · Technician note: ignition electrode broken, part arrives Monday. No safe temporary fix.", text: "The plan broke. No fix before Mon 08:00 (about 39 h). Gate: toddler + no fix within 12 h → hotel. Sous drafted it before Anna writes." };
+    c.threads[0].msgs.push({ d: "Sat 28 Nov", t: "16:45", who: "bot", name: "Technician note · Kowalczyk", text: "Zündelektrode diesmal defekt, Teil kommt Montag. Keine sichere Zwischenlösung." });
+    c.move = [
+      { id: "hotel2", t: "Book a family hotel room for Saturday and Sunday nights, Arbio pays", owner: "Tomás", ok: 1, gate: "Probably above your limit → Sophie (on call) approves", on: true },
+      { id: "mon", t: "Kowalczyk Mon 08:00 with the part · verify before Hannah arrives Tue 15:00", owner: "Sophie → Jonas", ok: 1, due: "Mon 08:00", on: true },
+      { id: "comp", t: "Compensation: Guest Experience contacts Anna Monday by 12:00 (tracked commitment)", owner: "Guest Experience", ok: 0, due: "Mon 12:00", on: true },
+      { id: "move2", t: "Move the family to another flat", dis: true, why: "No free family flat with working heating in Berlin." }
+    ];
+    S.on.anna = { hotel2: true, mon: true, comp: true };
+    c.drafts = [{ to: "Anna Zielińska", lang: "EN", s: [
+      { t: "Hi Anna, it's Tomás. The technician found a broken part that only arrives on Monday, and there's no safe temporary fix. I'm really sorry.", src: ["technician note 16:45"] },
+      { t: "We don't want you to spend more nights in the cold, so we're booking a family room in a hotel nearby for tonight and tomorrow, paid by us.", req: "hotel2", p: { o: "Tomás", d: "17:30", key: "hotel2", c: false } },
+      { t: "I'll send you the hotel name and address by 17:30.", req: "hotel2", p: { o: "Tomás", d: "17:30", key: "upd4", c: true } },
+      { t: "The repair is booked for Monday at 08:00.", req: "mon", src: ["Layer 3 task"] },
+      { t: "Our Guest Experience team will contact you about compensation on Monday by 12:00.", req: "comp", p: { o: "Guest Experience", d: "Mon 12:00", key: "comp", c: true } }
+    ] }];
+    c.checks = [
+      { key: "hotel2", kind: "confirm", st: "warn", t: "The hotel is probably above your limit. Sophie (on call) needs to approve.", okT: "Sophie approved the hotel (2 nights).", who: "Sophie" },
+      { kind: "static", st: "ok", t: "The compensation promise is tracked: Guest Experience · Mon 12:00. (Owen's lesson.)" },
+      { kind: "static", st: "ok", t: "Next update: 17:30." }
+    ];
+    S.sent.anna = false; c.score = 100; S.flash.anna = true; S.sel = "anna";
+    toast("16:45 · The plan broke", "Part only on Monday. Sous re-planned Anna's case and drafted the hotel message.");
+  }
+};
+
+/* ---------- actions ---------- */
+function send(cid) {
+  const c = S.cases[cid];
+  let promised = 0; let actions = 0;
+  c.drafts.forEach((d) => {
+    const ss = sentencesOf(c, d);
+    const text = ss.map((s) => s.t).join(" ");
+    const th = c.threads.find((t) => t.title.indexOf(d.to.split(" ")[0]) === 0) || c.threads[0];
+    th.msgs.push({ t: hm(S.T), who: "agent", name: S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro", text, isSent: true, d: null });
+    ss.forEach((s) => {
+      if (!s.p) return; promised++;
+      S.promises.push({ id: cid + ":" + s.p.key + ":" + S.T, g: d.to.split(" ")[0], o: s.p.o, text: s.en || s.t, made: hm(S.T), due: s.p.d, st: s.p.c ? "ok" : "unconfirmed", c: cid });
+    });
+  });
+  actions = c.move.filter((a) => !a.dis && S.on[cid][a.id]).length;
+  S.promises.forEach((p) => { if (p.c === cid && (p.st === "notime")) p.st = "replaced"; if (p.c === cid && p.st === "overdue") p.st = "kept late"; });
+  S.sent[cid] = true; S.sentAt[cid] = S.T; S.newMsg[cid] = 0;
+  toast("Sent · " + hm(S.T), promised + " promise" + (promised === 1 ? "" : "s") + " tracked · " + actions + " action" + (actions === 1 ? "" : "s") + " sent to the ticket system (Layer 3)");
+  if (S.tour == null) {
+    const next = boardList().find((x) => !S.sent[x.id] && x.id !== cid);
+    if (next) S.sel = next.id;
+  }
+  render();
+}
+function fixAction(a, id) {
+  if (a === "confirm") {
+    S.pending[id] = true; render();
+    setTimeout(() => { S.pending[id] = false; S.confirmed[id] = true; toast("Confirmed", "Reply received. The promise is now backed."); render(); }, reduced ? 50 : 1300);
+    return;
+  }
+  if (a === "soften") S.soft[id] = true;
+  if (a === "apply") { S.applied[id] = true; if (id === "anna:owner17") S.applied["anna:owner17"] = true; }
+  if (a === "remove") S.removed[id] = true;
+  render();
+}
+
+/* ---------- board ---------- */
+function boardList() {
+  return Object.values(S.cases).sort((a, b) => b.score - a.score);
+}
+function promiseRows() {
+  return S.promises.filter((p) => p.st === "overdue" || p.st === "notime" || p.st === "unconfirmed");
+}
+function renderBoard() {
+  const col = $("#colBoard");
+  const sc = col.scrollTop;
+  let h = '<div class="col-head"><h2>Shift Board</h2><div class="seg" role="group" aria-label="Sort"><button data-sort="sous" aria-pressed="' + (S.sort === "sous") + '">By consequence</button><button data-sort="arrival" aria-pressed="' + (S.sort === "arrival") + '">By arrival</button></div></div>';
+  if (S.sort === "arrival") {
+    h += '<div class="sec"><span>Inbox · oldest first</span><span>' + ARRIVAL.length + "</span></div>";
+    ARRIVAL.forEach((r, i) => {
+      h += '<button class="row enter" style="animation-delay:' + i * 25 + 'ms" data-sel="' + r.c + '" aria-current="' + (S.sel === r.c) + '"><span class="nm">' + esc(r.n) + '</span><span class="mono" style="color:var(--ink-3);font-size:12px">' + r.t + '</span><span class="sub">' + esc(r.prev) + '</span><span class="meta"><span class="pill lang">' + r.lang + "</span></span></button>";
+    });
+    h += '<div class="empty">Carlos, Daniel and Rhys are not here: the bot answered them, so they look closed.</div>';
+  } else {
+    const all = boardList();
+    const now = all.filter((c) => c.section === "now" && !S.sent[c.id]);
+    const hid = all.filter((c) => c.section === "hidden" && !S.sent[c.id]);
+    const done = all.filter((c) => S.sent[c.id]);
+    h += '<div class="sec"><span>Now</span><span>' + now.length + "</span></div>";
+    now.forEach((c, i) => { h += rowHtml(c, i); });
+    h += '<div class="sec"><span>Hidden risks · the bot said…</span><span>' + hid.length + "</span></div>";
+    hid.forEach((c, i) => { h += rowHtml(c, i + now.length); });
+    if (!hid.length) h += '<div class="empty">No hidden risks open.</div>';
+    const pr = promiseRows();
+    h += '<div class="sec"><span>Promises needing attention</span><span>' + pr.length + "</span></div>";
+    pr.forEach((p) => {
+      const pill = p.st === "overdue" ? '<span class="pill urgent">overdue</span>' : p.st === "notime" ? '<span class="pill warn">no time</span>' : '<span class="pill warn">unconfirmed</span>';
+      h += '<button class="row" data-sel="' + p.c + '"><span class="nm">' + esc(p.g) + " · " + esc(p.o) + "</span>" + pill + '<span class="sub">"' + esc(p.text) + '"' + (p.due ? " · due " + esc(p.due) : "") + "</span></button>";
+    });
+    if (!pr.length) h += '<div class="empty">Every promise has an owner, a time and a confirmation.</div>';
+    h += '<div class="sec"><span>Waiting on others</span><span>' + done.length + "</span></div>";
+    done.forEach((c) => {
+      const np = S.promises.filter((p) => p.c === c.id && (p.st === "ok" || p.st === "unconfirmed")).slice(-1)[0];
+      h += '<button class="row" data-sel="' + c.id + '" aria-current="' + (S.sel === c.id) + '"><span class="nm">' + esc(c.name) + '</span><span class="pill ok">' + I.ok + "plan sent</span>" + '<span class="sub">' + (np ? "next: " + esc(np.o) + " · " + esc(np.due) : "ball with the guest") + "</span></button>";
+    });
+    if (!done.length) h += '<div class="empty">Sent cases move here with the next promise due.</div>';
+  }
+  col.innerHTML = h;
+  col.scrollTop = sc;
+}
+function rowHtml(c, i) {
+  const nw = S.newMsg[c.id] ? '<span class="badge-new">' + S.newMsg[c.id] + " new</span>" : "";
+  const fl = S.flash[c.id] ? " flash" : "";
+  const waited = S.T - c.since;
+  return '<button class="row' + fl + '" data-sel="' + c.id + '" aria-current="' + (S.sel === c.id) + '">' +
+    '<span class="nm">' + esc(c.name) + "</span>" + '<span class="pill ' + c.sev + '">' + SEV[c.sev] + "</span>" +
+    '<span class="sub">' + esc(c.sub) + "</span>" +
+    '<span class="meta"><span class="tag dl">' + I.clock + esc(c.next) + '</span><span class="pill lang">' + esc(c.lang) + "</span>" + nw + "</span>" +
+    '<span class="meta"><span class="tag">≈ ' + esc(c.effort) + '</span><span class="tag">waiting ' + dur(Math.max(0, waited)) + '</span><span class="tag">' + esc(c.tagline) + "</span></span>" +
+    '<span class="why">' + c.reasons.map(esc).join("<br>") + "</span></button>";
+}
+
+/* ---------- conversation ---------- */
+function renderConv() {
+  const col = $("#colConv"); const c = S.cases[S.sel];
+  const sc = col.scrollTop;
+  let h = '<div class="case-head"><h1>' + esc(c.title) + '</h1><div class="meta">' + c.meta.map((m) => "<span>" + esc(m) + "</span>").join("") + "</div></div>";
+  if (c.banner && S.sort === "sous") {
+    h += '<div class="banner ' + c.banner.k + '"><b>' + esc(c.banner.title) + "</b><p>" + esc(c.banner.text) + "</p>" +
+      (c.banner.callBtn && !S.call ? '<div><button class="btn primary small" data-call="start">' + I.phone + " Join the call with Sous</button></div>" : "") + "</div>";
+  }
+  if (c.id === "top7" && S.sort === "sous") h += timelineHtml();
+  c.threads.forEach((th) => {
+    h += '<div class="thread"><h3>' + esc(th.title) + "</h3>";
+    th.msgs.forEach((m) => {
+      if (m.d) h += '<div class="daysep">' + esc(m.d) + "</div>";
+      const cls = m.who === "bot" ? "bot" : m.who === "agent" ? "agent" : "guest";
+      const who = m.who === "bot" ? (m.name || "Auto-reply") : m.who === "agent" ? m.name : (m.name || "Guest");
+      h += '<div class="msg ' + cls + (m.isNew ? " new" : "") + (m.isSent ? " sent" : "") + '"><span class="who">' + esc(who) + ' · <span class="mono">' + esc(m.t) + "</span></span>" +
+        '<div class="bubble">' + esc(m.text) + "</div>";
+      if (m.flag && S.sort === "sous") h += '<div class="flag ' + m.flag.k + '">' + (m.flag.k === "bad" ? I.block : I.warn) + "<span>" + esc(m.flag.t) + "</span></div>";
+      h += "</div>";
+    });
+    h += "</div>";
+  });
+  col.innerHTML = h;
+  col.scrollTop = sc;
+}
+function timelineHtml() {
+  const c = S.cases.top7; const v = top7Vars();
+  const a = 8 * 60, b = 16 * 60; const pos = (m) => ((m - a) / (b - a)) * 100;
+  const start = c.vars.cleanStart; const end = start + (S.on.top7.mirela ? 90 : 180);
+  const bar = (cls, x1, x2, label) => '<div class="tl-bar ' + cls + '" style="left:' + pos(x1) + "%;width:" + (pos(x2) - pos(x1)) + '%">' + esc(label) + "</div>";
+  const nowL = '<div class="tl-now" style="left:' + pos(Math.min(Math.max(S.T, a), b)) + '%"></div>';
+  return '<div class="tl"><div class="tl-title"><span>Top 7 today, on one line</span><span class="mono" style="color:var(--ink-3)">ready ≈ ' + v.ready + "</span></div>" +
+    '<div class="tl-row"><span>Hoffmann</span><div class="tl-track">' + bar("ghost", c.vars.until, 13 * 60, "asked: 13:00") + bar("stay", a, c.vars.until, "stays until " + v.until) + nowL + "</div></div>" +
+    '<div class="tl-row"><span>Cleaning</span><div class="tl-track">' + bar("clean", start, end, S.on.top7.mirela ? "Dario + Mirela" : "Dario · 3 h") + nowL + "</div></div>" +
+    '<div class="tl-row"><span>Berger</span><div class="tl-track">' + bar("ghost", 9 * 60, 10 * 60, "asked 09:00") + bar("arr", end, b, "in from " + hm(end)) + nowL + "</div></div>" +
+    '<div class="tl-axis"><span></span><div><span>08</span><span>10</span><span>12</span><span>14</span><span>16</span></div></div></div>';
+}
+
+/* ---------- Sous panel ---------- */
+function renderSous() {
+  const col = $("#colSous"); const c = S.cases[S.sel];
+  const sc = col.scrollTop;
+  if (S.sort === "arrival") {
+    col.innerHTML = '<div class="col-head"><h2>Reply</h2></div><div class="today"><p style="margin:0">This is the job today: an inbox and a text box. To answer this guest well, Lena opens:</p>' +
+      "<ul><li>the reservation</li><li>the unit, building and property</li><li>equipment status</li><li>knowledge entries</li><li>the cleaning plan</li><li>the lock system</li><li>the ops mailbox</li><li>the people list</li></ul>" +
+      '<label for="plain" style="font-size:12px">Your reply</label><textarea id="plain" placeholder="Hi, we are checking what is going on and will come back to you."></textarea>' +
+      '<button class="btn primary" data-sort="sous">Switch on Sous</button></div>';
+    return;
+  }
+  if (S.call && c.id === "anna") { col.innerHTML = callHtml(); const tr = $(".tr", col); if (tr) tr.scrollTop = tr.scrollHeight; return; }
+  let h = '<div class="sous"><div class="col-head"><h2>Sous</h2><span style="font-size:12px;color:var(--ink-3)">case prepared ' + (S.T >= 1005 && c.id === "anna" ? "16:45" : "on handover") + "</span></div>";
+  // Brief
+  const b = c.brief;
+  h += '<div class="blk brief" id="blkBrief"><h3>Brief<span class="r"><span class="pill ' + c.sev + '">' + SEV[c.sev] + "</span></span></h3>" +
+    '<p><span class="lbl">What is going on</span>' + esc(b.what) + "</p>" +
+    '<p><span class="lbl">Tried so far</span>' + esc(b.tried) + "</p>" +
+    '<p class="diff"><span class="lbl">What is different about this case</span>' + esc(b.diff) + "</p>" +
+    '<div class="facts">' + b.facts.map((f) => '<span class="src" tabindex="0" title="' + esc(f.s) + '">' + I.src + esc(f.l) + "</span>").join("") + "</div>" +
+    (b.conflict ? '<div class="conflict">' + I.block + "<span><b>Conflict.</b> " + esc(b.conflict) + "</span></div>" : "") +
+    '<div class="reach">' + b.reach.map((k) => { const p = P[k]; return '<span><i class="dot ' + (p.ok === 1 ? "on" : p.ok === 0 ? "off" : "unk") + '"></i>' + esc(p.n) + ' <span style="color:var(--ink-3)">' + esc(p.r) + "</span></span>"; }).join("") + "</div></div>";
+  // Comp helper (Owen)
+  if (c.comp) h += compHtml();
+  // Move
+  h += '<div class="blk" id="blkMove"><h3>The Move<span class="r" style="font-size:12px;color:var(--ink-3)">untick to change the draft</span></h3>';
+  const v = vars(c);
+  c.move.forEach((a) => {
+    const id = "a-" + c.id + "-" + a.id;
+    if (a.dis) { h += '<div class="act dis"><input type="checkbox" disabled id="' + id + '"><label for="' + id + '">' + esc(fill(a.t, v)) + '</label><span class="why2">' + esc(a.why) + "</span></div>"; return; }
+    const owner = a.owner ? '<span><i class="dot ' + (a.ok === 1 ? "on" : a.ok === 0 ? "off" : "unk") + '"></i>' + esc(a.owner) + "</span>" : "";
+    h += '<div class="act' + (a.done ? " done" : "") + '"><input type="checkbox" id="' + id + '" data-act="' + a.id + '"' + (S.on[c.id][a.id] ? " checked" : "") + (a.done ? " disabled" : "") + '><label for="' + id + '">' + (a.done ? I.ok + " " : "") + esc(fill(a.t, v)) + "</label>" +
+      '<span class="who">' + owner + (a.due ? "<span>" + I.clock + esc(a.due) + "</span>" : "") + "</span>" + (a.gate ? '<span class="gate">' + esc(a.gate) + "</span>" : "") + "</div>";
+  });
+  h += "</div>";
+  // Drafts
+  h += '<div class="blk" id="blkDraft"><h3>Draft<span class="r" style="font-size:12px;color:var(--ink-3)">written from the plan</span></h3>';
+  if (S.sent[c.id]) h += '<div class="sent-note">' + I.ok + " Sent at " + hm(S.sentAt[c.id]) + ". New events will prepare the next update here.</div>";
+  else c.drafts.forEach((d) => {
+    const ss = sentencesOf(c, d);
+    h += '<div class="draft"><div class="draft-h"><b>To ' + esc(d.to) + '</b><span class="pill lang">' + d.lang + "</span>" + (d.lang !== "EN" ? "<span>English shown below each sentence</span>" : "") + '</div><div class="draft-b">';
+    ss.forEach((s) => {
+      const key = c.id + "|" + d.to + "|" + s.i; const changed = S._prevText && S._prevText[key] != null && S._prevText[key] !== s.t;
+      S._nextText[key] = s.t;
+      h += '<div class="s' + (changed ? " changed" : "") + '"><span class="tx">' + esc(s.t) + "</span>" + (d.lang !== "EN" && s.en ? '<span class="en">' + esc(s.en) + "</span>" : "") +
+        '<span class="chips">' + s.src.map((x) => '<span class="src" title="Source">' + I.src + esc(x) + "</span>").join("") +
+        (s.p ? '<span class="pchip' + (s.p.c ? "" : " unc") + '">' + I.user + esc(s.p.o) + " · " + esc(s.p.d) + (s.p.c ? "" : " · not confirmed") + "</span>" : "") + "</span></div>";
+    });
+    h += "</div></div>";
+  });
+  h += "</div>";
+  // Pre-send
+  const ch = S.sent[c.id] ? [] : checksOf(c);
+  if (!S.sent[c.id]) {
+    h += '<div class="blk" id="blkCheck"><h3>Pre-send check</h3>';
+    ch.forEach((k) => {
+      const icon = k.st === "ok" ? I.ok : k.st === "warn" ? I.warn : k.st === "block" ? I.block : I.info;
+      h += '<div class="check ' + k.st + '">' + icon + "<span>" + esc(k.t) + "</span>" + (k.fx ? '<span class="fx">' + k.fx.map((f) => '<button class="btn small" data-fx="' + f.a + '" data-id="' + f.id + '">' + esc(f.l) + "</button>").join("") + "</span>" : "") + "</div>";
+    });
+    h += "</div>";
+  }
+  // Teach-back rule card
+  if (S.rule && c.id === "owen") h += '<div class="blk"><div class="rule"><b>Rule candidate saved</b><br>' + esc(S.rule) + "</div></div>";
+  // Send bar
+  const warns = ch.filter((k) => k.st === "warn").length;
+  if (!S.sent[c.id]) h += '<div class="sendbar"><span class="hint"><kbd>J</kbd>/<kbd>K</kbd> next case · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> send</span><button class="btn primary" data-send="' + c.id + '">' + (warns ? "Send with " + warns + " warning" + (warns > 1 ? "s" : "") : "Send " + (c.drafts.length > 1 ? c.drafts.length + " messages" : "")) + "</button></div>";
+  h += "</div>";
+  col.innerHTML = h;
+  col.scrollTop = sc;
+}
+function compHtml() {
+  const rows = [
+    ["Lucas · dirty on arrival", 20 / 585 * 100, "20 €", ""],
+    ["Lisa · mould, 4 nights", 15, "15 %", ""],
+    ["Nina · wifi, 1 day", 20.7, "1 night", ""],
+    ["Sous band · Owen", 121 / 585 * 100, "121 €", "sug"],
+    ["Owen asks", 40, "234 €", "ask"]
+  ];
+  let h = '<div class="blk" id="blkComp"><h3>Compensation helper<span class="r" style="font-size:12px;color:var(--ink-3)">share of the stay</span></h3>' +
+    '<div class="prec">' + rows.map((r) => "<span>" + esc(r[0]) + '</span><span class="bar ' + r[3] + '"><i style="width:' + Math.min(100, r[1] * 2) + '%"></i></span><span class="mono" style="text-align:right">' + r[2] + "</span>").join("") + "</div>" +
+    '<p style="margin:0 0 8px;font-size:12px;color:var(--ink-2)">Habitability, 1 night plus half a day waiting, no vulnerable guests → about 1 night. Your limit and the weekend approver are open questions for the mentors.</p>' +
+    '<div class="opts" role="group" aria-label="Amount">' +
+    '<button class="opt" data-comp="band" aria-pressed="' + (S.comp === "band") + '"><b>121 €</b>1 night · Sous</button>' +
+    '<button class="opt" data-comp="plus" aria-pressed="' + (S.comp === "plus") + '"><b>151 €</b>1 night + 30 € goodwill</button>' +
+    '<button class="opt" data-comp="ask" aria-pressed="' + (S.comp === "ask") + '"><b>234 €</b>40 %, as asked</button></div>';
+  if (S.teach) {
+    h += '<div class="teach" id="teach"><p><b>You changed 121 € → ' + (S.comp === "plus" ? "151 €" : "234 €") + ". Why?</b> One tap. It teaches the playbook.</p><div class=\"opts\">" +
+      ["We broke a promise to this guest", "The guest asked for more", "Faster to settle", "Other reason"].map((r) => '<button class="opt" data-why="' + esc(r) + '">' + esc(r) + "</button>").join("") + "</div></div>";
+  }
+  return h + "</div>";
+}
+function callHtml() {
+  const st = S.call; const shown = CALL.slice(0, st.idx);
+  let h = '<div class="sous"><div class="col-head"><h2>Live call</h2><span class="live"><i></i>LIVE · ' + hm(700 + Math.floor(st.idx / 2)) + "</span></div><div class=\"call\">" +
+    '<div class="call-h">' + I.phone + "<b>Haustechnik Kowalczyk</b><span style=\"color:var(--ink-3);font-size:12px\">matched to: Loft 31 · Anna Zielińska</span></div>" +
+    '<div class="tr" aria-live="polite">' + shown.map((l) => '<div class="ln"><b>' + esc(l.who) + "</b>" + esc(l.t) + '<div class="en">' + esc(l.en) + "</div></div>").join("") + (st.idx < CALL.length ? '<div class="ln" style="color:var(--ink-3)">…</div>' : "") + "</div>";
+  shown.forEach((l) => {
+    if (l.w) h += '<div class="whisper ' + l.w.k + '"><b>' + (l.w.k === "ask" ? "Ask" : l.w.k === "dont" ? "Don't say" : "Say") + "</b><span>" + esc(l.w.t) + "</span></div>";
+    if (l.offer) {
+      h += '<div class="offer"><b style="font-size:13px">Pulled from the call</b>' +
+        '<div class="o"><span class="k">OPTION A</span><span>Today 16:00 · 180 € call-out + hours · probably over the 300 € owner threshold</span></div>' +
+        '<div class="o"><span class="k">OPTION B</span><span>Mon 08:00 · normal rate</span></div>' +
+        '<div class="o"><span class="k">SOUS</span><span>Take A: toddler, 15 °C. The owner hasn\'t answered, so the fallback approver is Sophie (on call).</span></div>' +
+        (st.approved ? '<div class="sent-note">' + I.ok + " Sophie approved at 11:44</div>" : st.asking ? '<div style="font-size:12px;color:var(--ink-3)">Waiting for Sophie…</div>' : '<div><button class="btn primary small" data-call="approve">Ask Sophie to approve option A</button></div>') + "</div>";
+    }
+  });
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (st.idx >= CALL.length ? '<button class="btn primary" data-call="end">End call and update the plan</button>' : '<button class="btn" data-call="skip">Show the whole call</button>') + "</div></div></div>";
+  return h;
+}
+
+/* ---------- top bar ---------- */
+function renderTop() {
+  const waiting = Object.values(S.cases).filter((c) => c.section === "now" && !S.sent[c.id]).length;
+  const hidden = Object.values(S.cases).filter((c) => c.section === "hidden" && !S.sent[c.id]).length;
+  const prom = promiseRows().length;
+  const agentTxt = S.agent === "Lena" ? "<strong>Lena Hartmann</strong> · early shift 07–15" : "<strong>Tomás Ribeiro</strong> · late shift 15–23";
+  let stops = STOPS.slice(1).map((m) => '<button class="chip-btn' + (m <= S.T ? " past" : "") + '" data-go="' + m + '"' + (m <= S.T ? " disabled" : "") + ">" + hm(m) + "</button>").join("");
+  $("#top").innerHTML =
+    '<div class="brand"><b>Sous</b><span class="lime">Layer 2</span><span>copilot for Guest Communication · hackathon concept · invented data</span></div>' +
+    '<div class="shift">Sat 28 Nov · ' + agentTxt + "</div>" +
+    '<div class="clock" aria-label="Replay clock"><span class="now" aria-live="polite">' + hm(S.T) + '</span><span style="font-size:12px;color:var(--ink-3)">jump to</span>' + stops +
+    '<button class="chip-btn" data-reset="1" title="Back to 10:00">reset</button></div>' +
+    '<div class="stats">' +
+    '<span class="stat"><b>' + waiting + "</b>waiting</span>" +
+    '<span class="stat' + (hidden ? " bad" : "") + '"><b>' + hidden + "</b>hidden risks</span>" +
+    '<span class="stat' + (prom ? " bad" : " good") + '"><b>' + prom + "</b>promises need care</span>" +
+    '<span class="stat good"><b>' + S.avoided + "</b>chases avoided</span>" +
+    '<span class="stat' + (S.chases ? " bad" : "") + '"><b>' + S.chases + '</b>chases · without Sous: 10</span></div>' +
+    '<div style="display:flex;gap:6px">' + (S.T >= 900 ? '<button class="btn small" data-handover="1">Handover</button>' : "") + '<button class="btn small primary" data-tour="start">Tour</button></div>';
+}
+
+/* ---------- handover ---------- */
+function openHandover() {
+  const open = boardList().filter((c) => !S.sent[c.id]);
+  const laterThanShift = (due) => { const m = /^(\d\d):(\d\d)$/.exec(due || ""); return !m || (+m[1] * 60 + +m[2]) >= 900; };
+  const prom = S.promises.filter((p) => p.o === "Lena" && p.st !== "replaced" && p.st !== "kept late" && laterThanShift(p.due));
+  const items = [];
+  open.forEach((c) => items.push({ g: "Open cases", t: c.name + ": " + (c.banner ? "update ready after " + c.banner.title.split(" · ")[0] : c.next) }));
+  prom.forEach((p) => items.push({ g: "Promises Lena made, now yours", t: p.g + ": “" + p.text + "” · due " + (p.due || "no time") }));
+  items.push({ g: "Expected tonight", t: "16:00 Kowalczyk at Loft 31" + (S.cases.anna.move.find((a) => a.done) ? " (booked)" : " (not booked yet)") });
+  items.push({ g: "Expected tonight", t: "About 23:30 Daniel arrives at Studio 11 · " + (S.confirmed["daniel:batt"] ? "lock batteries changed, backup code verified" : "lock battery 9 %, backup code not verified") });
+  items.push({ g: "Expected tonight", t: "Sun 11:00 Mateusz arrives at Stadtbahn Studio · kiosk closed on Sundays" });
+  items.push({ g: "Decisions waiting", t: "Loft 31 boiler replacement, 4,380 € · owner decision Monday (Jonas)" });
+  items.push({ g: "Decisions waiting", t: "Garden Flat 02 chronic mould · owner meeting Monday" });
+  let h = '<div class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="hoTitle"><div class="modal"><div class="modal-h"><h2 id="hoTitle">Handover 15:00 · Lena → Tomás</h2><span style="font-size:12px;color:var(--ink-3)">written by Sous · accept each item to own it</span></div><div class="modal-b">';
+  let g = "";
+  items.forEach((it, i) => { if (it.g !== g) { g = it.g; h += "<h4>" + esc(g) + "</h4>"; } h += '<label class="ho"><input type="checkbox" id="ho' + i + '"><span>' + esc(it.t) + "</span></label>"; });
+  h += '</div><div class="modal-f"><button class="btn" data-ho="close">Close</button><button class="btn primary" data-ho="accept">Accept all as Tomás</button></div></div></div>';
+  $("#overlay").innerHTML = h;
+  const first = $("#overlay .btn.primary"); if (first) first.focus();
+}
+function closeOverlay() { $("#overlay").innerHTML = ""; }
+
+/* ---------- toasts ---------- */
+function toast(title, text) {
+  const el = document.createElement("div"); el.className = "toast"; el.innerHTML = "<b>" + esc(title) + "</b>" + esc(text);
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), 5200);
+  while ($("#toasts").children.length > 3) $("#toasts").firstChild.remove();
+}
+
+/* ---------- tour ---------- */
+const TOUR = [
+  { t: "Saturday, 10:00. Lena is alone on shift. This is her inbox today: oldest first, with a text box. To answer one guest she checks eight places.", run() { S.sort = "arrival"; S.sel = "top7"; S.tab = "board"; }, hl: "#colBoard" },
+  { t: "Sous sorts by consequence instead. It groups guests by flat and surfaces three guests the bot told something wrong. Hover a row to see why it's there.", run() { S.sort = "sous"; S.sel = "top7"; S.tab = "board"; }, hl: "#colBoard" },
+  { t: "Top 7: two families want the same flat on the same day. Sous puts the day on one line. Untick 'Mirela' in The Move and watch the timeline and the German draft change.", run() { S.sel = "top7"; S.tab = "conv"; }, hl: "#colConv" },
+  { t: "Anna: the brief shows this boiler failed 17 days ago. Every sentence of the draft comes from the plan. Untick 'Hold a hotel room' and that sentence disappears.", run() { S.sel = "anna"; S.tab = "sous"; }, hl: "#blkMove" },
+  { t: "Pre-send check: Sophie hasn't confirmed 13:00 yet. Sous doesn't let an unconfirmed promise go out silently. Ask her, soften it, or send with the warning.", run() { S.sel = "anna"; S.tab = "sous"; }, hl: "#blkCheck" },
+  { t: "11:40: Kowalczyk calls back. Join the call: Sous transcribes it, prompts Lena, and turns the offer into a card with the right approver.", run() { S.sel = "anna"; advanceTo(700); S.tab = "conv"; }, hl: "#colConv" },
+  { t: "16:45: the part only comes on Monday. Sous re-plans and drafts the hotel message before Anna writes at 17:10. The compensation promise is tracked this time.", run() { S.call = null; advanceTo(1005); S.sel = "anna"; S.tab = "sous"; }, hl: "#colSous" },
+  { t: "Owen: a promise from 12 Nov that nobody tracked. Pick a different amount than Sous suggests, and Sous asks why. Your answer becomes a playbook rule candidate.", run() { S.sel = "owen"; S.tab = "sous"; }, hl: "#blkComp" }
+];
+function tourGo(i) {
+  if (i < 0 || i >= TOUR.length) { S.tour = null; clearHl(); $("#tourBox") && $("#tourBox").remove(); render(); return; }
+  S.tour = i; TOUR[i].run(); render();
+  let box = $("#tourBox");
+  if (!box) { box = document.createElement("div"); box.id = "tourBox"; box.className = "tour"; document.body.appendChild(box); }
+  box.innerHTML = '<span class="step">Tour · ' + (i + 1) + " / " + TOUR.length + "</span><p>" + esc(TOUR[i].t) + '</p><div class="nav"><button class="btn small" data-tour="end">End tour</button>' + (i > 0 ? '<button class="btn small" data-tour="prev">Back</button>' : "") + '<button class="btn small primary" data-tour="next">' + (i === TOUR.length - 1 ? "Finish" : "Next") + "</button></div>";
+  clearHl(); const el = $(TOUR[i].hl); if (el) { el.classList.add("hl"); el.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }); }
+}
+function clearHl() { document.querySelectorAll(".hl").forEach((e) => e.classList.remove("hl")); }
+
+/* ---------- render ---------- */
+function render() {
+  S._nextText = {};
+  renderTop(); renderBoard(); renderConv(); renderSous();
+  S._prevText = S._nextText;
+  S.flash = {};
+  ["board", "conv", "sous"].forEach((t) => {
+    const col = t === "board" ? "#colBoard" : t === "conv" ? "#colConv" : "#colSous";
+    $(col).classList.toggle("show", S.tab === t);
+    const b = document.querySelector('[data-tab="' + t + '"]'); if (b) b.setAttribute("aria-selected", S.tab === t);
+  });
+  if (S.tour != null) { const el = $(TOUR[S.tour].hl); clearHl(); if (el) el.classList.add("hl"); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest("button, [data-sel]"); if (!t) return;
+  const d = t.dataset;
+  if (d.sel) { S.sel = d.sel; S.newMsg[d.sel] = 0; if (window.innerWidth <= 900) S.tab = "sous"; render(); return; }
+  if (d.sort) { S.sort = d.sort; render(); return; }
+  if (d.tab) { S.tab = d.tab; render(); return; }
+  if (d.go) { S.call = null; advanceTo(+d.go); return; }
+  if (d.reset) { closeOverlay(); const tour = S.tour; reset(); S.tour = tour; render(); if (tour != null) tourGo(0); return; }
+  if (d.send) { send(d.send); return; }
+  if (d.fx) { fixAction(d.fx, d.id); return; }
+  if (d.comp) {
+    S.comp = d.comp; S.teach = d.comp !== "band"; render();
+    const el = $("#teach"); if (el) el.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+    return;
+  }
+  if (d.why) {
+    S.teach = false;
+    if (d.why === "We broke a promise to this guest") S.rule = "Playbook: heat and water · compensation. When we broke a promise to the guest, add goodwill on top of the precedent band. Seen 1× (Lena). Sent to the Playbook inbox for the team lead.";
+    else if (d.why === "The guest asked for more") S.rule = "Noted as a disagreement: the rule says a review threat doesn't change the amount. The team lead sees this case with your reason.";
+    else S.rule = "Saved with the case: '" + d.why + "'. Reasons that repeat across agents become rule candidates.";
+    toast("Teach-back saved", "Your reason goes to the Playbook inbox. This is how the knowledge in people's heads gets written down.");
+    render(); return;
+  }
+  if (d.call) {
+    if (d.call === "start") { S.call = { idx: 0, approved: false, asking: false }; S.tab = "sous"; render(); playCall(); return; }
+    if (d.call === "skip") { S.call.idx = CALL.length; render(); return; }
+    if (d.call === "approve") { S.call.asking = true; render(); setTimeout(() => { if (!S.call) return; S.call.asking = false; S.call.approved = true; toast("Approved · 11:44", "Sophie approved the weekend call-out from her phone."); render(); }, reduced ? 50 : 1200); return; }
+    if (d.call === "end") { if (!S.call.approved) { S.call.approved = true; } PATCH.callDone(); toast("Call logged", "Summary saved to the case. Task sent to Layer 3. Draft to Anna updated."); render(); return; }
+  }
+  if (d.handover) { openHandover(); return; }
+  if (d.ho) {
+    if (d.ho === "accept") {
+      S.promises.forEach((p) => { if (p.o === "Lena" && p.st !== "replaced" && p.st !== "kept late") p.o = "Tomás"; });
+      S.applied["sarah:handover"] = true; S.applied["anna:owner17"] = true;
+      toast("Handover accepted", "Tomás now owns every open case and promise from the early shift.");
+    }
+    closeOverlay(); render(); return;
+  }
+  if (d.tour) {
+    if (d.tour === "start") tourGo(0); else if (d.tour === "next") tourGo(S.tour + 1); else if (d.tour === "prev") tourGo(S.tour - 1); else tourGo(-1);
+    return;
+  }
+});
+document.addEventListener("change", (ev) => {
+  const t = ev.target;
+  if (t.dataset && t.dataset.act) { S.on[S.sel][t.dataset.act] = t.checked; render(); }
+});
+let callTimer = null;
+function playCall() {
+  clearTimeout(callTimer);
+  if (reduced) { S.call.idx = CALL.length; render(); return; }
+  const step = () => { if (!S.call || S.call.idx >= CALL.length) return; S.call.idx++; render(); callTimer = setTimeout(step, 1700); };
+  callTimer = setTimeout(step, 400);
+}
+document.addEventListener("keydown", (ev) => {
+  if (ev.target.closest && ev.target.closest("textarea, input")) return;
+  if (ev.key === "Escape" && $("#overlay").innerHTML) { closeOverlay(); return; }
+  if (S.sort !== "sous") return;
+  const list = boardList().filter((c) => !S.sent[c.id]);
+  const i = list.findIndex((c) => c.id === S.sel);
+  if (ev.key === "j" || ev.key === "J") { S.sel = (list[i + 1] || list[0]).id; render(); }
+  if (ev.key === "k" || ev.key === "K") { S.sel = (list[i - 1] || list[list.length - 1]).id; render(); }
+  if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && !S.sent[S.sel] && !S.call) { send(S.sel); }
+});
+
+render();
+})();
+</script>

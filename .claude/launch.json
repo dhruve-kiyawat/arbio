@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "static",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "/home/kefir/Projects/BIG_BERLIN_HACK"],
+      "port": 8765
+    },
+    {
+      "name": "prototype",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["/home/kefir/Projects/BIG_BERLIN_HACK/prototype/serve.py", "8770"],
+      "port": 8770
+    },
+    {
+      "name": "prototype-sous",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["/home/kefir/Projects/BIG_BERLIN_HACK/prototype/serve.py", "8771"],
+      "port": 8771
+    },
+    {
+      "name": "design-system",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1", "--directory", "/home/kefir/Projects/BIG_BERLIN_HACK/design-system"],
+      "port": 8766
+    }
+  ]
+}

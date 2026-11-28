@@ -1,0 +1,34 @@
+github for more info and data: github.com/Namainchick/arbio-bbh-2026
+
+Challenge
+
+Arbio rents out hundreds of furnished apartments across Europe to travellers and business guests, every day. Guests write to us when something is wrong. Many of these problems are simple and should be solved right away, with nobody involved. Some are not simple, and then a person has to take over. That person reads the whole conversation, decides which tickets are needed, writes them, and sends them to the teams who do the work, for example cleaning, maintenance, or the local team on the ground. After that, the same person has to keep track of all those tickets. It is slow, and the guest is still sitting in the apartment waiting for someone to show up.
+
+Your Goal
+
+There are three layers here. Pick one, pick two, or do all three.
+
+Layer one, solve the guest problem without a person. Think voice or chat that actually handles the case end to end instead of just answering questions.
+
+Layer two, help the person who has to take over. Think a widget that listens to the conversation while it is still going, suggests what to say, looks things up, and gives the person tips in the moment, so our guest communication team answers better and faster.
+
+Layer three, manage everything behind the problem. Think a ticketing system that knows which team still has something to do, changes its own tickets when something new happens, and makes ownership obvious at every step.
+
+We care a lot about user experience, so how your solution looks and feels counts as much as what it does.
+
+Why this is hard
+
+Our data is good. We know our apartments and our reservations. What we do not have is the knowledge of what to do in a case. Which steps, which team, when to escalate, what the guest gets told. That lives in people's heads. So a system can know everything about a case and still not know the next move. Building that knowledge is part of the work. Call it an ontology, a rule set, a playbook, whatever fits.
+
+Tickets pile up, and they do not all have the same scope. Some belong to one reservation, some to the apartment, some run across several. Things change while a ticket is open, and the ticket has to change with them. And the guest should know what is going on, without hearing more than they need.
+
+What we provide
+
+Mock data on units and reservations in the shape ours is really in, plus example cases. The rules for what to do are not in there, that part is yours. Mentors on site who handle these cases every day, and a Discord channel.
+
+Judging criteria
+
+Technical complexity. User experience. Creativity. And how well it actually works, meaning would we use it on Monday.
+
+Questions? Ask Arbio
+#arbio

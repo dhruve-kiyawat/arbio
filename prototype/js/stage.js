@@ -67,7 +67,10 @@
     var btn = $("next");
     if (st.waiting) {
       btn.disabled = false;
-      $("next-k").textContent = st.waiting === "world" ? "Next in the world" : st.waiting === "choice" ? "Guest decides (or tap on the phone)" : "Guest's turn (or type on the phone)";
+      var cur = E.current && E.current();
+      var l2 = st.waiting === "world" && cur && cur.l2 && cur.l2.kind === "approval";
+      $("next-k").textContent = l2 ? "Waiting for " + String(cur.l2.approver).split(" · ")[0] + " in Sous (technician demo) · or approve here"
+        : st.waiting === "world" ? "Next in the world" : st.waiting === "choice" ? "Guest decides (or tap on the phone)" : "Guest's turn (or type on the phone)";
       $("next-l").textContent = st.nextLabel;
     } else {
       btn.disabled = !st.done;
@@ -171,5 +174,7 @@
   // Keys pressed inside the phone are forwarded here by stay.js.
   window.FDStage = { key: handleKey };
   window.addEventListener("hashchange", function () { var id = location.hash.slice(1); if (SC && current && id && id !== current.id) select(id); });
+  // Sous (the technician demo) can open a scenario here, so both screens show the same guest.
+  if (window.FDBus) window.FDBus.on(function (m) { if (m.type === "sous.load" && m.data && m.data.id && SC && SC.byId(m.data.id)) select(m.data.id); });
   fit();
 })();
