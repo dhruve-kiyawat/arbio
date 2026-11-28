@@ -42,7 +42,8 @@ window.FDEngine = (function () {
 
   /* ---- timers: every callback is tied to the scenario load that created it ---- */
   function clearAll() {
-    clearTimeout(stepTimer); clearTimeout(autoTimer);
+    clearTimeout(stepTimer); stepTimer = null;
+    clearTimeout(autoTimer); autoTimer = null;
     adhoc.forEach(clearTimeout); adhoc = [];
     activeCall = null;
   }
@@ -60,16 +61,18 @@ window.FDEngine = (function () {
     adhoc.push(id);
   }
 
+  function speedFactor() { return flags.speed > 0 ? flags.speed : 1; }
+
   function delayFor(text) {
     var n = (text || "").length;
-    return Math.min(1700, 650 + n * 4) / flags.speed;
+    return Math.min(1700, 650 + n * 4) / speedFactor();
   }
 
   function labelFor(st) {
     var t = (st.day ? window.FDData.fmtDate(st.day) + " · " : "") + (st.at || "");
     if (st.world) return t + " · " + st.world.label;
     if (st.call) return t + " · Guest calls the front desk";
-    if (st.guest) return t + " · Guest: " + (st.guest.label || st.guest.text).slice(0, 60);
+    if (st.guest) return t + " · Guest: " + String(st.guest.label || st.guest.text || "").slice(0, 60);
     return t;
   }
 
@@ -235,9 +238,11 @@ window.FDEngine = (function () {
   function next() {
     clearTimeout(autoTimer);
     if (!state) return;
-    if (state.waiting === "world") { queue[0]._go = true; pump(); }
+    if (state.waiting === "world" && queue[0]) { queue[0]._go = true; pump(); }
     else if (state.waiting === "guest") { guestSend(); }
-    else if (state.waiting === "choice") { choose(state.pendingChoice.default || state.pendingChoice.options[0].id); }
+    else if (state.waiting === "choice" && state.pendingChoice && state.pendingChoice.options && state.pendingChoice.options.length) {
+      choose(state.pendingChoice.default || state.pendingChoice.options[0].id);
+    }
   }
 
   /* Sends the scripted guest step. Text, when given, replaces the scripted words (and its photo). */
@@ -275,6 +280,7 @@ window.FDEngine = (function () {
   /* An answer that is not part of the script: shown after a short typing delay, never touching
      what the script waits for. */
   function replyLater(ans) {
+    if (!ans) return;
     state.typingAdhoc++;
     emit();
     later(function () {
@@ -292,13 +298,14 @@ window.FDEngine = (function () {
   /* Free text from the guest. It only advances the script when it matches the step the script
      is waiting for; anything else gets its own answer and the script keeps waiting. */
   function freeText(text) {
-    if (!state) return false;
+    if (!state || text == null) return false;
+    var str = String(text);
     var st = pendingGuestStep();
-    if (st && !st.guest.photo && st.guest.match && st.guest.match.test(text)) return guestSend(text);
-    pushMsg({ from: "guest", text: text });
+    if (st && !st.guest.photo && st.guest.match && st.guest.match.test(str)) return guestSend(str);
+    pushMsg({ from: "guest", text: str });
     noteGuest();
     var B = window.FDBrain;
-    replyLater(B.answer(text, ctx, state) || B.fallback(text, ctx, state));
+    replyLater(B.answer(str, ctx, state) || B.fallback(str, ctx, state));
     return true;
   }
 
@@ -315,8 +322,14 @@ window.FDEngine = (function () {
   }
 
   function plusMinutes(hhmm, mins) {
-    var p = (hhmm || "10:00").split(":").map(Number), t = p[0] * 60 + p[1] + mins;
-    return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+    var s = typeof hhmm === "string" && /^\d{1,2}:\d{2}/.test(hhmm.trim()) ? hhmm.trim() : "10:00";
+    var p = s.split(":");
+    var h = Number(p[0]), m = Number(p[1]);
+    if (!isFinite(h) || !isFinite(m)) { h = 10; m = 0; }
+    var delta = Number(mins);
+    if (!isFinite(delta)) delta = 0;
+    var t = ((Math.round(h * 60 + m + delta) % 1440) + 1440) % 1440;
+    return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
   }
 
   function setChatOpen(open) { if (!state) return; state.chatOpen = open; if (open) { state.notif = null; state.wantChat = false; } emit(); }

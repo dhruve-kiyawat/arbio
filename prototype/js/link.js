@@ -31,7 +31,7 @@
         return { id: m.id, from: m.from, who: m.who || null, text: m.text || "", at: m.at, day: m.day, nx: m.nx || null, photo: photoName(m.photo), card: m.card ? m.card.type : null };
       }),
       pending: pending, handovers: handovers,
-      choice: st.pendingChoice ? { id: st.pendingChoice.id, heldUntil: st.pendingChoice.heldUntil || null, options: st.pendingChoice.options.map(function (o) { return { id: o.id, label: o.label }; }) } : null,
+      choice: st.pendingChoice ? { id: st.pendingChoice.id, heldUntil: st.pendingChoice.heldUntil || null, options: (st.pendingChoice.options || []).map(function (o) { return { id: o.id, label: o.label }; }) } : null,
       metrics: st.metrics
     };
   }
