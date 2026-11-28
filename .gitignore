@@ -1,0 +1,5 @@
+# The organisers' data pack is its own git clone (Namainchick/arbio-bbh-2026); the prototype reads it from ../arbio-bbh-2026/data.
+arbio-bbh-2026/
+.claude/settings.local.json
+__pycache__/
+.DS_Store

@@ -1,0 +1,1301 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Arbio Front Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600&display=swap">
+<style>
+/* Layout: Arbio's own "ark" reservation-page language (lime pill, mono eyebrows, accordion rows),
+   used as an editorial long page: hero thesis, the guest's chair, the product, then Saturday replayed scene by scene. */
+:root {
+  --bg: #ffffff;
+  --bg-raised: #f3f3f3;
+  --bg-soft: #e2e2e2;
+  --fg: #121212;
+  --fg-subtle: #5c5c5c;
+  --muted: #868686;
+  --line: rgba(18, 18, 18, 0.1);
+  --line-strong: rgba(18, 18, 18, 0.24);
+  --brand: #ddf299;
+  --on-brand: #121212;
+  --inverse: #121212;
+  --on-inverse: #ffffff;
+  --urgent: #c2410c;
+  --urgent-soft: rgba(194, 65, 12, 0.1);
+  --ok: #2f7d3b;
+  --bezel: #0e0e0e;
+  --bezel-edge: rgba(18, 18, 18, 0.16);
+  --shadow: 0 34px 60px -34px rgba(18, 18, 18, 0.45);
+  --font-display: "Inter Tight", "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-mono: "DM Mono", "ABC Monument Grotesk Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius-card: 1.25rem;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121212; --bg-raised: #1b1b1b; --bg-soft: #2c2c2c; --fg: #ffffff; --fg-subtle: #b9b9b9; --muted: #8e8e8e;
+    --line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.24);
+    --inverse: #ffffff; --on-inverse: #121212; --urgent: #ff8f5e; --urgent-soft: rgba(255, 143, 94, 0.14); --ok: #93d6a0;
+    --bezel: #000000; --bezel-edge: rgba(255, 255, 255, 0.16); --shadow: 0 34px 60px -34px rgba(0, 0, 0, 0.9);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121212; --bg-raised: #1b1b1b; --bg-soft: #2c2c2c; --fg: #ffffff; --fg-subtle: #b9b9b9; --muted: #8e8e8e;
+  --line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.24);
+  --inverse: #ffffff; --on-inverse: #121212; --urgent: #ff8f5e; --urgent-soft: rgba(255, 143, 94, 0.14); --ok: #93d6a0;
+  --bezel: #000000; --bezel-edge: rgba(255, 255, 255, 0.16); --shadow: 0 34px 60px -34px rgba(0, 0, 0, 0.9);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-display); font-size: 17px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, p, ul, ol, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; }
+code, pre { font-family: var(--font-mono); }
+.wrap { max-width: 76rem; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.mono { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.2; }
+.muted { color: var(--muted); }
+.subtle { color: var(--fg-subtle); }
+.pill { display: inline-flex; align-items: center; height: 1.6rem; padding-inline: 0.65rem; border-radius: 0.5rem; background: var(--brand); color: var(--on-brand); }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 1px var(--line-strong); flex: none; }
+.eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--fg-subtle); }
+h2.sec-title { font-size: clamp(2rem, 4.4vw, 3.4rem); font-weight: 400; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; max-width: 18ch; }
+.lead { font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.45; color: var(--fg-subtle); max-width: 44rem; text-wrap: pretty; }
+section.block { border-top: 1px solid var(--line); padding-block: clamp(3.5rem, 8vw, 6.5rem); }
+.sec-head { display: grid; gap: 1.1rem; margin-bottom: clamp(2rem, 4vw, 3rem); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- top bar ---------- */
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.4rem; flex-wrap: wrap; }
+.wordmark { font-size: 1.45rem; font-weight: 500; letter-spacing: -0.03em; }
+.wordmark span { color: var(--muted); font-weight: 400; }
+.topbar .mono { color: var(--fg-subtle); }
+
+/* ---------- hero ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) auto; gap: clamp(2rem, 5vw, 5rem); align-items: center; padding-block: clamp(2.5rem, 6vw, 5rem) clamp(3.5rem, 7vw, 6rem); }
+.hero h1 { font-size: clamp(3rem, 8.4vw, 6.6rem); font-weight: 400; line-height: 0.88; letter-spacing: -0.055em; margin-top: 1.4rem; text-wrap: balance; }
+.hero .lead { margin-top: 1.6rem; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 2.6rem; border-top: 1px solid var(--line); }
+.stat { padding: 1.1rem 1.1rem 0 0; }
+.stat + .stat { border-left: 1px solid var(--line); padding-left: 1.1rem; }
+.stat b { display: block; white-space: nowrap; font-size: clamp(1.6rem, 3.1vw, 2.6rem); font-weight: 400; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat p { font-size: 0.86rem; line-height: 1.4; color: var(--fg-subtle); margin-top: 0.6rem; }
+
+/* ---------- phone ---------- */
+.phone { width: 300px; max-width: 100%; flex: none; border-radius: 46px; padding: 9px; background: var(--bezel); box-shadow: 0 0 0 1px var(--bezel-edge), var(--shadow); }
+.screen { position: relative; height: 610px; border-radius: 37px; overflow: hidden; background: var(--bg); color: var(--fg); display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.4; }
+.screen.inv { background: var(--inverse); color: var(--on-inverse); }
+.island { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 86px; height: 25px; border-radius: 20px; background: #000; z-index: 2; }
+.sb { display: flex; justify-content: space-between; align-items: center; padding: 13px 24px 8px 28px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.batt { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 500; }
+.batt i { position: relative; width: 22px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1px currentColor; display: inline-block; }
+.batt i::before { content: ""; position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) * var(--lvl, 0.6)); border-radius: 1.5px; background: currentColor; }
+.batt i::after { content: ""; position: absolute; right: -3px; top: 3.5px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: currentColor; opacity: 0.6; }
+.batt.low { color: var(--urgent); }
+.screen.inv .batt.low { color: var(--urgent); }
+.scr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 2px 16px 16px; overflow: hidden; }
+.appbar { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 6px; }
+.appbar .wm { font-size: 17px; font-weight: 500; letter-spacing: -0.03em; }
+.appbar .r { display: flex; gap: 6px; align-items: center; }
+.chip { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.04em; text-transform: uppercase; height: 20px; padding-inline: 7px; border-radius: 999px; display: inline-flex; align-items: center; border: 1px solid var(--line-strong); }
+.avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: var(--on-brand); font-family: var(--font-mono); font-size: 9.5px; display: inline-flex; align-items: center; justify-content: center; }
+.p-eyebrow { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.05em; text-transform: uppercase; align-self: flex-start; padding: 3px 7px; border-radius: 5px; background: var(--brand); color: var(--on-brand); }
+.p-title { font-size: 25px; font-weight: 400; letter-spacing: -0.035em; line-height: 1; }
+.p-sub { color: var(--muted); font-size: 11.5px; margin-top: -4px; }
+.card { background: var(--bg-raised); border-radius: 18px; padding: 13px; display: flex; flex-direction: column; gap: 9px; }
+.card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card-h .mono { font-size: 9.5px; display: inline-flex; gap: 6px; align-items: center; color: var(--fg-subtle); }
+.sev { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--urgent); background: var(--urgent-soft); padding: 3px 6px; border-radius: 5px; }
+.card-t { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; line-height: 1.15; }
+.hold { font-size: 11.5px; line-height: 1.38; padding: 8px 10px; border-radius: 12px; border: 1px dashed var(--line-strong); }
+.hold b { font-weight: 600; }
+.nextup { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-subtle); }
+.btn { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; padding: 8px 12px; border-radius: 999px; background: var(--inverse); color: var(--on-inverse); border: 0; display: inline-flex; justify-content: center; align-items: center; gap: 6px; white-space: nowrap; }
+.btn.o { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+.btn.lime { background: var(--brand); color: var(--on-brand); }
+.btn.full { width: 100%; padding-block: 11px; font-size: 11px; }
+.acc { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 9px; }
+.acc .mono { font-size: 9px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.acc .t { font-size: 14.5px; letter-spacing: -0.015em; margin-top: 3px; }
+.chev { width: 7px; height: 7px; border-right: 1.5px solid var(--fg-subtle); border-bottom: 1.5px solid var(--fg-subtle); transform: rotate(45deg); margin-right: 4px; }
+
+/* tracker */
+.trk { list-style: none; position: relative; display: flex; flex-direction: column; gap: 8px; }
+.trk::before { content: ""; position: absolute; left: 6.5px; top: 6px; bottom: 6px; width: 1px; background: var(--line-strong); }
+.trk li { position: relative; display: grid; grid-template-columns: 14px 34px minmax(0, 1fr); gap: 7px; align-items: start; }
+.st { position: relative; z-index: 1; width: 14px; height: 14px; border-radius: 50%; margin-top: 1px; background: var(--bg-raised); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.st.done { background: var(--fg); box-shadow: none; }
+.st.done::after { content: ""; position: absolute; left: 4.6px; top: 2.6px; width: 3px; height: 6px; border-right: 1.5px solid var(--bg); border-bottom: 1.5px solid var(--bg); transform: rotate(45deg); }
+.st.now { background: var(--brand); box-shadow: 0 0 0 1.5px var(--fg); }
+.st.now::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid var(--brand); animation: ping 1.8s var(--ease, ease-out) infinite; }
+.st.bad { background: var(--urgent); box-shadow: none; }
+.st.bad::before, .st.bad::after { content: ""; position: absolute; left: 6.25px; top: 3px; width: 1.5px; height: 8px; background: #fff; transform: rotate(45deg); }
+.st.bad::after { transform: rotate(-45deg); border: 0; inset: auto; left: 6.25px; top: 3px; animation: none; }
+@keyframes ping { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+.trk .tm { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.trk .tx { font-size: 11.8px; line-height: 1.32; }
+.trk .tx small { display: block; font-size: 10.5px; color: var(--fg-subtle); }
+.trk li.next .tx { color: var(--fg-subtle); }
+
+/* chat */
+.chat-h { display: flex; align-items: center; gap: 9px; padding: 4px 16px 10px; border-bottom: 1px solid var(--line); }
+.chat-h .ava { width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: var(--on-brand); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; letter-spacing: -0.03em; flex: none; }
+.chat-h b { display: block; font-size: 13.5px; font-weight: 500; letter-spacing: -0.01em; }
+.chat-h .mono { font-size: 8.5px; color: var(--muted); }
+.chat-h .chip { margin-left: auto; }
+.msgs { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; padding: 10px 12px 14px; overflow: hidden; justify-content: flex-end; }
+.bub { max-width: 87%; padding: 8px 11px; border-radius: 16px; font-size: 12px; line-height: 1.38; }
+.bub.g { align-self: flex-end; background: var(--inverse); color: var(--on-inverse); border-bottom-right-radius: 5px; }
+.bub.a { align-self: flex-start; background: var(--bg-raised); border-bottom-left-radius: 5px; }
+.bub .ts { display: block; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.55; margin-top: 4px; }
+.bub .nx { display: block; margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-subtle); }
+.bub.photo { padding: 4px; background: var(--inverse); }
+.bub.photo svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+.inline-card { align-self: stretch; border: 1px solid var(--line-strong); border-radius: 16px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px; background: var(--bg); }
+.inline-card .card-h .mono { font-size: 9px; }
+.opt { border: 1px solid var(--line-strong); border-radius: 13px; padding: 8px 10px; display: grid; gap: 1px; text-align: left; font: inherit; color: inherit; background: transparent; width: 100%; cursor: pointer; }
+.opt b { font-weight: 500; font-size: 12px; }
+.opt small { font-size: 10.5px; color: var(--fg-subtle); line-height: 1.3; }
+.opt[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: transparent; }
+.opt[aria-pressed="true"] small { color: var(--on-brand); opacity: 0.78; }
+.sys { align-self: center; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); text-align: center; padding: 2px 8px; }
+
+/* voice */
+.call { flex: 1; display: flex; flex-direction: column; padding: 6px 16px 16px; gap: 10px; min-height: 0; }
+.call-top { text-align: center; display: grid; gap: 4px; justify-items: center; padding-top: 6px; }
+.call-top .ava { width: 52px; height: 52px; border-radius: 50%; background: var(--brand); color: var(--on-brand); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px; letter-spacing: -0.03em; }
+.call-top b { font-size: 17px; font-weight: 500; letter-spacing: -0.02em; margin-top: 4px; }
+.call-top .mono { font-size: 9px; color: var(--muted); }
+.wave { display: flex; justify-content: center; align-items: center; gap: 3px; height: 22px; }
+.wave i { width: 3px; border-radius: 2px; background: var(--fg); opacity: 0.8; height: calc(var(--h) * 1px); animation: wv 1.2s ease-in-out infinite; animation-delay: calc(var(--d) * -0.1s); }
+@keyframes wv { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
+.tr { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; overflow: hidden; justify-content: flex-end; }
+.tr p { font-size: 11.5px; line-height: 1.36; }
+.tr p span { display: block; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 1px; }
+.tr p.g { color: var(--fg-subtle); }
+.call-btns { display: flex; justify-content: center; gap: 22px; }
+.cbtn { width: 46px; height: 46px; border-radius: 50%; background: var(--bg-raised); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+.cbtn.end { background: #d92d20; color: #ffffff; }
+
+/* lifeline */
+.life { flex: 1; display: flex; flex-direction: column; gap: 11px; padding: 6px 18px 18px; min-height: 0; }
+.life .p-eyebrow { background: var(--brand); color: var(--on-brand); }
+.life h4 { font-size: 26px; font-weight: 400; letter-spacing: -0.035em; line-height: 1.02; }
+.doors { list-style: none; display: grid; gap: 7px; }
+.doors li { display: grid; grid-template-columns: 14px 34px 1fr; gap: 8px; align-items: center; font-size: 12px; }
+.doors .tm { font-family: var(--font-mono); font-size: 9.5px; opacity: 0.6; }
+.inv .st.done { background: var(--on-inverse); }
+.inv .st.done::after { border-color: var(--inverse); }
+.steps { list-style: none; counter-reset: s; display: grid; gap: 8px; border-top: 1px solid rgba(127, 127, 127, 0.35); padding-top: 11px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: 12.5px; line-height: 1.35; }
+.steps li::before { content: counter(s); width: 20px; height: 20px; border-radius: 50%; background: var(--brand); color: var(--on-brand); font-family: var(--font-mono); font-size: 10px; display: inline-flex; align-items: center; justify-content: center; }
+.code { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.12em; padding: 2px 7px; border-radius: 6px; border: 1px solid currentColor; }
+.big-code { font-family: var(--font-mono); font-size: 30px; letter-spacing: 0.14em; line-height: 1; }
+.smsnote { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.65; }
+.life .btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: auto; }
+.life .btn.o { color: var(--on-inverse); }
+
+/* ---------- section: the guest's chair ---------- */
+.quotes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
+.quote { background: var(--bg); padding: 1.5rem 1.4rem 1.3rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1.2rem; min-width: 0; }
+.quote blockquote { font-size: clamp(1.15rem, 1.8vw, 1.4rem); line-height: 1.22; letter-spacing: -0.02em; text-wrap: pretty; }
+.quote .mono { color: var(--muted); font-size: 0.7rem; }
+.insight { margin-top: clamp(2.5rem, 5vw, 3.5rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.insight h3 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); font-weight: 400; letter-spacing: -0.035em; line-height: 1.04; text-wrap: balance; }
+.insight h3 mark { background: var(--brand); color: var(--on-brand); padding: 0 0.12em; border-radius: 0.15em; }
+.said { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.said caption { text-align: left; padding-bottom: 0.8rem; color: var(--fg-subtle); }
+.said th { text-align: left; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; font-weight: 400; color: var(--muted); padding: 0 0.8rem 0.6rem 0; }
+.said td { border-top: 1px solid var(--line); padding: 0.7rem 0.8rem 0.7rem 0; vertical-align: top; line-height: 1.38; }
+.said td:first-child { color: var(--fg-subtle); width: 46%; }
+.said td .who { display: block; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.2rem; }
+
+/* ---------- promise ---------- */
+.principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.pr { padding: 1.6rem 1.6rem 1.8rem 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.pr:not(:nth-child(3n+1)) { padding-left: 1.6rem; border-left: 1px solid var(--line); }
+.pr h3 { font-size: clamp(1.35rem, 2.3vw, 1.75rem); font-weight: 400; letter-spacing: -0.03em; line-height: 1.05; }
+.pr p { color: var(--fg-subtle); margin-top: 0.7rem; font-size: 0.97rem; }
+.ntk { margin-top: 1.8rem; display: flex; gap: 0.9rem; align-items: baseline; flex-wrap: wrap; }
+.ntk p { max-width: 46rem; }
+
+/* ---------- surfaces ---------- */
+.surfaces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.surface { border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1.4rem; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.surface h3 { font-size: 1.35rem; font-weight: 500; letter-spacing: -0.025em; line-height: 1.1; }
+.surface p { color: var(--fg-subtle); font-size: 0.97rem; }
+.chans { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: auto; padding-top: 0.6rem; }
+.chans span { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0.3rem 0.6rem; }
+.brain { margin-top: 1rem; border-radius: var(--radius-card); background: var(--inverse); color: var(--on-inverse); padding: 1.4rem 1.6rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem; align-items: center; }
+.brain .pill { white-space: nowrap; }
+.brain p { font-size: 1.02rem; line-height: 1.45; }
+
+/* ---------- alive page ---------- */
+.alive { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+.becomes { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+.becomes th { text-align: left; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; font-weight: 400; color: var(--muted); padding: 0 1rem 0.6rem 0; }
+.becomes td { border-top: 1px solid var(--line); padding: 0.85rem 1rem 0.85rem 0; vertical-align: top; line-height: 1.4; }
+.becomes td:first-child { color: var(--fg-subtle); width: 42%; }
+.becomes td b { font-weight: 500; }
+.today-order { margin-top: 2rem; border: 1px dashed var(--line-strong); border-radius: var(--radius-card); padding: 1.1rem 1.2rem; display: grid; gap: 0.7rem; }
+.today-order ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.today-order li { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.3rem 0.55rem; border-radius: 6px; background: var(--bg-raised); }
+.today-order li:last-child { background: var(--urgent-soft); color: var(--urgent); }
+.today-order p { font-size: 0.92rem; color: var(--fg-subtle); }
+.moment-ui { display: grid; gap: 1rem; justify-items: center; }
+.tabs { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem; padding: 0.25rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-raised); max-width: 100%; }
+.tab { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.45rem 0.7rem; border-radius: 999px; border: 0; background: transparent; color: var(--fg-subtle); cursor: pointer; }
+.tab:hover { color: var(--fg); }
+.tab[aria-pressed="true"] { background: var(--inverse); color: var(--on-inverse); }
+.moment-cap { font-size: 0.86rem; color: var(--fg-subtle); text-align: center; max-width: 300px; }
+.progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.progress span { height: 4px; border-radius: 2px; background: var(--line-strong); }
+.progress span.on { background: var(--fg); }
+.progress span.now { background: var(--brand); box-shadow: 0 0 0 1px var(--line-strong); }
+.prog-l { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.slot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line-strong); font-size: 12px; }
+.slot small { display: block; font-size: 10.5px; color: var(--fg-subtle); }
+.slot.pick { background: var(--brand); color: var(--on-brand); border-color: transparent; }
+.slot.pick small { color: var(--on-brand); opacity: 0.75; }
+.slot.no { opacity: 0.5; }
+.slot .r { font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+.ticks { list-style: none; display: grid; gap: 5px; font-size: 11.5px; }
+.ticks li { display: flex; gap: 7px; align-items: center; }
+.ticks li::before { content: ""; width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1.3px var(--line-strong); flex: none; }
+
+/* ---------- features ---------- */
+.features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
+.feat { background: var(--bg); padding: 1.4rem 1.3rem 1.3rem; display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+.feat h3 { font-size: 1.3rem; font-weight: 500; letter-spacing: -0.025em; line-height: 1.1; }
+.feat p { font-size: 0.92rem; color: var(--fg-subtle); line-height: 1.45; }
+.feat .demo { margin-top: auto; border-radius: 14px; background: var(--bg-raised); padding: 0.8rem; font-size: 12px; display: grid; gap: 7px; min-height: 104px; align-content: center; }
+.feat .src { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.lcd { justify-self: start; font-family: var(--font-mono); font-size: 26px; letter-spacing: 0.06em; padding: 6px 12px; border-radius: 8px; background: #1f2a1f; color: #b8f5a8; box-shadow: inset 0 0 0 3px #3a3a3a; }
+.toast { display: grid; grid-template-columns: 8px 1fr; gap: 8px; align-items: start; background: var(--bg); border-radius: 12px; padding: 9px 10px; box-shadow: 0 0 0 1px var(--line); font-size: 11.5px; line-height: 1.35; }
+.toast .dot { margin-top: 4px; }
+.mini-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 11.5px; }
+.mini-row .mono { font-size: 9px; color: var(--muted); }
+.kept { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ok); }
+.doorchips { display: flex; gap: 5px; flex-wrap: wrap; }
+.doorchips span { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 7px; border-radius: 6px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
+.doorchips span.x { background: var(--urgent-soft); color: var(--urgent); box-shadow: none; }
+
+/* ---------- replay ---------- */
+.replay { display: grid; gap: 0; }
+.scene { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: clamp(1.2rem, 3.5vw, 3rem); padding-block: clamp(2.4rem, 5vw, 3.6rem); border-top: 1px solid var(--line); align-items: start; }
+.scene:first-child { border-top: 0; padding-top: 0; }
+.when { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 1rem); display: grid; gap: 0.35rem; }
+.when b { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 400; letter-spacing: 0; line-height: 1; font-variant-numeric: tabular-nums; }
+.when .mono { color: var(--muted); font-size: 0.66rem; }
+.story { display: grid; gap: 1.3rem; min-width: 0; }
+.story h3 { font-size: clamp(1.5rem, 2.8vw, 2.15rem); font-weight: 400; letter-spacing: -0.035em; line-height: 1.04; text-wrap: balance; }
+.story .who { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.story .who .mono { color: var(--fg-subtle); }
+.tag { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.05em; text-transform: uppercase; padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--line-strong); }
+.tag.lime { background: var(--brand); color: var(--on-brand); border-color: transparent; }
+.today { border-radius: 16px; background: var(--bg-raised); padding: 1rem 1.1rem; display: grid; gap: 0.5rem; }
+.today .mono { color: var(--muted); font-size: 0.66rem; }
+.today q { font-size: 0.97rem; line-height: 1.42; color: var(--fg-subtle); quotes: "“" "”"; }
+.today .then { font-size: 0.9rem; color: var(--fg-subtle); }
+.today .then strong { color: var(--fg); font-weight: 500; }
+.behind { display: grid; gap: 0.25rem; }
+.behind .mono { color: var(--muted); font-size: 0.66rem; margin-bottom: 0.4rem; }
+.calls { list-style: none; display: grid; gap: 0.1rem; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.45; }
+.calls li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.9rem; padding-block: 0.38rem; border-top: 1px solid var(--line); }
+.calls li span:first-child { color: var(--fg); }
+.calls li span:last-child { color: var(--fg-subtle); overflow-wrap: anywhere; }
+.aside { font-size: 0.92rem; color: var(--fg-subtle); border-left: 2px solid var(--brand); padding-left: 0.9rem; }
+
+/* ---------- also ---------- */
+.also { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.also article { border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1.2rem 1.2rem 1.1rem; display: grid; gap: 0.8rem; align-content: start; min-width: 0; }
+.also .h { display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; }
+.also .h b { font-weight: 500; font-size: 1.02rem; letter-spacing: -0.01em; }
+.also .h .mono { color: var(--muted); font-size: 0.64rem; }
+.also p.say { font-size: 0.95rem; line-height: 1.42; }
+.also .f { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+/* ---------- handoffs, guardrails, metrics ---------- */
+.states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.state { border-radius: var(--radius-card); padding: 1.3rem; display: grid; gap: 0.9rem; align-content: start; background: var(--bg-raised); min-width: 0; }
+.state .lbl { justify-self: start; }
+.state p.when-used { font-size: 0.9rem; color: var(--fg-subtle); }
+.state .say { background: var(--bg); border-radius: 16px 16px 16px 5px; padding: 0.8rem 0.95rem; font-size: 0.95rem; line-height: 1.42; }
+.never { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.5rem; border-top: 1px solid var(--line); }
+.never li { border-bottom: 1px solid var(--line); padding: 1rem 0; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.4rem; font-size: 0.98rem; line-height: 1.42; }
+.never li::before { content: ""; width: 0.95rem; height: 0.95rem; margin-top: 0.28rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--fg); background: linear-gradient(45deg, transparent 45%, var(--fg) 45%, var(--fg) 55%, transparent 55%); }
+.never li b { font-weight: 500; }
+.northstar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.ns-card { border-radius: var(--radius-card); background: var(--brand); color: var(--on-brand); padding: 1.6rem; display: grid; gap: 1rem; }
+.ns-card .mono { opacity: 0.75; }
+.ns-card h3 { font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 400; letter-spacing: -0.035em; line-height: 1.04; }
+.ns-num { display: flex; align-items: baseline; gap: 0.9rem; font-size: clamp(3rem, 7vw, 5rem); letter-spacing: -0.05em; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.ns-num s { opacity: 0.45; text-decoration-thickness: 3px; }
+.ns-card p { font-size: 0.95rem; line-height: 1.45; }
+.metrics { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.metrics th { text-align: left; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; font-weight: 400; color: var(--muted); padding: 0 1rem 0.6rem 0; }
+.metrics td { border-top: 1px solid var(--line); padding: 0.8rem 1rem 0.8rem 0; vertical-align: top; line-height: 1.38; }
+.metrics td:nth-child(2) { color: var(--fg-subtle); }
+.metrics td:last-child { font-weight: 500; white-space: nowrap; }
+.tbl-wrap { overflow-x: auto; }
+
+/* ---------- team ---------- */
+.team { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+.team h3 { font-size: 1.4rem; font-weight: 500; letter-spacing: -0.025em; margin-bottom: 0.9rem; }
+pre.contract { margin: 0; background: var(--inverse); color: var(--on-inverse); border-radius: var(--radius-card); padding: 1.2rem 1.3rem; font-size: 0.78rem; line-height: 1.55; overflow-x: auto; }
+pre.contract .c { opacity: 0.55; }
+pre.contract .k { color: var(--brand); }
+:root[data-theme="dark"] pre.contract .k { color: #4d6a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) pre.contract .k { color: #4d6a00; } }
+.demo-list { list-style: none; counter-reset: d; display: grid; gap: 0; border-top: 1px solid var(--line); }
+.demo-list li { counter-increment: d; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 0.6rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); font-size: 0.97rem; line-height: 1.42; }
+.demo-list li::before { content: counter(d, decimal-leading-zero); font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); padding-top: 0.2rem; }
+.demo-list b { font-weight: 500; }
+.qs { list-style: none; display: grid; gap: 0; border-top: 1px solid var(--line); margin-top: 0.4rem; }
+.qs li { padding: 0.75rem 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; line-height: 1.42; display: flex; justify-content: space-between; gap: 1rem; }
+.qs li .mono { color: var(--muted); font-size: 0.62rem; white-space: nowrap; padding-top: 0.25rem; }
+.qs li .mono.block { color: var(--urgent); }
+
+footer.foot { border-top: 1px solid var(--line); padding-block: 2rem 3rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: var(--fg-subtle); font-size: 0.88rem; }
+footer.foot code { font-size: 0.8rem; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alive { grid-template-columns: minmax(0, 1fr); }
+  .alive .moment-ui { justify-self: center; }
+  .scene { grid-template-columns: minmax(0, 1fr) auto; }
+  .when { position: static; grid-column: 1 / -1; display: flex; gap: 0.8rem; align-items: baseline; }
+}
+@media (max-width: 900px) {
+  .hero, .alive, .insight, .northstar, .team { grid-template-columns: minmax(0, 1fr); }
+  .hero .phone, .alive .moment-ui { justify-self: center; }
+  .quotes, .also, .states, .surfaces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .principles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pr:not(:nth-child(3n+1)) { padding-left: 0; border-left: 0; }
+  .pr:nth-child(2n) { padding-left: 1.6rem; border-left: 1px solid var(--line); }
+  .scene { grid-template-columns: minmax(0, 1fr); }
+  .scene .phone { justify-self: center; }
+  .never { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  body { font-size: 16px; }
+  .quotes, .also, .states, .surfaces, .features, .principles { grid-template-columns: minmax(0, 1fr); }
+  .pr:nth-child(2n) { padding-left: 0; border-left: 0; }
+  .stats { grid-template-columns: minmax(0, 1fr); }
+  .stat + .stat { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); margin-top: 1rem; }
+  .brain { grid-template-columns: minmax(0, 1fr); }
+  .calls li { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st.now::after, .wave i { animation: none; }
+}
+</style>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="wordmark">Arbio <span>Front Desk</span></div>
+    <div class="mono">Layer 1 · the guest's view · Concept for BIG BERLIN HACK, 28–29 Nov 2026</div>
+  </header>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" aria-labelledby="h-hero">
+    <div>
+      <span class="pill mono">Layer 1 · Solve it without a person</span>
+      <h1 id="h-hero">The front desk your apartment never had.</h1>
+      <p class="lead">One AI front desk across chat, the reservation page and the phone. It answers in seconds, does the work instead of forwarding it, and always tells the guest what happens next, and when.</p>
+      <div class="stats" role="list">
+        <div class="stat" role="listitem"><b>59 %</b><p>of automatic replies today say only “I have passed this on to my colleagues”.</p></div>
+        <div class="stat" role="listitem"><b>10</b><p>guests are waiting for an answer at 10:00 on Saturday.</p></div>
+        <div class="stat" role="listitem"><b>6 h 48 min</b><p>is how long the Hoffmanns had waited by then. Their message came at 03:12, with two kids awake.</p></div>
+      </div>
+    </div>
+
+    <div class="phone" aria-label="Phone mockup: Anna's reservation page with a live Fix Tracker">
+      <div class="screen">
+        <span class="island"></span>
+        <div class="sb"><span>12:31</span><span class="batt">64%<i style="--lvl:.64"></i></span></div>
+        <div class="scr">
+          <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">EN</span><span class="avatar">AZ</span></span></div>
+          <span class="p-eyebrow">Your stay · night 3 of 5</span>
+          <div class="p-title">Lindenhof Loft 31</div>
+          <div class="p-sub">Back building, 3rd floor · Berlin</div>
+          <div class="card">
+            <div class="card-h"><span class="mono"><span class="dot"></span>Open · Heating</span><span class="sev">Urgent · on it</span></div>
+            <div class="card-t">No heating or hot water</div>
+            <ol class="trk">
+              <li><span class="st done"></span><span class="tm">07:48</span><span class="tx">You reported it<small>Boiler display: F.28</small></span></li>
+              <li><span class="st done"></span><span class="tm">08:31</span><span class="tx">Reset tried, F.28 came back</span></li>
+              <li><span class="st done"></span><span class="tm">09:40</span><span class="tx">Technician booked<small>Haustechnik Kowalczyk · today 16:00</small></span></li>
+              <li><span class="st now"></span><span class="tm">12:40</span><span class="tx">Sophie brings 2 more heaters<small>On her way · 9 min</small></span></li>
+              <li class="next"><span class="st"></span><span class="tm">16:00</span><span class="tx">Repair</span></li>
+              <li class="next"><span class="st"></span><span class="tm">—</span><span class="tx">You confirm it's warm again</span></li>
+            </ol>
+            <div class="hold"><b>Plan B on hold:</b> a family hotel room for tonight, if it can't be fixed today.</div>
+            <div class="nextup"><span>Next update by 13:00</span><span class="btn">Message us</span></div>
+          </div>
+          <div class="acc"><div><div class="mono"><span class="dot"></span>Promises</div><div class="t">Our promises to you · 3</div></div><span class="chev"></span></div>
+          <div class="acc"><div><div class="mono"><span class="dot"></span>Access</div><div class="t">Access my apartment</div></div><span class="chev"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ THE GUEST'S CHAIR ============ -->
+<section class="block" aria-labelledby="h-chair">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>From the guest's chair</span>
+      <h2 class="sec-title" id="h-chair">What Saturday sounds like today</h2>
+    </div>
+    <div class="quotes">
+      <figure class="quote"><blockquote>“Any news? It is getting colder. The heater only warms the living room.”</blockquote><figcaption class="mono">Anna · Loft 31 · with a 2-year-old · Sat 10:20</figcaption></figure>
+      <figure class="quote"><blockquote>“Hallo?? Wir haben ihn jetzt mit einem Handtuch umwickelt, hilft nicht viel.”</blockquote><figcaption class="mono">Markus · Top 7, Vienna · the beeping smoke detector · Sat 03:40</figcaption></figure>
+      <figure class="quote"><blockquote>“Hello?? My phone has 8% battery.”</blockquote><figcaption class="mono">Daniel · in the staircase of Studio 11 · Sat 23:58</figcaption></figure>
+      <figure class="quote"><blockquote>“We have not heard anything. My husband found more mould behind the wardrobe in the kids room.”</blockquote><figcaption class="mono">Camille · Garden Flat 02 · daughter with asthma · Sat 18:05</figcaption></figure>
+      <figure class="quote"><blockquote>“And the washing machine does not work, there is a paper on it saying ‘defekt’. You told us there is one!!”</blockquote><figcaption class="mono">Carlos · Kanalblick Loft · five friends · Sat 15:48</figcaption></figure>
+      <figure class="quote"><blockquote>“Two weeks ago you told me someone would contact me about compensation … Nobody did.”</blockquote><figcaption class="mono">Owen · after his stay · last day for his review · Sat 08:12</figcaption></figure>
+    </div>
+
+    <div class="insight">
+      <h3>Guests don't lack answers. They lack <mark>certainty</mark>: is anyone on it, what happens next, and when?</h3>
+      <div class="tbl-wrap">
+        <table class="said">
+          <caption>And when the bot does answer, it reads brochure text instead of the live state of the flat.</caption>
+          <thead><tr><th scope="col">What the automatic reply said</th><th scope="col">What was true</th></tr></thead>
+          <tbody>
+            <tr><td><span class="who">Carlos</span>“Yes, the apartment has a washing machine and a dryer.”</td><td>The washer has been <b>out of order</b> since 20 Nov. A part is on order.</td></tr>
+            <tr><td><span class="who">Henrik</span>“Please unplug the Vodafone Station.”</td><td>It was replaced by a FRITZ!Box on 15 Nov. The knowledge entry was never updated.</td></tr>
+            <tr><td><span class="who">Rhys</span>“Of course!” (friends for dinner)</td><td>The flat is flagged <b>party risk</b>: max 4 people, no visitors after 22:00. The police came at 01:50.</td></tr>
+            <tr><td><span class="who">Sarah</span>“Please let it run for a moment.”</td><td>Building works were announced for 08:00–16:00. The email sat unread in the ops inbox.</td></tr>
+            <tr><td><span class="who">Camille</span>“Please open the window for 10 minutes after showering.”</td><td>This is the fourth mould complaint for this flat since 2025, and their daughter has asthma.</td></tr>
+            <tr><td><span class="who">Daniel</span>“You can arrive any time after 15:00.”</td><td>The lock battery is at <b>9 %</b>, and he arrives after the evening shift ends.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THE PROMISE ============ -->
+<section class="block" aria-labelledby="h-promise">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>The guest promise</span>
+      <h2 class="sec-title" id="h-promise">Six things every guest can count on</h2>
+    </div>
+    <div class="principles">
+      <div class="pr"><h3>Seconds, at any hour</h3><p>An answer in seconds, at any hour, in the guest's language. A guest who is in the flat right now has no office hours.</p></div>
+      <div class="pr"><h3>Fix, don't forward</h3><p>The front desk moves cleanings, extends codes, books technicians, holds hotel rooms and sends refunds.</p></div>
+      <div class="pr"><h3>What's next, and when</h3><p>Every reply ends with the next step and a time. “We're checking” on its own is not allowed.</p></div>
+      <div class="pr"><h3>We tell you first</h3><p>When we know something that changes your stay, you hear it from us before you notice it.</p></div>
+      <div class="pr"><h3>Honest by default</h3><p>Live truth over brochure text. No blame. When we got something wrong, we say so first.</p></div>
+      <div class="pr"><h3>One tap</h3><p>When there is a decision, the guest gets real options that are already checked and held.</p></div>
+    </div>
+    <div class="ntk">
+      <span class="tag lime">Need to know</span>
+      <p class="subtle">Guests see outcomes, names and times. Never owner disputes, budget approvals, other guests or internal tools. This is the brief's own line: the guest should know what is going on, without hearing more than they need.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SURFACES ============ -->
+<section class="block" aria-labelledby="h-surf">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>The product</span>
+      <h2 class="sec-title" id="h-surf">One brain, three places to reach it</h2>
+    </div>
+    <div class="surfaces">
+      <div class="surface">
+        <span class="mono muted">Chat</span>
+        <h3>Wherever the guest already writes</h3>
+        <p>We can't move a guest off the platform they booked on, so the front desk answers there. Replies are plain text that works everywhere, with buttons where the channel allows them, and every message carries one link to the page.</p>
+        <div class="chans"><span>Airbnb</span><span>Booking.com</span><span>Expedia</span><span>WhatsApp</span><span>Email</span><span>SMS</span></div>
+      </div>
+      <div class="surface">
+        <span class="mono muted">The reservation page</span>
+        <h3>The page Arbio already sends, made alive</h3>
+        <p>Same design, same magic link, no app. It now shows what is happening right now: trackers, choices, promises and a check-in that knows which doors you've passed.</p>
+        <div class="chans"><span>No install</span><span>No login</span><span>Offline guide</span></div>
+      </div>
+      <div class="surface">
+        <span class="mono muted">Voice</span>
+        <h3>A phone line that picks up</h3>
+        <p>Same brain and same memory, at 03:12 too. It never reads codes aloud. It sends them to the page or by SMS, as today's security rule requires.</p>
+        <div class="chans"><span>DE +49</span><span>AT +43</span><span>Night: Marek as backup</span></div>
+      </div>
+    </div>
+    <div class="brain">
+      <span class="pill mono">One brain</span>
+      <p>A Claude agent that reads the Case Graph (live devices, the cleaning plan, the calendar, open incidents and the playbooks) before every answer. It writes cases, tasks and promises back for Layers 2 and 3.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ALIVE PAGE ============ -->
+<section class="block" aria-labelledby="h-alive">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>Built on what exists</span>
+      <h2 class="sec-title" id="h-alive">The page rearranges itself around the guest's moment</h2>
+      <p class="lead">Today every guest sees the same page in the same order, whether they are happy or freezing. Help is the last card. The new page puts the guest's current moment on top.</p>
+    </div>
+    <div class="alive">
+      <div>
+        <div class="tbl-wrap">
+          <table class="becomes">
+            <thead><tr><th scope="col">On the page today</th><th scope="col">Becomes</th></tr></thead>
+            <tbody>
+              <tr><td>Report Issue: category, issue, details, then <i>“Request Sent. We will respond shortly.”</i> Some categories end with <i>“please contact us via the platform or give us a call”</i>.</td><td><b>A conversation that resolves.</b> Photos go to Snap to Solve, and the success screen is a Fix Tracker with names and times.</td></tr>
+              <tr><td>Access trouble: tips, a reason, the backup, then a phone number.</td><td><b>Live Arrival Guide and Lifeline.</b> Doors tick off from device events, and the backup code appears once we know you're at the door.</td></tr>
+              <tr><td>Upgrade Your Stay: late check-out 30 €, early check-in 30 €, always shown.</td><td><b>Live availability</b> from the cleaning plan: “until 12:00, free today”, “13:00 isn't possible”, “ready at about 14:00”.</td></tr>
+              <tr><td>Things To Know: static wifi details and house rules.</td><td><b>Live apartment guide:</b> the current network, broken equipment marked honestly, and a banner when building works are on.</td></tr>
+              <tr><td>NPS survey after the stay.</td><td><b>Closure first:</b> open promises are settled, then we ask how it was.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="today-order">
+          <span class="mono muted">Today: one order for every guest, every moment</span>
+          <ol><li>Access</li><li>Parking</li><li>Upgrade your stay</li><li>Things to know</li><li>Reservation</li><li>Payment</li><li>Get help</li></ol>
+          <p>The page looks the same for a guest locked out at midnight as for one booking a towel change.</p>
+        </div>
+      </div>
+
+      <div class="moment-ui">
+        <div class="tabs" role="group" aria-label="Choose a moment of the stay">
+          <button type="button" class="tab" data-m="before" aria-pressed="false">Before arrival</button>
+          <button type="button" class="tab" data-m="arrival" aria-pressed="false">Arrival night</button>
+          <button type="button" class="tab" data-m="problem" aria-pressed="true">Something's wrong</button>
+          <button type="button" class="tab" data-m="departure" aria-pressed="false">Departure</button>
+          <button type="button" class="tab" data-m="after" aria-pressed="false">After the stay</button>
+        </div>
+        <div class="phone" aria-live="polite">
+          <div class="screen">
+            <span class="island"></span>
+
+            <!-- before -->
+            <div class="moment" data-m="before" hidden>
+              <div class="sb"><span>09:31</span><span class="batt">41%<i style="--lvl:.41"></i></span></div>
+              <div class="scr">
+                <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">DE</span><span class="avatar">EB</span></span></div>
+                <span class="p-eyebrow">Arriving today</span>
+                <div class="p-title">Hofgarten Top 7</div>
+                <div class="p-sub">Hofgartengasse 12, Wien · 2nd floor</div>
+                <div class="card">
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Ankunft</span><span class="mono">Live</span></div>
+                  <div class="card-t">Fertig gegen 14:00</div>
+                  <div class="progress"><span class="on"></span><span class="now"></span><span></span></div>
+                  <div class="prog-l"><span>Gäste bis 12:00</span><span>Reinigung ×2</span><span>Fertig ~14:00</span></div>
+                  <p style="font-size:11.5px">Wir schreiben Ihnen, sobald die Wohnung sauber ist. Dann funktioniert Ihr Code sofort.</p>
+                  <span class="btn lime full">Haustiergebühr zahlen · 40 €</span>
+                  <span class="btn o full">Warten mit Hund: Tipps am Hbf</span>
+                </div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Access</div><div class="t">Ihr Code · ab ca. 14:00</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Essentials</div><div class="t">Gepäck: Hauptbahnhof, 6–22 Uhr</div></div><span class="chev"></span></div>
+              </div>
+            </div>
+
+            <!-- arrival -->
+            <div class="moment" data-m="arrival" hidden>
+              <div class="sb"><span>23:44</span><span class="batt low">9%<i style="--lvl:.09"></i></span></div>
+              <div class="scr">
+                <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">EN</span><span class="avatar">DO</span></span></div>
+                <span class="p-eyebrow">Check-in tonight</span>
+                <div class="p-title">Lindenhof Studio 11</div>
+                <div class="p-sub">Front building, 1st floor, door on the left</div>
+                <div class="card">
+                  <div class="card-h"><span class="mono"><span class="dot"></span>How to get in</span><span class="mono">Works offline</span></div>
+                  <div class="big-code" aria-label="Your code 8 3 3 4 4 5">833445</div>
+                  <ol class="trk">
+                    <li><span class="st done"></span><span class="tm">23:41</span><span class="tx">Courtyard gate<small>Next to the bakery</small></span></li>
+                    <li><span class="st done"></span><span class="tm">23:44</span><span class="tx">Front building door<small>First door on the left</small></span></li>
+                    <li><span class="st now"></span><span class="tm">Now</span><span class="tx">Apartment 11<small>Code on the keypad, then ✓</small></span></li>
+                  </ol>
+                </div>
+                <div class="hold"><b>Heads-up:</b> the building's heating is off until Monday. There's an electric heater ready in your studio.</div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Lifeline</div><div class="t">Door won't open? Plan B</div></div><span class="chev"></span></div>
+              </div>
+            </div>
+
+            <!-- problem -->
+            <div class="moment" data-m="problem">
+              <div class="sb"><span>10:52</span><span class="batt">58%<i style="--lvl:.58"></i></span></div>
+              <div class="scr">
+                <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">EN</span><span class="avatar">HL</span></span></div>
+                <span class="p-eyebrow">Your stay · night 8 of 12</span>
+                <div class="p-title">Kanalblick 1.2</div>
+                <div class="p-sub">Work and Stay · ground floor</div>
+                <div class="card">
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Open · Internet</span><span class="sev">High</span></div>
+                  <div class="card-t">Line outage in your area</div>
+                  <ol class="trk">
+                    <li><span class="st done"></span><span class="tm">08:54</span><span class="tx">Diagnosed from your photo<small>The fibre line is down, not your router</small></span></li>
+                    <li><span class="st done"></span><span class="tm">10:50</span><span class="tx">Provider confirms the outage<small>Area 12047 · fix expected 13:00</small></span></li>
+                    <li class="next"><span class="st"></span><span class="tm">~13:00</span><span class="tx">Back online</span></li>
+                    <li class="next"><span class="st"></span><span class="tm">—</span><span class="tx">You confirm it works</span></li>
+                  </ol>
+                  <div class="hold"><b>For today:</b> the mobile data you use is on us.</div>
+                  <div class="nextup"><span>Next update by 13:15</span><span class="btn">Message us</span></div>
+                </div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Support</div><div class="t">Chat with the front desk</div></div><span class="chev"></span></div>
+              </div>
+            </div>
+
+            <!-- departure -->
+            <div class="moment" data-m="departure" hidden>
+              <div class="sb"><span>08:41</span><span class="batt">22%<i style="--lvl:.22"></i></span></div>
+              <div class="scr">
+                <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">DE</span><span class="avatar">MH</span></span></div>
+                <span class="p-eyebrow">Check-out heute</span>
+                <div class="p-title">Hofgarten Top 7</div>
+                <div class="p-sub">Hofgartengasse 12, Wien</div>
+                <div class="card">
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Check-out</span><span class="mono">Live aus dem Putzplan</span></div>
+                  <div class="slot"><span>10:00<small>Standard</small></span><span class="r">Gebucht</span></div>
+                  <div class="slot pick"><span>Bis 12:00<small>Heute kostenlos · Code wird verlängert</small></span><span class="r">Wählen</span></div>
+                  <div class="slot no"><span>13:00<small>Nicht möglich, die nächste Familie kommt</small></span><span class="r">—</span></div>
+                </div>
+                <div class="card">
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Vor dem Gehen</span></div>
+                  <ul class="ticks"><li>Fenster schließen</li><li>Licht ausschalten</li><li>Tür zuziehen, sie sperrt von selbst</li></ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- after -->
+            <div class="moment" data-m="after" hidden>
+              <div class="sb"><span>08:31</span><span class="batt">77%<i style="--lvl:.77"></i></span></div>
+              <div class="scr">
+                <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">EN</span><span class="avatar">OG</span></span></div>
+                <span class="p-eyebrow">Stay ended 14 Nov</span>
+                <div class="p-title">Lindenhof Loft 31</div>
+                <div class="p-sub">10–14 Nov · 4 nights</div>
+                <div class="card">
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Our promises to you</span></div>
+                  <div class="mini-row"><span>Technician next morning</span><span class="kept">Kept</span></div>
+                  <div class="mini-row"><span>Heater the same evening</span><span class="kept">Kept</span></div>
+                  <div class="mini-row"><span><b style="font-weight:600">Gesture for the cold night</b><br><span class="subtle" style="font-size:10.5px">We were late with this one. Sorry.</span></span><span class="sev">Today</span></div>
+                  <div class="hold"><b>Our offer:</b> one night back, 121 €, for the cold night and the morning spent waiting.</div>
+                  <span class="btn lime full">Accept · refund in 3–5 days</span>
+                  <span class="btn o full">Talk to a person</span>
+                </div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Then</div><div class="t">How was your stay?</div></div><span class="chev"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="moment-cap" id="moment-cap">Henrik, 10:52. The open problem sits at the top, with its next update time. Help is the second card, not the last.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section class="block" aria-labelledby="h-feat">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>Signature features</span>
+      <h2 class="sec-title" id="h-feat">Eight ideas that make it feel like magic</h2>
+    </div>
+    <div class="features">
+      <article class="feat">
+        <span class="mono muted">Fix Tracker</span>
+        <h3>Parcel tracking for problems</h3>
+        <p>Every problem becomes a live card: what we did, who is coming and when, the plan B on hold, and the time of the next update. It is the guest-safe view of the Layer 3 ticket.</p>
+        <div class="demo"><ol class="trk">
+          <li><span class="st done"></span><span class="tm">09:40</span><span class="tx">Technician booked</span></li>
+          <li><span class="st now"></span><span class="tm">12:40</span><span class="tx">Sophie, 2 heaters · 9 min</span></li>
+          <li class="next"><span class="st"></span><span class="tm">16:00</span><span class="tx">Repair</span></li>
+        </ol></div>
+        <span class="src">In the data: Anna · Loft 31</span>
+      </article>
+      <article class="feat">
+        <span class="mono muted">Live Arrival Guide</span>
+        <h3>A guide that knows which door you're at</h3>
+        <p>Door by door, with photos. Each step ticks off when the guest's code opens that door. Plan B appears the moment one fails, and the whole guide works offline.</p>
+        <div class="demo"><div class="doorchips"><span>✓ Gate 23:41</span><span>✓ House 23:44</span><span class="x">✕ Flat 11 · 23:46</span></div><div style="font-size:11.5px">Backup key: bike room, left side. Code on screen and by SMS.</div></div>
+        <span class="src">In the data: Daniel · lock events</span>
+      </article>
+      <article class="feat">
+        <span class="mono muted">Snap to Solve</span>
+        <h3>Send a photo, not a description</h3>
+        <p>It reads boiler codes and router lights and knows this flat's exact model. It attaches photos of mould or bites as evidence, without blaming the guest.</p>
+        <div class="demo"><span class="lcd" aria-label="Boiler display showing F.28">F.28</span><div style="font-size:11.5px">Vaillant ecoTEC · no ignition. One reset is allowed, then a technician comes.</div></div>
+        <span class="src">In the data: F.28 · FRITZ!Box</span>
+      </article>
+      <article class="feat">
+        <span class="mono muted">Heads-ups</span>
+        <h3>We tell you before you notice</h3>
+        <p>Building works, a new door code, a broken machine. The guest hears it from us first, bundled, and only when it changes what they will do.</p>
+        <div class="demo"><div class="toast"><span class="dot"></span><span>From Tue 1 Dec the house door code is <b>8124#</b>. Your key box code stays the same.</span></div></div>
+        <span class="src">In the data: two unread emails</span>
+      </article>
+      <article class="feat">
+        <span class="mono muted">Choice Cards</span>
+        <h3>Real options, already held</h3>
+        <p>Two or three options that are already checked and held, each with its trade-off and its cost to the guest. One tap settles it.</p>
+        <div class="demo"><div class="slot pick"><span>Hotel tonight<small>Paid by us · taxi included</small></span><span class="r">Held</span></div><div class="slot"><span>Stay, with 3 heaters<small>Refund for the cold nights</small></span><span class="r">›</span></div></div>
+        <span class="src">In the data: Anna · 16:45</span>
+      </article>
+      <article class="feat">
+        <span class="mono muted">Promise Receipts</span>
+        <h3>Every “we will” gets a due date</h3>
+        <p>Each promise becomes a receipt with an owner and a due time. The guest can see it, and Layer 3 chases it before it is late.</p>
+        <div class="demo"><div class="mini-row"><span>Gesture for the cold night<br><span class="mono">Guest Experience · due 19 Nov</span></span><span class="kept">Kept</span></div><div class="mini-row"><span>Update on the repair<br><span class="mono">Front Desk · by 13:00</span></span><span class="mono">Open</span></div></div>
+        <span class="src">In the data: Owen · 16 days</span>
+      </article>
+      <article class="feat">
+        <span class="mono muted">Instant Stay Changes</span>
+        <h3>Yes or no, with a price, now</h3>
+        <p>Late check-out, early check-in, extensions and extras, priced and confirmed in seconds from the live cleaning plan and calendar. Business guests get a quote PDF for their company.</p>
+        <div class="demo"><div class="slot pick"><span>Until 12:00<small>Free today</small></span><span class="r">Choose</span></div><div class="slot no"><span>13:00<small>Next family arrives</small></span><span class="r">—</span></div></div>
+        <span class="src">In the data: Hoffmann · Berger · Arjun</span>
+      </article>
+      <article class="feat">
+        <span class="mono muted">Lifeline Mode</span>
+        <h3>When you're stuck, it stays with you</h3>
+        <p>Locked out, at night, on low battery, or in danger: one action per screen, large type and an SMS fallback. It stays until the guest says “I'm in”.</p>
+        <div class="demo"><div class="mini-row"><span class="batt low">8%<i style="--lvl:.08"></i></span><span class="mono">SMS fallback on</span></div><span class="btn lime full">I'm in</span></div>
+        <span class="src">In the data: Daniel · 23:58</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REPLAY SATURDAY ============ -->
+<section class="block" aria-labelledby="h-replay">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>Saturday 28 November, replayed</span>
+      <h2 class="sec-title" id="h-replay">The same day, through the guests' eyes</h2>
+      <p class="lead">Each scene shows what the guest got from today's system, what they see with Front Desk, and the tool calls behind the screen. Every fact comes from the data pack.</p>
+    </div>
+
+    <div class="replay">
+
+      <!-- 03:12 Hoffmann -->
+      <article class="scene" aria-labelledby="s1">
+        <div class="when"><b>03:12</b><span class="mono">Voice · German</span></div>
+        <div class="story">
+          <div class="who"><span class="tag">S06</span><span class="mono">Hoffmann family · Hofgarten Top 7, Vienna</span></div>
+          <h3 id="s1">A beeping smoke detector, two kids awake, and an answer in 40 seconds</h3>
+          <div class="today">
+            <span class="mono">Today · 03:13 auto-reply</span>
+            <q>Danke für Ihre Nachricht. Ich habe das an meine Kolleginnen und Kollegen weitergegeben, sie melden sich in Kürze.</q>
+            <p class="then">03:40 <strong>“Hallo??”</strong> Nobody answers until the morning shift.</p>
+          </div>
+          <div class="behind">
+            <span class="mono">Behind the screen</span>
+            <ul class="calls">
+              <li><span>triage</span><span>No smoke, short beep: no emergency, so the night phone is not woken</span></li>
+              <li><span>resolve_fact</span><span>kne-43feb2ed2cf0 · 10-year battery from 2016 · end of life · twist-off allowed</span></li>
+              <li><span>create_task</span><span>Katharina (on call) · spare detector from the Vienna office · before the next guests</span></li>
+              <li><span>radar</span><span>Every Hofgarten detector is from 2016 · property task opened</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="phone" aria-label="Phone mockup: voice call with the front desk in German">
+          <div class="screen">
+            <span class="island"></span>
+            <div class="sb"><span>03:13</span><span class="batt">31%<i style="--lvl:.31"></i></span></div>
+            <div class="call">
+              <div class="call-top"><span class="ava">A</span><b>Arbio Front Desk</b><span class="mono">KI-Assistent · 00:41</span></div>
+              <div class="wave" aria-hidden="true"><i style="--h:8;--d:1"></i><i style="--h:16;--d:2"></i><i style="--h:22;--d:3"></i><i style="--h:12;--d:4"></i><i style="--h:18;--d:5"></i><i style="--h:9;--d:6"></i><i style="--h:20;--d:7"></i><i style="--h:14;--d:8"></i><i style="--h:7;--d:9"></i></div>
+              <div class="tr">
+                <p class="g"><span>Markus</span>Der Rauchmelder im Kinderzimmer piept alle paar Sekunden.</p>
+                <p><span>Front Desk</span>Kurze Frage zuerst: Riechen Sie Rauch, oder ist es ein lauter Dauerton?</p>
+                <p class="g"><span>Markus</span>Nein. Nur ein kurzes Piepen, immer wieder.</p>
+                <p><span>Front Desk</span>Dann ist der Melder am Ende seiner Lebensdauer. Sie dürfen ihn gegen den Uhrzeigersinn von der Decke drehen und auf den Tisch legen. Wir setzen heute Vormittag einen neuen ein.</p>
+                <p class="g"><span>Markus</span>Er ist ab. Endlich Ruhe. Danke!</p>
+                <p><span>Front Desk</span>Gute Nacht! Die Zusammenfassung kommt per SMS.</p>
+              </div>
+              <div class="call-btns"><span class="cbtn">Laut</span><span class="cbtn end">Ende</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 07:00 Sarah -->
+      <article class="scene" aria-labelledby="s2">
+        <div class="when"><b>07:00</b><span class="mono">Heads-up</span></div>
+        <div class="story">
+          <div class="who"><span class="tag">S04</span><span class="mono">Sarah Whitfield · Lindenhof Balcony 21</span></div>
+          <h3 id="s2">She hears about the cold shower an hour before it happens</h3>
+          <div class="today">
+            <span class="mono">Today · 08:16 auto-reply</span>
+            <q>Good morning Sarah, in this building it can take about a minute until the water gets warm, please let it run for a moment.</q>
+            <p class="then">09:10 <strong>“We let it run for 5 minutes. Still cold.”</strong> Then “we are checking”.</p>
+          </div>
+          <div class="behind">
+            <span class="mono">Behind the screen</span>
+            <ul class="calls">
+              <li><span>ingest_email</span><span>“Wartungsarbeiten Heizung Vorderhaus” · unread since Fri 18:47</span></li>
+              <li><span>open_incident</span><span>bld-c4dd6b9eba2c · front building · no heat or hot water · 08:00–16:00</span></li>
+              <li><span>affected_stays</span><span>Sarah (in the flat) · Daniel (arrives 23:30)</span></li>
+              <li><span>create_task</span><span>Sophie · electric heater to flat 21 · by 11:00</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="phone" aria-label="Phone mockup: proactive heads-up about building works">
+          <div class="screen">
+            <span class="island"></span>
+            <div class="sb"><span>07:02</span><span class="batt">88%<i style="--lvl:.88"></i></span></div>
+            <div class="chat-h"><span class="ava">A</span><div><b>Arbio Front Desk</b><span class="mono">AI · Answers in seconds</span></div><span class="chip">Airbnb</span></div>
+            <div class="msgs">
+              <span class="sys">Heads-up · Sat 28 Nov</span>
+              <div class="bub a">Good morning Sarah. A heads-up for today: the building management is replacing a heating pump in the front building, from about 08:00 to 16:00. During that time there's no hot water and no heating.<br><br>If you can, shower before 08:00. We'll bring you an electric heater by 11:00. Sorry for the short notice, we only heard last night.<span class="nx">Next update at 16:00, when the work should be done</span><span class="ts">07:00</span></div>
+              <div class="bub g">Thanks for the heads-up! Jumping in the shower now 🙏<span class="ts">07:02</span></div>
+              <div class="bub a">Perfect timing. Enjoy your day in Berlin!<span class="ts">07:02</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 08:13 Owen -->
+      <article class="scene" aria-labelledby="s3">
+        <div class="when"><b>08:13</b><span class="mono">Promise kept late</span></div>
+        <div class="story">
+          <div class="who"><span class="tag">S12</span><span class="mono">Owen Garrity · stayed in Loft 31, 10–14 Nov</span></div>
+          <h3 id="s3">An old promise, owned in plain words</h3>
+          <div class="today">
+            <span class="mono">Today · 08:13 auto-reply, after 16 days of silence</span>
+            <q>Thank you for your message, Owen. I have passed this on to my colleagues, they will get back to you shortly.</q>
+            <p class="then">15:00 <strong>“No answer yet. I am writing my review tonight.”</strong> At 21:30, if nobody answers: a 2-star review.</p>
+          </div>
+          <div class="behind">
+            <span class="mono">Behind the screen</span>
+            <ul class="calls">
+              <li><span>get_promises</span><span>12 Nov “Guest Experience will contact you about a gesture” · never done · 9 days late</span></li>
+              <li><span>precedents</span><span>1 night (wifi, Nina) · 15 % (mould, Lisa) · 20 € (cleaning, Lucas)</span></li>
+              <li><span>request_approval</span><span>Guest Comm · 1 night = 121 € · within the limit · approved 08:29</span></li>
+              <li><span>rule</span><span>A review threat does not change the amount, so the offer is the one he'd have got on 19 Nov</span></li>
+            </ul>
+          </div>
+          <p class="aside">With Promise Receipts, this promise had a due date of 19 Nov and an owner. Layer 3 chases it before it is late, so Owen never writes this message.</p>
+        </div>
+        <div class="phone" aria-label="Phone mockup: owning a broken promise and making an offer">
+          <div class="screen">
+            <span class="island"></span>
+            <div class="sb"><span>08:31</span><span class="batt">77%<i style="--lvl:.77"></i></span></div>
+            <div class="chat-h"><span class="ava">A</span><div><b>Arbio Front Desk</b><span class="mono">AI · Answers in seconds</span></div><span class="chip">Airbnb</span></div>
+            <div class="msgs">
+              <div class="bub g">Hi, two weeks ago you told me someone would contact me about compensation for the night without heating. Nobody did. I think 40% back is fair.<span class="ts">08:12</span></div>
+              <div class="bub a">Hi Owen. You're right: on 12 Nov we promised that someone would contact you, and nobody did. That's on us, and I'm sorry.<span class="nx">A concrete offer by 08:45 at the latest</span><span class="ts">08:13</span></div>
+              <div class="bub a">For the cold night and the morning spent waiting for the technician, we'd like to refund one night: <b>121 €</b>. That's what we give in similar cases.<span class="ts">08:31</span></div>
+              <div class="inline-card">
+                <button type="button" class="opt" aria-pressed="false"><b>Accept the refund</b><small>Back on your card in 3–5 days</small></button>
+                <button type="button" class="opt" aria-pressed="false"><b>Talk to a person</b><small>Priya from Guest Experience · Mon 09:00</small></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 08:52 Henrik -->
+      <article class="scene" aria-labelledby="s4">
+        <div class="when"><b>08:52</b><span class="mono">Snap to Solve</span></div>
+        <div class="story">
+          <div class="who"><span class="tag">S09</span><span class="mono">Henrik Lund · Kanalblick 1.2 · remote worker, 12 nights</span></div>
+          <h3 id="s4">A photo of the router, and the 11:00 call is saved</h3>
+          <div class="today">
+            <span class="mono">Today · 08:53 auto-reply</span>
+            <q>Sorry about that! Please unplug the Vodafone Station in the hallway cupboard (black cable at the back), wait 30 seconds and plug it in again.</q>
+            <p class="then">09:20 <strong>“There is no Vodafone Station, there is a FRITZ!Box.”</strong> Then “passed on”.</p>
+          </div>
+          <div class="behind">
+            <span class="mono">Behind the screen</span>
+            <ul class="calls">
+              <li><span>get_live_status</span><span>unt-467bd4d4d64f · FRITZ!Box 5590 since 15 Nov · network KB12-5G</span></li>
+              <li><span>resolve_fact</span><span>kne-4ce8284acf81 says Vodafone Station · stale · ignored and flagged for update</span></li>
+              <li><span>vision</span><span>Power on · Internet light off → the line is down, not the router</span></li>
+              <li><span>create_case</span><span>Line outage · remote worker with a call at 11:00 · priority high</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="phone" aria-label="Phone mockup: guest sends a router photo, the agent diagnoses it">
+          <div class="screen">
+            <span class="island"></span>
+            <div class="sb"><span>08:55</span><span class="batt">67%<i style="--lvl:.67"></i></span></div>
+            <div class="chat-h"><span class="ava">A</span><div><b>Arbio Front Desk</b><span class="mono">AI · Answers in seconds</span></div><span class="chip">WhatsApp</span></div>
+            <div class="msgs">
+              <div class="bub g">Internet is down since 8:30. I have a client call at 11.<span class="ts">08:52</span></div>
+              <div class="bub a">Let's sort it out. Can you send a photo of the box on the top shelf of the hallway cupboard?<span class="ts">08:52</span></div>
+              <div class="bub g photo">
+                <svg viewBox="0 0 240 132" role="img" aria-label="Photo of a white router with four lights: power on, internet off, wifi on, info off">
+                  <rect width="240" height="132" fill="#c9c6c0"/>
+                  <rect x="0" y="96" width="240" height="36" fill="#b3afa8"/>
+                  <rect x="34" y="30" width="172" height="70" rx="10" fill="#f4f4f2"/>
+                  <rect x="34" y="30" width="172" height="12" rx="6" fill="#e3001b"/>
+                  <text x="46" y="61" font-family="Arial, sans-serif" font-size="10" font-weight="700" fill="#e3001b">FRITZ!Box</text>
+                  <circle cx="60" cy="80" r="4" fill="#3bd16f"/><circle cx="100" cy="80" r="4" fill="#9a9a9a"/><circle cx="140" cy="80" r="4" fill="#3bd16f"/><circle cx="180" cy="80" r="4" fill="#9a9a9a"/>
+                  <text x="60" y="94" text-anchor="middle" font-family="Arial, sans-serif" font-size="6.5" fill="#555">Power</text>
+                  <text x="100" y="94" text-anchor="middle" font-family="Arial, sans-serif" font-size="6.5" fill="#555">Internet</text>
+                  <text x="140" y="94" text-anchor="middle" font-family="Arial, sans-serif" font-size="6.5" fill="#555">WLAN</text>
+                  <text x="180" y="94" text-anchor="middle" font-family="Arial, sans-serif" font-size="6.5" fill="#555">Info</text>
+                </svg>
+              </div>
+              <div class="bub a">Thanks! The <b>Internet</b> light is off, so the fibre line is down, not your router. No need to restart it again.<br><br>For your 11:00 call, use your phone's hotspot. We'll pay for the mobile data. And “Kanalblick-12” isn't our network, so please don't join it.<span class="nx">Next update by 09:45</span><span class="ts">08:55</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 08:56 Carlos -->
+      <article class="scene" aria-labelledby="s5">
+        <div class="when"><b>08:56</b><span class="mono">Honest answer · it acts</span></div>
+        <div class="story">
+          <div class="who"><span class="tag">S05</span><span class="mono">Carlos Medina + 4 friends · Kanalblick Loft · arriving 15:00 by car</span></div>
+          <h3 id="s5">The truth about the washer, and a garage remote waiting in the key box</h3>
+          <div class="today">
+            <span class="mono">Today · 08:56 auto-reply</span>
+            <q>Hola Carlos! Check-in is from 15:00. Yes, the apartment has a washing machine and a dryer in the bathroom.</q>
+            <p class="then">15:12 they're stuck at the garage: the remote is in the kitchen drawer. 15:30: beds not made, 3 towels for 5. 15:48: <strong>“You told us there is one!!”</strong></p>
+          </div>
+          <div class="behind">
+            <span class="mono">Behind the screen</span>
+            <ul class="calls">
+              <li><span>get_live_status</span><span>Washing machine · out_of_order since 20 Nov · part on order</span></li>
+              <li><span>get_unit_timeline</span><span>Cleaning at 11:30 clashes with the previous guests' 12:30 check-out · moved to 12:30</span></li>
+              <li><span>update_job</span><span>Olena · 5 towel sets · make the sofa bed · garage remote into key box 4.1</span></li>
+              <li><span>schedule_heads_up</span><span>30 Nov · new house door code 8124# from 1 Dec</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="phone" aria-label="Phone mockup: honest answer and arrival instructions for a group by car">
+          <div class="screen">
+            <span class="island"></span>
+            <div class="sb"><span>08:56</span><span class="batt">93%<i style="--lvl:.93"></i></span></div>
+            <div class="chat-h"><span class="ava">A</span><div><b>Arbio Front Desk</b><span class="mono">AI · Answers in seconds</span></div><span class="chip">Airbnb</span></div>
+            <div class="msgs">
+              <div class="bub g">Hola! 5 friends by car from Hamburg, arriving ~15:00. Do you have a washing machine? We need to wash football kits after Sunday's match.<span class="ts">08:55</span></div>
+              <div class="bub a">¡Hola Carlos! Honest answer: the dryer works, but the washing machine is broken right now (a part is on order). Sorry for that. Waschsalon Kanal is 300 m away, open until 22:00, and we'll cover the cost for your kits.<span class="ts">08:56</span></div>
+              <div class="bub a">Arriving by car: stop briefly at Am Kanalbogen 7. The key <b>and the garage remote</b> will be in your key box. Then drive in from Kanalgasse to space 17.<br><br>The flat will be ready for five: five towel sets and the sofa bed made.<span class="nx">We'll confirm the flat is ready by 14:30</span><span class="ts">08:56</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 09:41 Anna -->
+      <article class="scene" aria-labelledby="s6">
+        <div class="when"><b>09:41</b><span class="mono">Fix Tracker</span></div>
+        <div class="story">
+          <div class="who"><span class="tag">S01</span><span class="mono">Anna Zielińska · partner · son, 2 · Lindenhof Loft 31</span></div>
+          <h3 id="s6">“One heater for the whole apartment?” gets a plan with names and times</h3>
+          <div class="today">
+            <span class="mono">Today · 09:04 colleague, then nothing</span>
+            <q>We are organising a technician and will update you as soon as we know when he can come.</q>
+            <p class="then">10:20 <strong>“Any news? It is getting colder.”</strong> 13:30: “Can you book us a hotel for tonight?”</p>
+          </div>
+          <div class="behind">
+            <span class="mono">Behind the screen</span>
+            <ul class="calls">
+              <li><span>history</span><span>Same F.28 on 11 Nov (Owen) · technician recommended replacing the 2009 boiler</span></li>
+              <li><span>severity</span><span>Urgent · 2-year-old · 15 °C · weekend</span></li>
+              <li><span>request_approval</span><span>PM on call (owner away until Mon) · weekend call-out 180 € + hours · approved 09:38</span></li>
+              <li><span>hold_option</span><span>Family hotel room tonight · held until 18:30</span></li>
+              <li><span>create_task</span><span>Sophie · 2 heaters today (shops are closed on Sunday)</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="phone" aria-label="Phone mockup: chat reply with an inline fix tracker">
+          <div class="screen">
+            <span class="island"></span>
+            <div class="sb"><span>09:41</span><span class="batt">71%<i style="--lvl:.71"></i></span></div>
+            <div class="chat-h"><span class="ava">A</span><div><b>Arbio Front Desk</b><span class="mono">AI · Answers in seconds</span></div><span class="chip">Booking</span></div>
+            <div class="msgs">
+              <div class="bub g">Thank you. One heater for the whole apartment? The bedroom is under the roof and very cold.<span class="ts">09:11</span></div>
+              <div class="bub a">You're right, one isn't enough with a little one. Here's the plan. If it can't be fixed today, a family hotel room is on hold for you tonight.<span class="ts">09:41</span></div>
+              <div class="inline-card">
+                <div class="card-h"><span class="mono"><span class="dot"></span>Heating · Loft 31</span><span class="sev">Urgent</span></div>
+                <ol class="trk">
+                  <li><span class="st done"></span><span class="tm">09:40</span><span class="tx">Technician booked<small>Kowalczyk · today 16:00</small></span></li>
+                  <li><span class="st now"></span><span class="tm">12:40</span><span class="tx">Sophie brings 2 more heaters</span></li>
+                  <li class="next"><span class="st"></span><span class="tm">16:00</span><span class="tx">Repair</span></li>
+                </ol>
+                <div class="nextup"><span>Next update by 12:00</span><span>Live on your page ›</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 16:45 Anna choice -->
+      <article class="scene" aria-labelledby="s7">
+        <div class="when"><b>16:45</b><span class="mono">Choice Card</span></div>
+        <div class="story">
+          <div class="who"><span class="tag">S01</span><span class="mono">Anna Zielińska · Lindenhof Loft 31</span></div>
+          <h3 id="s7">The part only arrives Monday. She hears it first, with the way out already held.</h3>
+          <div class="today">
+            <span class="mono">Today · the guest finds out herself</span>
+            <q>So we will be cold until Monday?? We want to move to another apartment or get money back.</q>
+            <p class="then">17:10, and no family flat with working heating is free in Berlin tonight. The search starts from zero.</p>
+          </div>
+          <div class="behind">
+            <span class="mono">Behind the screen</span>
+            <ul class="calls">
+              <li><span>event</span><span>Technician note 16:45 · ignition electrode broken · part Monday · no safe temporary fix</span></li>
+              <li><span>gate</span><span>No fix within 12 h + toddler → offer options now, before she asks</span></li>
+              <li><span>hold_option ×3</span><span>Hotel (held until 18:30) · stay with heaters + refund · early end + refund</span></li>
+              <li><span>schedule</span><span>Mon 08:00 repair · check it works before Hannah arrives Tue 15:00</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="phone" aria-label="Phone mockup: choice card with three held options">
+          <div class="screen">
+            <span class="island"></span>
+            <div class="sb"><span>16:46</span><span class="batt">39%<i style="--lvl:.39"></i></span></div>
+            <div class="chat-h"><span class="ava">A</span><div><b>Arbio Front Desk</b><span class="mono">AI · Answers in seconds</span></div><span class="chip">Booking</span></div>
+            <div class="msgs">
+              <span class="sys">Tracker update · 16:45</span>
+              <div class="bub a">Anna, I'm sorry. The technician found a broken part that only arrives on Monday, and there's no safe temporary fix. You don't have to spend another cold night. What works best for your family?<span class="ts">16:46</span></div>
+              <div class="inline-card" id="choice-anna">
+                <button type="button" class="opt" aria-pressed="false"><b>Hotel tonight and Sunday</b><small>Family room with a cot, 12 min by taxi. Hotel and taxi paid by us. Back Monday when it's warm.</small></button>
+                <button type="button" class="opt" aria-pressed="false"><b>Stay, with 3 heaters</b><small>We refund the nights without heating.</small></button>
+                <button type="button" class="opt" aria-pressed="false"><b>End the stay early</b><small>Full refund for the unused nights.</small></button>
+                <div class="nextup"><span>Held for you until 18:30</span></div>
+              </div>
+              <span class="sys" id="choice-anna-done" hidden>Booked · taxi at 17:30 · details on your page</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 23:46 Daniel -->
+      <article class="scene" aria-labelledby="s8">
+        <div class="when"><b>23:46</b><span class="mono">Lifeline</span></div>
+        <div class="story">
+          <div class="who"><span class="tag">S02</span><span class="mono">Daniel Okafor · from Lagos via Frankfurt · Lindenhof Studio 11</span></div>
+          <h3 id="s8">Locked out at midnight on 8 % battery, and inside within a minute</h3>
+          <div class="today">
+            <span class="mono">Today · 27 Nov auto-reply</span>
+            <q>Hello Daniel, yes, check-in is self check-in with your personal code, you can arrive any time after 15:00.</q>
+            <p class="then">23:47 “The keypad blinks red. I am standing in the staircase with my suitcase.” 23:58 <strong>“Hello?? My phone has 8% battery.”</strong></p>
+          </div>
+          <div class="behind">
+            <span class="mono">Behind the screen</span>
+            <ul class="calls">
+              <li><span>device_events</span><span>Gate 23:41 and house door 23:44 opened with Daniel's code: he is in the building</span></li>
+              <li><span>device_event</span><span>23:46 keypad Lindenhof 11 · lock not reachable</span></li>
+              <li><span>send_backup_access</span><span>Key box code, checked on site today · on the page and by SMS</span></li>
+              <li><span>create_task</span><span>Backup key is out · check at the next cleaning · page Marek if no “I'm in” within 10 min</span></li>
+            </ul>
+          </div>
+          <p class="aside">In the perfect run this screen never appears. The radar saw the lock battery at 9 % at 10:00, and Sophie changed it at 11:00, while the flat was empty. If it appears anyway, nobody needs to be awake.</p>
+        </div>
+        <div class="phone" aria-label="Phone mockup: lifeline mode with backup key instructions">
+          <div class="screen inv">
+            <span class="island"></span>
+            <div class="sb"><span>23:46</span><span class="batt low">8%<i style="--lvl:.08"></i></span></div>
+            <div class="life">
+              <span class="p-eyebrow">Lifeline · we're with you</span>
+              <h4>The lock didn't respond. Plan B takes one minute.</h4>
+              <ol class="doors">
+                <li><span class="st done"></span><span class="tm">23:41</span><span>Courtyard gate</span></li>
+                <li><span class="st done"></span><span class="tm">23:44</span><span>Front building door</span></li>
+                <li><span class="st bad"></span><span class="tm">23:46</span><span>Apartment 11 · lock not responding</span></li>
+              </ol>
+              <ol class="steps">
+                <li>Go back to the courtyard. The bike room is on the left.</li>
+                <li><span>Open the key box with code <span class="code">●●●●</span> <u>Show</u></span></li>
+                <li>Take the key and open door 11. Leave the key on the table.</li>
+              </ol>
+              <span class="smsnote">Also sent by SMS · your battery is low</span>
+              <div class="btns"><span class="btn lime">I'm in</span><span class="btn o">Call me</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ALSO ON SATURDAY ============ -->
+<section class="block" aria-labelledby="h-also">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>Also on Saturday</span>
+      <h2 class="sec-title" id="h-also">Twelve more moments, in each guest's language</h2>
+    </div>
+    <div class="also">
+      <article><div class="h"><b>Emma Berger</b><span class="mono">S06 · 07:55 · DE</span></div><p class="say">“Ihre Wohnung ist gegen 14:00 fertig. Wir schreiben Ihnen, sobald sie sauber ist. Bis dahin: Gepäckaufbewahrung am Hauptbahnhof, 6–22 Uhr.”</p><div class="f"><span class="tag lime">Done</span><span class="tag">Pet-fee link</span></div></article>
+      <article><div class="h"><b>Markus Hoffmann</b><span class="mono">S06 · 08:40 · DE</span></div><p class="say">“Sie können bis 12:00 bleiben, kostenlos. Ihr Code ist verlängert. 13:00 geht heute leider nicht, weil die nächste Familie ankommt.”</p><div class="f"><span class="tag lime">Done</span><span class="tag">Cleaning moved</span></div></article>
+      <article><div class="h"><b>Arjun Mehta</b><span class="mono">S07 · 08:05 · EN</span></div><p class="say">“Yes, you can stay, at your current rate of 129 € a night. Here's a quote for Fennwick &amp; Doyle. For the same apartment I'm confirming by 16:00.”</p><div class="f"><span class="tag">Confirming by 16:00</span><span class="tag">Quote PDF</span></div></article>
+      <article><div class="h"><b>Camille Moreau</b><span class="mono">S03 · 09:30 · EN</span></div><p class="say">“Thank you for the photos. This isn't from you, and with your daughter's asthma you shouldn't stay. Two options, a hotel or free cancellation, by 11:00.”</p><div class="f"><span class="tag">Confirming by 11:00</span><span class="tag">No blame</span></div></article>
+      <article><div class="h"><b>Chloé Laurent</b><span class="mono">S11 · 09:15 · EN</span></div><p class="say">“I'm so sorry. You don't need to sleep there again. Shall we book you a hotel, or have you found one? Either way it's on us, and tonight is refunded.”</p><div class="f"><span class="tag">Confirming by 10:00</span><span class="tag">Flat blocked</span></div></article>
+      <article><div class="h"><b>Julia Brenner</b><span class="mono">S13 · 09:20 · DE</span></div><p class="say">“Leider sind im ganzen Haus keine Hunde erlaubt, das ist eine Regel der Eigentümerin. Unsere Angabe bei Booking.com war falsch, deshalb können Sie kostenlos stornieren.”</p><div class="f"><span class="tag">Confirming</span><span class="tag">Listing fixed</span></div></article>
+      <article><div class="h"><b>Laura Bianchi</b><span class="mono">S14 · 09:05 · IT</span></div><p class="say">“Il lettino da campeggio sarà già montato al vostro arrivo. Arrivare all'una di notte va benissimo: il check-in funziona a qualsiasi ora.”</p><div class="f"><span class="tag lime">Done</span><span class="tag">Cot from storage</span></div></article>
+      <article><div class="h"><b>Rhys Pendlebury</b><span class="mono">S10 · 26 Nov · EN</span></div><p class="say">“Dinner is welcome! Max 4 people in the apartment and no visitors after 22:00. That's the owner's rule. The terrace is closed for winter.”</p><div class="f"><span class="tag lime">Done</span><span class="tag">No police at 01:50</span></div></article>
+      <article><div class="h"><b>Robert Kline</b><span class="mono">S08 · before arrival · EN</span></div><p class="say">“Good news: because of a booking error on our side, we've upgraded you to the Kanalblick Loft in the same building, at no extra cost.”</p><div class="f"><span class="tag">Confirming</span><span class="tag">Mei never notices</span></div></article>
+      <article><div class="h"><b>Mateusz Wójcik</b><span class="mono">S11 · Sat, a day early · EN</span></div><p class="say">“We have to move you: there's an issue in the apartment we must fix first. Here's your new place, same price or better, and how to get in on a Sunday.”</p><div class="f"><span class="tag">Confirming</span><span class="tag">Need to know</span></div></article>
+      <article><div class="h"><b>Henrik Lund</b><span class="mono">S09 · 13:15 · EN</span></div><p class="say">“Glad it's back! You lost a working morning, so we've refunded half a night, 47.50 €. No need to ask.”</p><div class="f"><span class="tag lime">Done</span><span class="tag">Before he asks</span></div></article>
+      <article><div class="h"><b>Sarah Whitfield</b><span class="mono">S04 · 16:10 · EN</span></div><p class="say">“Yes, the notice is right: the building management extended the works to Monday. You leave tomorrow, so we've refunded your last night.”</p><div class="f"><span class="tag lime">Done</span><span class="tag">Before checkout</span></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HANDOFFS + GUARDRAILS ============ -->
+<section class="block" aria-labelledby="h-hand">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>When a person is needed</span>
+      <h2 class="sec-title" id="h-hand">Three states, and never “passed on”</h2>
+      <p class="lead">Human replies show up in the same thread, signed with a name. The guest never repeats themselves.</p>
+    </div>
+    <div class="states">
+      <div class="state"><span class="tag lime lbl">Done</span><p class="when-used">The agent acts within the rules: codes, cleaning slots, jobs, payment links, small gestures.</p><div class="say">Done: your check-out is 12:00 and your code is extended.</div></div>
+      <div class="state"><span class="tag lbl">Confirming · answer by 10:40</span><p class="when-used">A person approves in one click: hotels, moves, refunds above the limit, waived fees.</p><div class="say">I've asked my colleague to approve the hotel. You'll have an answer by 10:40.</div></div>
+      <div class="state"><span class="tag lbl">Katharina is taking over</span><p class="when-used">Only a person can handle it: disputes, noise and police, owners, a guest who is very upset.</p><div class="say">Katharina from our Vienna team is taking over. She has read everything, so you don't need to repeat anything. She'll write by 11:15.</div></div>
+    </div>
+
+    <div class="sec-head" style="margin-top:clamp(3rem,6vw,4.5rem)">
+      <span class="eyebrow mono"><span class="dot"></span>Guardrails</span>
+      <h2 class="sec-title" style="font-size:clamp(1.7rem,3.4vw,2.6rem)">What it will never do</h2>
+    </div>
+    <ul class="never">
+      <li><span><b>Guess.</b> When two sources disagree (the Studio 11 key box has two codes on file), that fact is locked until someone checks it on site.</span></li>
+      <li><span><b>Promise a time or an amount nobody confirmed.</b> Until then it gives a “next update by”.</span></li>
+      <li><span><b>Blame the guest.</b> No “air the bathroom” on a flat with a chronic damp problem.</span></li>
+      <li><span><b>Say more than the guest needs.</b> No other guests, no owner views, no costs to Arbio.</span></li>
+      <li><span><b>Release a code early.</b> Never outside the stay window. A backup code only goes out when we know the guest is at the door.</span></li>
+      <li><span><b>Let danger wait.</b> Smoke, gas, leaks, health, or a child locked in: emergency numbers come first, and a person is paged at any hour.</span></li>
+      <li><span><b>Pretend to be human.</b> It says it is an AI (EU AI Act, Art. 50). A person is always one tap away.</span></li>
+      <li><span><b>Treat silence as a yes.</b> A held option expires with a reminder, and the case stays open.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ METRICS ============ -->
+<section class="block" aria-labelledby="h-metrics">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>How we know it works</span>
+      <h2 class="sec-title" id="h-metrics">If guests never have to chase, we've won</h2>
+    </div>
+    <div class="northstar">
+      <div class="ns-card">
+        <span class="mono">North star</span>
+        <h3>“Any news?” messages per case</h3>
+        <div class="ns-num"><s>11</s><span>0</span></div>
+        <p>Saturday's script has eleven chasers: “Any news?”, “Hello??”, “Gibt es eine Antwort?”, “Still nothing.” Each one is a guest who didn't know what happens next. In the replay, every one disappears.</p>
+      </div>
+      <div class="tbl-wrap">
+        <table class="metrics">
+          <thead><tr><th scope="col">What we measure</th><th scope="col">Today, in the data</th><th scope="col">Target</th></tr></thead>
+          <tbody>
+            <tr><td>Replies with a next step and a time</td><td>About 0 % of auto-replies</td><td>100 %</td></tr>
+            <tr><td>Time to the first useful reply</td><td>About 40 min by day; at night, 07:00</td><td>Under 60 s, any hour</td></tr>
+            <tr><td>Solved without a person, confirmed by the guest</td><td>FAQ answers only</td><td>60 % of requests · 40 % of problems</td></tr>
+            <tr><td>Guest heard it from us first</td><td>0 of 15 time bombs</td><td>10 of 15</td></tr>
+            <tr><td>Answers contradicted by live data</td><td>At least 7</td><td>0</td></tr>
+            <tr><td>Promises kept on time</td><td>Owen: 0 of 1</td><td>100 %</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOR THE TEAM ============ -->
+<section class="block" aria-labelledby="h-team">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow mono"><span class="dot"></span>For Layers 2 and 3</span>
+      <h2 class="sec-title" id="h-team">How it plugs in, and the four-minute demo</h2>
+    </div>
+    <div class="team">
+      <div>
+        <h3>The guest-safe case view</h3>
+        <pre class="contract"><span class="c">// Layer 1 renders this from the shared Case Graph. It does not own tickets.</span>
+<span class="k">GuestCaseView</span> {
+  title          <span class="c">// in the guest's words and language</span>
+  severity       urgent | high | medium | low
+  status         reported | planned | in_progress | resolved | confirmed
+  steps[]        { label, state: done|now|next, at, eta, who: { firstName, role } }
+  nextUpdateBy   <span class="c">// required until resolved</span>
+  contingency    <span class="c">// "a hotel room is on hold for tonight"</span>
+  choices[]      { title, detail, costToGuest, heldUntil, needsApproval }
+  promises[]     { text, owner, due, state: open|kept|late }
+  guestActions[] <span class="c">// "Confirm it's warm", "Send a photo", "I'm in"</span>
+}
+<span class="c">// Never projected: owner names and disputes, costs to Arbio,
+// approval limits, other guests, internal notes, conflicting facts.</span></pre>
+      </div>
+      <div>
+        <h3>Demo script</h3>
+        <ol class="demo-list">
+          <li><span><b>03:12, the call nobody answered.</b> The Hoffmanns' detector is solved by voice, in German, in under a minute.</span></li>
+          <li><span><b>Anna's heating.</b> The tracker fills itself in. At 16:45 the Choice Card appears and the hotel is booked without anyone typing.</span></li>
+          <li><span><b>Carlos, corrected.</b> An honest answer about the washer, and the garage remote waiting in the key box.</span></li>
+          <li><span><b>23:46, Daniel at the door.</b> Gate ✓, house door ✓, lock fails, Lifeline, “I'm in”.</span></li>
+          <li><span><b>The numbers.</b> “Any news?” 11 → 0. Night wait 6 h 48 min → 40 s.</span></li>
+        </ol>
+        <h3 style="margin-top:2rem">Questions for the mentors</h3>
+        <ul class="qs">
+          <li><span>May the AI send a backup key code when lock events prove the guest is at the door?</span><span class="mono block">Blocking</span></li>
+          <li><span>How much can it refund or gift on its own, per case?</span><span class="mono block">Blocking</span></li>
+          <li><span>Who gives the one-click yes for a hotel on a weekend? What is the cap per city?</span><span class="mono block">Blocking</span></li>
+          <li><span>Do the platforms allow a link to the page and a move to WhatsApp after booking?</span><span class="mono">Open</span></li>
+          <li><span>How much should guests see of who is coming: first names, live ETA?</span><span class="mono">Open</span></li>
+          <li><span>How do you tell a guest about bed bugs or a double booking today?</span><span class="mono">Open</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer class="foot">
+    <span>Concept for the Arbio track at BIG BERLIN HACK 2026. All guests, flats and messages are invented and come from the Arbio data pack.</span>
+    <span>Full spec: <code>Brainstorming/layer1-guest-front-desk-spec.md</code></span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var caps = {
+    before: "Emma Berger, 09:31, waiting at the station with a 4-year-old and a dog. An honest ready time, the unpaid pet fee, and a ping when it's clean.",
+    arrival: "Daniel, 23:44. The code is huge, the doors tick off as he passes them, and Plan B is one tap away. It works without data roaming.",
+    problem: "Henrik, 10:52. The open problem sits at the top, with its next update time. Help is the second card, not the last.",
+    departure: "The Hoffmanns, 08:41. Late check-out comes live from the cleaning plan: 12:00 is free today, 13:00 is honestly not possible.",
+    after: "Owen, after his stay. Open promises come before the survey. Closure first, then “how was it?”."
+  };
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  var moments = Array.prototype.slice.call(document.querySelectorAll(".moment"));
+  var cap = document.getElementById("moment-cap");
+  function show(m) {
+    tabs.forEach(function (t) { t.setAttribute("aria-pressed", String(t.getAttribute("data-m") === m)); });
+    moments.forEach(function (el) { el.hidden = el.getAttribute("data-m") !== m; });
+    if (cap) cap.textContent = caps[m] || "";
+  }
+  tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-m")); }); });
+
+  // Choice cards: tap to choose, like the guest would.
+  Array.prototype.slice.call(document.querySelectorAll(".inline-card")).forEach(function (card) {
+    var opts = Array.prototype.slice.call(card.querySelectorAll(".opt"));
+    opts.forEach(function (o) {
+      o.addEventListener("click", function () {
+        opts.forEach(function (x) { x.setAttribute("aria-pressed", String(x === o)); });
+        if (card.id === "choice-anna") {
+          var done = document.getElementById("choice-anna-done");
+          if (done) {
+            var label = o.querySelector("b").textContent;
+            done.textContent = label === "Hotel tonight and Sunday" ? "Booked · taxi at 17:30 · details on your page"
+              : label === "Stay, with 3 heaters" ? "Third heater on its way · refund confirmed"
+              : "Refund confirmed · check-out whenever you're ready";
+            done.hidden = false;
+          }
+        }
+      });
+    });
+  });
+})();
+</script>
