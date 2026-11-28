@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Sous · Technician demo</title>
+<link rel="stylesheet" href="css/ark.css">
+<link rel="stylesheet" href="css/sous.css">
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search), t = q.get("theme");
+    if (!t) { try { t = localStorage.getItem("sous-theme"); } catch (e) {} }
+    var dark = t === "dark" || ((!t || t === "system") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  })();
+</script>
+</head>
+<body class="sous-body">
+<div class="ark sous-app" id="app">
+  <header class="top" id="top"><div class="brand"><b>Sous</b><span class="lime">Layer 2</span><span class="sub">Loading the data pack…</span></div></header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Panels">
+    <button role="tab" data-tab="board" aria-selected="true">Board</button>
+    <button role="tab" data-tab="conv" aria-selected="false">Conversation</button>
+    <button role="tab" data-tab="sous" aria-selected="false">Sous</button>
+  </nav>
+  <main class="main">
+    <section class="col show" id="colBoard" aria-label="Shift Board"><div class="sous-loading">Loading Saturday 28 November…</div></section>
+    <section class="col" id="colConv" aria-label="Conversation"></section>
+    <section class="col" id="colSous" aria-label="Sous copilot"></section>
+  </main>
+  <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+  <div id="overlay"></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/l3-bridge.js"></script>
+<script src="js/bus.js"></script>
+<script src="js/sous-cases.js"></script>
+<script src="js/sous.js"></script>
+</body>
+</html>

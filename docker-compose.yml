@@ -1,0 +1,27 @@
+# Optional local PostgreSQL + MongoDB (matches Arbio's production DB stack)
+# Start with: docker compose up -d
+# Then set DATABASE_URL & MONGODB_URI in .env
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: arbio-ops-postgres
+    environment:
+      POSTGRES_USER: arbio
+      POSTGRES_PASSWORD: arbio_local_dev
+      POSTGRES_DB: arbio_ops
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  mongodb:
+    image: mongo:7
+    container_name: arbio-ops-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+
+volumes:
+  pgdata:
+  mongodata:

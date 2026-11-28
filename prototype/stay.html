@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Your stay · Arbio</title>
+<link rel="stylesheet" href="css/ark.css">
+<link rel="stylesheet" href="css/frontdesk.css">
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search), t = q.get("theme");
+    if (!t) { try { t = localStorage.getItem("fd-theme"); } catch (e) {} }
+    var dark = t === "dark" || ((!t || t === "system") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  })();
+</script>
+</head>
+<body>
+<div class="ark" id="fd-root" style="min-height:100dvh;display:flex;flex-direction:column">
+
+  <nav class="ark-app-bar">
+    <div class="app-bar__inner">
+      <img class="ark-brandmark" src="assets/brandmark.svg" alt="Arbio">
+      <div class="app-bar__actions">
+        <div class="ark-preferences" role="group" aria-label="Preferences">
+          <div class="ark-preferences__group" role="group" aria-label="Language">
+            <button type="button" class="ark-preferences__option ark-t-mono-11uc ark-focusable" data-lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="ark-preferences__option ark-t-mono-11uc ark-focusable" data-lang="de" aria-pressed="false">DE</button>
+          </div>
+          <div class="ark-preferences__group" role="group" aria-label="Theme">
+            <button type="button" class="ark-preferences__option ark-preferences__option--icon ark-focusable" data-theme-option="light" aria-label="Light theme" aria-pressed="false">
+              <svg class="ark-preferences__glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
+            </button>
+            <button type="button" class="ark-preferences__option ark-preferences__option--icon ark-focusable" data-theme-option="dark" aria-label="Dark theme" aria-pressed="false">
+              <svg class="ark-preferences__glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="app-bar__desktop"><span class="account-btn" id="fd-initials" aria-hidden="true">··</span></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="ark-reservation-page">
+    <div class="ark-reservation-shell">
+      <div id="fd-hero"></div>
+      <div id="fd-now" class="fd-now" aria-live="polite"></div>
+      <dl class="ark-reservation-dates" id="fd-dates"></dl>
+      <section class="ark-reservation-visual ark-media-frame" id="fd-visual" aria-label="Your location"></section>
+      <div class="sections" id="fd-sections"></div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <img class="ark-brandmark" src="assets/brandmark.svg" alt="Arbio">
+      <ul class="footer-links fd-footer-links" id="fd-footer-links"></ul>
+    </div>
+  </footer>
+
+  <button type="button" class="fd-fab" id="fd-fab" data-act="open-chat">
+    <span class="av">A<i id="fd-unread" hidden></i></span>
+    <span><b id="fd-fab-t">Message the front desk</b><small id="fd-fab-s">Replies in seconds, any hour</small></span>
+  </button>
+
+  <div class="fd-notif" id="fd-notif" role="status" data-act="open-chat"></div>
+
+  <div class="fd-sheet" id="fd-sheet" data-open="false" aria-hidden="true">
+    <div class="fd-sheet__scrim" data-act="close-chat"></div>
+    <div class="fd-sheet__panel" role="dialog" aria-label="Arbio Front Desk chat">
+      <div class="fd-chat-h">
+        <span class="av">A</span>
+        <div><b>Arbio Front Desk</b><span class="fd-mono" id="fd-chat-sub">AI · replies in seconds · any hour</span></div>
+        <span class="sp"></span>
+        <button type="button" class="fd-icon-btn" data-act="call" aria-label="Call the front desk"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 3.5h3l1.5 4-2 1.2a9 9 0 0 0 4.3 4.3l1.2-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A14 14 0 0 1 3 5.1 1.5 1.5 0 0 1 4.5 3.5Z"/></svg></button>
+        <button type="button" class="fd-icon-btn" data-act="close-chat" aria-label="Close chat"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 8 5 5 5-5"/></svg></button>
+      </div>
+      <div class="fd-msgs" id="fd-msgs"></div>
+      <div class="fd-chips" id="fd-chips"></div>
+      <div class="fd-picker" id="fd-picker" hidden></div>
+      <form class="fd-composer" id="fd-composer" autocomplete="off">
+        <button type="button" class="fd-icon-btn" data-act="attach" aria-label="Send a photo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6.5h3l1.3-2h5.4l1.3 2h3v9H3z"/><circle cx="10" cy="11" r="2.8"/></svg></button>
+        <textarea id="fd-input" rows="1" placeholder="Write a message…" aria-label="Message"></textarea>
+        <button type="submit" class="fd-send" aria-label="Send"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button>
+      </form>
+      <div class="fd-chat-foot" id="fd-chat-foot">You're chatting with an AI · a person is one tap away</div>
+    </div>
+  </div>
+
+  <div class="fd-lifeline" id="fd-lifeline" hidden role="dialog" aria-label="Lifeline"></div>
+  <div class="fd-call" id="fd-call" hidden role="dialog" aria-label="Call with the front desk"></div>
+  <div class="fd-loading" id="fd-loading">Loading your stay…</div>
+  <div class="toast" id="fd-toast" role="status"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/l3-bridge.js"></script>
+<script src="js/brain.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/stay.js"></script>
+<script src="js/bus.js"></script>
+<script src="js/link.js"></script>
+</body>
+</html>
