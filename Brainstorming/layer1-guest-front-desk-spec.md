@@ -108,7 +108,7 @@ Arbio already sends every guest a reservation page, in its own design system. It
 | **Access trouble**: tips → reason → backup → *"call +49 …"* | Phone calls at midnight; *"codes cannot be given over the phone"* | **Live Arrival Guide + Lifeline.** Doors tick off from device events. The backup code is released on the page when presence is proven. The voice line never *reads* codes aloud: it pushes them to the page or SMS (this keeps today's security rule). |
 | **Upgrade Your Stay**: *Late check-out 30 €*, *Early check-in 30 €* as static cards | You pay first and find out later whether it is possible | **Live availability** from the cleaning plan and the next arrival: *"Until 12:00: free today"*, *"13:00: not possible, next guests arrive"*, *"Ready at ~14:00, we'll ping you"*. |
 | **Things To Know**: static wifi and house rules | The wifi card is wrong when the router changed | **Apartment guide with live status**: the current network, equipment marked *out of order* honestly, and the building works banner. |
-| **Get Help** as the *last*, collapsed card | Help is hardest to find when you need it most | **The page reorders itself by moment.** Arrival day → Access on top. Open problem → Fix Tracker on top. Departure → check-out. Afterwards → open promises and refunds. |
+| **Get Help** as the *last*, collapsed card | Help is hardest to find when you need it most | **One card on top that always shows what's happening now**: the arrival, an open problem, the check-out or a refund, all in one fixed layout. The front desk button floats on every screen. The sections below keep Arbio's order, so nothing moves around. |
 | **Contact**: phone numbers + "use the booking platform" | Three channels, no memory between them | **One thread**: chat, page and voice share one memory. "Talk to a person" is one tap. |
 | **Share instructions via SMS** (no internet) | Already good | Kept, and extended to an **offline-cached guide** and SMS for Lifeline. |
 | **NPS Typeform** after the stay | A survey, not closure | **Closure first:** open promises are settled, *then* we ask how it was. |
@@ -116,6 +116,22 @@ Arbio already sends every guest a reservation page, in its own design system. It
 ---
 
 ## 5. Signature features
+
+### 5.0 Design rule: one card, one header, one order
+Different problems need different content, never a different screen. Guests learn the page once.
+- **One card layout** for everything at the top, always in this order:
+  - topic and status;
+  - title;
+  - one big value, if any (a code, an amount);
+  - steps with times;
+  - a note (plan B, what's prepared);
+  - the next step and when;
+  - at most one button.
+
+  The Fix Tracker, arrival guide, check-out choice, heads-up and refund are all this card with different words. The same card appears, compact, inside the chat.
+- **One header** for every guest and every moment: the stay status, the flat's name and the address.
+- **One section order** (Arbio's own, plus "Our promises" when there are any). Only the cards on top change; nothing below moves.
+- **Two exceptions**: Lifeline (locked out, at night, low battery) and the phone call take the whole screen, because those moments need it.
 
 ### 5.1 Fix Tracker: "parcel tracking for problems"
 Every problem becomes a live card. It shows each step done, now and next, with a **name, a time and an ETA**, the **"next update by"** time, and the **plan B already held**.

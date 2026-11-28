@@ -1,6 +1,6 @@
 # Arbio Front Desk · Layer 1 prototype
 
-The guest's side of the product. It is Arbio's own reservation page (same markup and CSS as `arbio-bbh-2026/guest-reservation-page-mock.html`), built from the data pack and made live: a "now" region on top, sections that reorder by moment, a front desk chat, a Lifeline for lockouts, and a voice call. A demo stage replays Saturday 28 November around it.
+The guest's side of the product. It is Arbio's own reservation page (same markup and CSS as `arbio-bbh-2026/guest-reservation-page-mock.html`), built from the data pack and made live. A card on top always shows what's happening now; the header and sections stay where guests know them. It also has a front desk chat, a Lifeline for lockouts and a voice call. A demo stage replays Saturday 28 November around it.
 
 Concept and spec: `../Brainstorming/layer1-guest-front-desk-spec.md` · vision page: `../Brainstorming/front-desk-vision.html`
 
@@ -54,6 +54,24 @@ These parts are simulated:
 - the agent's replies inside scenarios (scripted);
 - approvals, payments and bookings (log entries only);
 - the voice, which is browser text-to-speech.
+
+## Design rule: one card, one header, one order
+
+Every problem uses the same screen. Only the words, times and the one button change.
+- **One card layout**: everything at the top is `card()` in `js/stay.js`, always in this order:
+  - topic and status;
+  - title;
+  - one big value, if any;
+  - steps with times;
+  - a note;
+  - the next step and when;
+  - at most one button.
+
+  Cases, arrival, readiness, check-out, heads-ups, refunds and the Lifeline reminder all go through it. The chat shows the same card, compact.
+- **One header and one section order** (`ORDER` in `js/stay.js`). Nothing below the cards moves.
+- **Two full-screen exceptions**: Lifeline and the phone call.
+
+When you add a new kind of situation, write an adapter that returns a `card({...})` spec. Don't write new card markup.
 
 ## Rules the prototype enforces
 

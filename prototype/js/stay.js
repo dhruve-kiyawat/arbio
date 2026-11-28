@@ -59,6 +59,9 @@
       stillOutside: "Still outside?", stillOutsideText: "Your backup key is one minute away.", openLifeline: "Open the backup key steps", marekCalls: "Marek from our night team calls you within 2 minutes",
       refund: "Refund", onItsWay: "On its way", backOnCard: "Back on your card in 3–5 days.",
       connecting: "Connecting…", callEnded: "Call ended", speaker: "Speaker", end: "End", aiNoteCall: "You're talking to an AI · codes are never read out, only sent by SMS",
+      arrivalTitle: "Your way in, door by door", planBHint: "If a door doesn't open, this page helps you right there",
+      checkoutQ: "When would you like to leave?", checkoutAt: "{t} · confirmed", chooseX: "Choose {x}", otherTimes: "Other times: ask in the chat",
+      readyFor: "Ready for you:", new: "New", refundApproved: "Refund approved", refundOnWay: "On its way to your card", refundOnCard: "On your card in 3–5 days",
       openMaps: "Open in Google Maps", terms: "Terms & Conditions", privacy: "Privacy Policy", contact: "Contact", linkDemo: "Opens on arbio.com",
       defaults: ["Wifi details", "Can I check out later?", "Is there a washing machine?", "Talk to a person"]
     },
@@ -105,6 +108,9 @@
       stillOutside: "Noch draußen?", stillOutsideText: "Ihr Ersatzschlüssel ist eine Minute entfernt.", openLifeline: "Schritte zum Ersatzschlüssel öffnen", marekCalls: "Marek aus unserem Nachtteam ruft Sie in 2 Minuten an",
       refund: "Erstattung", onItsWay: "Unterwegs", backOnCard: "In 3–5 Tagen auf Ihrer Karte.",
       connecting: "Verbinde …", callEnded: "Anruf beendet", speaker: "Laut", end: "Ende", aiNoteCall: "Sie sprechen mit einer KI · Codes kommen nie am Telefon, nur per SMS",
+      arrivalTitle: "Ihr Weg rein, Tür für Tür", planBHint: "Geht eine Tür nicht auf, hilft Ihnen diese Seite direkt dort",
+      checkoutQ: "Wann möchten Sie abreisen?", checkoutAt: "{t} · bestätigt", chooseX: "{x} wählen", otherTimes: "Andere Zeiten: im Chat fragen",
+      readyFor: "Für Sie vorbereitet:", new: "Neu", refundApproved: "Erstattung genehmigt", refundOnWay: "Unterwegs auf Ihre Karte", refundOnCard: "In 3–5 Tagen auf Ihrer Karte",
       openMaps: "In Google Maps öffnen", terms: "AGB", privacy: "Datenschutz", contact: "Kontakt", linkDemo: "Öffnet sich auf arbio.com",
       defaults: ["WLAN-Daten", "Später auschecken?", "Mit einer Person sprechen"]
     }
@@ -345,104 +351,113 @@
     return "<li><span>" + esc(p.text) + "<small>" + esc(p.owner) + (p.state !== "open" ? " · " + esc(p.due) : "") + "</small></span>" + badge + "</li>";
   }
 
-  /* ---------------------------------------------------------------- now region */
+  /* ---------------------------------------------------------------- now region
+   * Design rule: everything at the top of the page uses ONE card layout, always in this order:
+   *   topic + status · title · (one big value) · steps with times · note · next step + time · at most one button.
+   * Between problems only the words change, never the layout. Lifeline and the phone call are the
+   * only screens that look different, because a lockout at night and a call really need the whole screen. */
+  function badge(text, tone) { return { text: text, tone: tone }; }
   function sevBadge(c) {
-    if (c.status === "confirmed") return '<span class="fd-badge fd-badge--ok">' + esc(t("resolvedOk")) + "</span>";
-    if (c.status === "resolved") return '<span class="fd-badge fd-badge--lime">' + esc(t("fixedConfirm")) + "</span>";
-    return '<span class="fd-badge fd-badge--' + (c.severity === "urgent" ? "urgent" : "high") + '">' + esc(t(c.severity === "urgent" ? "urgent" : c.severity === "high" ? "high" : "medium")) + "</span>";
-  }
-  function caseCard(c) {
-    return '<article class="fd-card" data-case="' + esc(c.id) + '"><div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc((c.status === "confirmed" ? t("resolvedOk") : t("openCase")) + " · " + c.area) + "</span>" + sevBadge(c) + "</div>" +
-      '<h3 class="fd-card__title">' + esc(c.title) + "</h3>" + trk(c.steps) +
-      (c.hold ? '<div class="fd-hold">' + c.hold + "</div>" : "") +
-      (c.status === "confirmed" ? '<div class="fd-next fd-mono"><span>' + esc(t("closedNote")) + "</span></div>"
-        : c.nextUpdate ? '<div class="fd-next fd-mono"><span>' + esc(t("nextUpdate")) + " " + esc(c.nextUpdate) + '</span><button type="button" class="fd-btn" data-act="open-chat">' + esc(t("messageUs")) + "</button></div>" : "") +
-      "</article>";
+    if (c.status === "confirmed") return badge(t("resolvedOk"), "ok");
+    if (c.status === "resolved") return badge(t("fixedConfirm"), "lime");
+    return badge(t(c.severity === "urgent" ? "urgent" : c.severity === "high" ? "high" : "medium"), c.severity === "urgent" ? "urgent" : "high");
   }
   function trk(rows) {
     return '<ol class="fd-trk">' + rows.map(function (r) {
       return '<li class="is-' + r.state + '"><span class="fd-st fd-st--' + r.state + '"></span><span class="tm">' + esc(r.at || "") + '</span><span class="tx">' + esc(r.label) + (r.sub ? "<small>" + esc(r.sub) + "</small>" : "") + "</span></li>";
     }).join("") + "</ol>";
   }
+  /* The one card. c.note may hold markup written by us (scenarios); everything else is escaped. */
+  function card(c, compact) {
+    var h = '<article class="fd-card' + (c.alert ? " fd-card--alert" : "") + (compact ? " fd-card--inline" : "") + '"' + (c.id ? ' data-card="' + esc(c.id) + '"' : "") + ">";
+    h += '<div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(c.topic) + "</span>" + (c.badge ? '<span class="fd-badge fd-badge--' + c.badge.tone + '">' + esc(c.badge.text) + "</span>" : "") + "</div>";
+    h += '<h3 class="fd-card__title">' + esc(c.title) + "</h3>";
+    if (c.value) h += '<div class="fd-code">' + (c.valueLabel ? '<small class="fd-mono">' + esc(c.valueLabel) + "</small>" : "") + esc(c.value) + "</div>";
+    if (c.steps && c.steps.length) h += trk(c.steps);
+    if (c.note) h += '<div class="fd-hold">' + c.note + "</div>";
+    if (c.next || c.action) h += '<div class="fd-next">' + (c.next ? '<span class="fd-mono">' + esc(c.next) + "</span>" : "") + (c.action ? '<button type="button" class="fd-btn' + (c.action.lime ? " fd-btn--lime" : "") + '" ' + c.action.attrs + ">" + esc(c.action.label) + "</button>" : "") + "</div>";
+    return h + "</article>";
+  }
+  function msgAction() { return { label: t("messageUs"), attrs: 'data-act="open-chat"' }; }
+  function firstSentence(s) { var m = String(s).match(/^.*?[.!?](\s|$)/); return m ? m[0].trim() : s; }
+
+  function caseCard(c, compact) {
+    var done = c.status === "confirmed";
+    return card({ id: "case-" + c.id, topic: c.area, badge: sevBadge(c), title: c.title, steps: c.steps, note: c.hold,
+      next: compact ? t("livePage") : done ? t("closedNote") : c.nextUpdate ? t("nextUpdate") + " " + c.nextUpdate : "",
+      action: compact || done ? null : msgAction() }, compact);
+  }
   function arrivalCard(a) {
-    var head = '<div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(t("howIn")) + '</span><span class="fd-badge fd-badge--high">' + esc(t("offline")) + "</span></div>";
-    var code = a.kind === "keybox" ? "" : '<div class="fd-code"><small class="fd-mono">' + esc(t("yourCode")) + "</small>" + esc(a.code) + "</div>";
-    return '<article class="fd-card">' + head + code + trk(a.doors) + (a.welcome ? '<div class="fd-welcome"><b>' + esc(t("welcome")) + "</b></div>" : "") + "</article>";
+    return card({ id: "arrival", topic: t("checkin"), badge: badge(t("offline"), "high"), title: a.welcome ? t("welcome") : t("arrivalTitle"),
+      value: a.kind === "keybox" ? null : a.code, valueLabel: t("yourCode"), steps: a.doors,
+      next: a.welcome ? "" : t("planBHint"), action: a.welcome ? null : msgAction() });
   }
-  function lifelineCard() {
-    return '<article class="fd-card fd-card--alert"><div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>Lifeline</span><span class="fd-badge fd-badge--urgent">' + esc(t("stillOutside")) + "</span></div>" +
-      '<p class="fd-card__text">' + esc(t("stillOutsideText")) + '</p><button type="button" class="fd-btn fd-btn--lime fd-btn--full" data-act="open-lifeline">' + esc(t("openLifeline")) + "</button></article>";
-  }
-  function readinessCard(r) {
+  function readinessCard(r, st) {
     if (r.kind === "late") {
-      return '<article class="fd-card"><div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(t("checkin")) + '</span><span class="fd-badge fd-badge--lime">' + esc(t("ready")) + '</span></div><h3 class="fd-card__title">' + esc(r.title) + '</h3><p class="fd-card__text">' + esc(r.text) + "</p></article>";
+      return card({ id: "ready", topic: t("checkin"), badge: badge(t("ready"), "lime"), title: r.title,
+        steps: ctx.steps.filter(function (s) { return s.lock.classification !== "backup"; }).map(function (s) { return { state: "next", at: "", label: s.name, sub: firstSentence((s.accessMethods[0] || {}).instructions || s.description || "") }; }),
+        note: esc(r.text), next: t("codeFrom") + " " + startLabel(DATA.stayWindow(ctx, st)), action: msgAction() });
     }
-    var bars = r.stages.map(function (_, i) { return '<span class="' + (i < r.idx ? "on" : i === r.idx ? "now" : "") + '"></span>'; }).join("");
-    return '<article class="fd-card"><div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(t("checkin")) + '</span><span class="fd-badge fd-badge--high">' + esc(t("live")) + "</span></div>" +
-      '<h3 class="fd-card__title">' + esc(r.title) + '</h3><div class="fd-progress">' + bars + '</div><div class="fd-progress-l fd-mono">' + r.stages.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div>" +
-      (r.items ? '<ul class="fd-checks">' + r.items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>" : "") +
-      '<p class="fd-card__text">' + esc(r.text) + "</p></article>";
+    return card({ id: "ready", topic: t("checkin"), badge: badge(t("live"), "high"), title: r.title,
+      steps: r.stages.map(function (s, i) { return { state: i < r.idx ? "done" : i === r.idx ? "now" : "next", at: "", label: s }; }),
+      note: r.items ? "<b>" + esc(t("readyFor")) + "</b> " + r.items.map(esc).join(" · ") : null, next: r.text, action: msgAction() });
   }
   function checkoutCard(co, st) {
     var pending = st.pendingChoice && st.pendingChoice.id === co.choiceId;
-    return '<article class="fd-card"><div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(t("checkoutCard")) + '</span><span class="fd-badge fd-badge--high">' + esc(t("livePlan")) + "</span></div>" +
-      '<div class="fd-slots">' + co.options.map(function (o) {
-        var cls = o.state === "chosen" ? "fd-slot--chosen" : o.state === "pick" && !co.chosen ? "fd-slot--pick" : o.state === "no" ? "fd-slot--no" : "";
-        var right = o.state === "chosen" ? "✓" : o.state === "no" ? "—" : pending ? t("choose") : "";
-        return '<button type="button" class="fd-slot ' + cls + '" ' + (pending && o.state !== "no" ? 'data-choose="' + esc(o.id) + '"' : "disabled") + "><span><b>" + esc(o.label) + "</b><small>" + esc(o.sub) + '</small></span><span class="r">' + right + "</span></button>";
-      }).join("") + "</div>" +
-      '<p class="fd-mono subtle">' + esc(t("beforeLeave")) + '</p><ul class="fd-checks">' + co.checklist.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul></article>";
+    var chosen = co.options.find(function (o) { return o.state === "chosen"; });
+    var pick = co.options.find(function (o) { return o.state === "pick"; });
+    return card({ id: "checkout", topic: t("checkoutCard"), badge: badge(t("livePlan"), "high"),
+      title: chosen ? t("checkoutAt", { t: chosen.label }) : t("checkoutQ"),
+      steps: co.options.map(function (o) { return { state: o.state === "chosen" ? "done" : o.state === "no" ? "bad" : (o === pick && !chosen) ? "now" : "next", at: "", label: o.label, sub: o.sub }; }),
+      note: "<b>" + esc(t("beforeLeave")) + ":</b> " + co.checklist.map(esc).join(" · "),
+      next: pending ? t("otherTimes") : "",
+      action: pending && pick ? { label: t("chooseX", { x: pick.label }), attrs: 'data-choose="' + esc(pick.id) + '"', lime: true } : msgAction() });
   }
-  function bannerCard(b) {
-    return '<div class="fd-banner"><span class="fd-badge fd-badge--lime">' + esc(t("headsUp")) + "</span><div><b>" + esc(b.title) + "</b><p>" + esc(b.text) + "</p></div></div>";
-  }
+  function bannerCard(b) { return card({ topic: t("headsUp"), badge: badge(t("new"), "lime"), title: b.title, note: esc(b.text) }); }
   function offerCard(o) {
-    return '<article class="fd-card"><div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(t("refund")) + '</span><span class="fd-badge fd-badge--ok">' + esc(t("onItsWay")) + '</span></div><h3 class="fd-card__title">' + esc(o.amount) + '</h3><p class="fd-card__text">' + esc(t("backOnCard")) + "</p></article>";
+    return card({ id: "offer", topic: t("refund"), badge: badge(t("onItsWay"), "ok"), title: o.amount,
+      steps: [{ state: "done", at: o.at || "", label: t("refundApproved") }, { state: "now", at: "", label: t("refundOnWay") }, { state: "next", at: "", label: t("refundOnCard") }],
+      action: msgAction() });
+  }
+  function lifelineCard() {
+    return card({ id: "lifeline", alert: true, topic: "Lifeline", badge: badge(t("stillOutside"), "urgent"), title: t("stillOutsideText"),
+      action: { label: t("openLifeline"), attrs: 'data-act="open-lifeline"', lime: true } });
   }
 
   function renderNow(st) {
     var h = "";
+    // Order: what the guest is doing right now, then what they should know, then what's finished.
     if (st.lifeline && st.lifeline.hidden) h += lifelineCard();
-    (st.banners || []).forEach(function (b) { h += bannerCard(b); });
     if (st.arrival) h += arrivalCard(st.arrival);
-    if (st.readiness) h += readinessCard(st.readiness);
-    if (st.offer) h += offerCard(st.offer);
+    if (st.readiness) h += readinessCard(st.readiness, st);
     st.cases.filter(function (c) { return c.status !== "confirmed"; }).forEach(function (c) { h += caseCard(c); });
     if (st.checkout) h += checkoutCard(st.checkout, st);
+    if (st.offer) h += offerCard(st.offer);
+    (st.banners || []).forEach(function (b) { h += bannerCard(b); });
     st.cases.filter(function (c) { return c.status === "confirmed"; }).forEach(function (c) { h += caseCard(c); });
     setHtml($("#fd-now"), h);
-    return h.length > 0;
   }
 
-  /* ---------------------------------------------------------------- hero + order */
-  function renderHero(st, compact) {
-    var eyebrow = st.eyebrow || t("yourStay");
+  /* ---------------------------------------------------------------- header + sections
+   * One header for every guest and every moment, and Arbio's own section order, always.
+   * Only the cards above change; nothing below moves. */
+  function renderHero(st) {
     var addr = ctx.address.fullAddress;
-    setHtml($("#fd-hero"), compact
-      ? '<header class="fd-hero-compact"><span class="ark-eyebrow ark-t-mono-12uc" style="align-self:flex-start">' + esc(eyebrow) + '</span><h1 class="balance">' + esc(ctx.name) + '</h1><p class="addr">' + esc(addr) + " · " + esc(ctx.unit.profile.locationInBuilding) + "</p></header>"
-      : '<header class="ark-reservation-hero-intro"><div><span class="ark-eyebrow ark-t-mono-12uc">' + esc(eyebrow) + '</span><h1 class="ark-t-reservation-hero hero-title balance">' + esc(t("yourTrip")) + '</h1></div><div class="ark-reservation-hero-meta"><p class="ark-t-display-24 balance listing-name">' + esc(ctx.name) + '</p><div class="address-row"><p class="ark-t-display-14 balance">' + esc(addr) + '</p><button type="button" class="copy-btn ark-focusable" data-copy="' + esc(addr) + '" aria-label="Copy address"><img src="assets/copy.svg" alt=""></button></div></div></header>');
-    $("#fd-visual").hidden = compact;
+    setHtml($("#fd-hero"), '<header class="fd-hero-compact"><span class="ark-eyebrow ark-t-mono-12uc" style="align-self:flex-start">' + esc(st.eyebrow || t("yourStay")) + '</span><h1 class="balance">' + esc(ctx.name) + '</h1>' +
+      '<div class="address-row"><p class="addr">' + esc(addr) + " · " + esc(ctx.unit.profile.locationInBuilding) + '</p><button type="button" class="copy-btn ark-focusable" data-copy="' + esc(addr) + '" aria-label="Copy address"><img src="assets/copy.svg" alt=""></button></div></header>');
     var win = DATA.stayWindow(ctx, st);
     setHtml($("#fd-dates"), '<div class="ark-reservation-date"><dt class="ark-t-mono-12uc muted">' + esc(t("checkin")) + '</dt><dd class="ark-t-display-24 date-value balance">' + esc(DATA.fmtDate(ctx.r.arrivalDate, lang)) + '</dd><dd class="ark-t-mono-12uc date-time">' + esc(DATA.fmtTime(ctx.r.checkInTime, lang)) + "</dd></div>" +
       '<div class="ark-reservation-date"><dt class="ark-t-mono-12uc muted">' + esc(t("checkout")) + '</dt><dd class="ark-t-display-24 date-value balance">' + esc(DATA.fmtDate(ctx.r.departureDate, lang)) + '</dd><dd class="ark-t-mono-12uc date-time">' + esc(DATA.fmtTime(win.endTime, lang)) + "</dd></div>");
   }
 
-  var ORDERS = {
-    stay: ["access", "parking", "things", "upgrade", "promises", "reservation", "payment", "help"],
-    before: ["access", "parking", "upgrade", "things", "promises", "reservation", "payment", "help"],
-    arrival: ["access", "parking", "things", "help", "promises", "upgrade", "reservation", "payment"],
-    problem: ["help", "promises", "access", "things", "upgrade", "parking", "reservation", "payment"],
-    checkout: ["promises", "help", "things", "access", "upgrade", "reservation", "payment", "parking"],
-    after: ["promises", "payment", "reservation", "help", "things", "access", "upgrade", "parking"]
-  };
-  function renderSections(st) {
-    var order = (ORDERS[st.moment] || ORDERS.stay).filter(function (id) { return !sectionEls[id]._skip; });
+  var ORDER = ["access", "promises", "parking", "upgrade", "things", "reservation", "payment", "help"];
+  function renderSections() {
+    var order = ORDER.filter(function (id) { return !sectionEls[id]._skip; });
     var key = order.join(",");
     if (key === lastOrder) return;
     var wrap = $("#fd-sections");
     order.forEach(function (id) { wrap.appendChild(sectionEls[id]); });
     Object.keys(sectionEls).forEach(function (id) { if (order.indexOf(id) < 0 && sectionEls[id].parentNode) sectionEls[id].parentNode.removeChild(sectionEls[id]); });
-    if (st.moment === "after") setOpen(sectionEls.promises, true);
     lastOrder = key;
   }
 
@@ -472,7 +487,7 @@
     }
     if (c.type === "tracker") {
       var k = st.cases.find(function (x) { return x.id === c.caseId; });
-      return k ? '<div class="fd-inline"><div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(k.area) + "</span>" + sevBadge(k) + "</div>" + trk(k.steps) + '<div class="fd-next fd-mono"><span>' + esc(t("livePage")) + "</span></div></div>" : "";
+      return k ? caseCard(k, true) : "";
     }
     if (c.type === "howto") return '<div class="fd-inline"><div class="fd-howto">' + PHOTOS[c.photo] + "<span>" + esc(t("howto")) + "</span></div></div>";
     return "";
@@ -565,10 +580,10 @@
   /* ---------------------------------------------------------------- main render */
   function render(st) {
     if (!built || !st) return;
-    var hasNow = renderNow(st);
-    renderHero(st, hasNow);
+    renderNow(st);
+    renderHero(st);
     fillAccess(st); fillParking(st); fillThings(st); fillUpgrade(st); fillPromises(st);
-    renderSections(st);
+    renderSections();
     renderChat(st);
     if (st.wantPage) { st.wantPage = false; if (chatOpen) closeChat(); window.scrollTo(0, 0); }
     if (st.wantChat) {

@@ -112,6 +112,7 @@ a { color: inherit; }
 .card { background: var(--bg-raised); border-radius: 18px; padding: 13px; display: flex; flex-direction: column; gap: 9px; }
 .card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .card-h .mono { font-size: 9.5px; display: inline-flex; gap: 6px; align-items: center; color: var(--fg-subtle); }
+.bdg { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fg); background: var(--bg-soft); padding: 3px 6px; border-radius: 5px; white-space: nowrap; }
 .sev { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--urgent); background: var(--urgent-soft); padding: 3px 6px; border-radius: 5px; }
 .card-t { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; line-height: 1.15; }
 .hold { font-size: 11.5px; line-height: 1.38; padding: 8px 10px; border-radius: 12px; border: 1px dashed var(--line-strong); }
@@ -143,6 +144,7 @@ a { color: inherit; }
 .trk .tx { font-size: 11.8px; line-height: 1.32; }
 .trk .tx small { display: block; font-size: 10.5px; color: var(--fg-subtle); }
 .trk li.next .tx { color: var(--fg-subtle); }
+.trk li.bad .tx { color: var(--urgent); }
 
 /* chat */
 .chat-h { display: flex; align-items: center; gap: 9px; padding: 4px 16px 10px; border-bottom: 1px solid var(--line); }
@@ -247,7 +249,6 @@ a { color: inherit; }
 .today-order { margin-top: 2rem; border: 1px dashed var(--line-strong); border-radius: var(--radius-card); padding: 1.1rem 1.2rem; display: grid; gap: 0.7rem; }
 .today-order ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .today-order li { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.3rem 0.55rem; border-radius: 6px; background: var(--bg-raised); }
-.today-order li:last-child { background: var(--urgent-soft); color: var(--urgent); }
 .today-order p { font-size: 0.92rem; color: var(--fg-subtle); }
 .moment-ui { display: grid; gap: 1rem; justify-items: center; }
 .tabs { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem; padding: 0.25rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-raised); max-width: 100%; }
@@ -441,8 +442,8 @@ footer.foot code { font-size: 0.8rem; }
             <div class="hold"><b>Plan B on hold:</b> a family hotel room for tonight, if it can't be fixed today.</div>
             <div class="nextup"><span>Next update by 13:00</span><span class="btn">Message us</span></div>
           </div>
-          <div class="acc"><div><div class="mono"><span class="dot"></span>Promises</div><div class="t">Our promises to you · 3</div></div><span class="chev"></span></div>
           <div class="acc"><div><div class="mono"><span class="dot"></span>Access</div><div class="t">Access my apartment</div></div><span class="chev"></span></div>
+          <div class="acc"><div><div class="mono"><span class="dot"></span>Promises</div><div class="t">Our promises to you · 3</div></div><span class="chev"></span></div>
         </div>
       </div>
     </div>
@@ -546,8 +547,8 @@ footer.foot code { font-size: 0.8rem; }
   <div class="wrap">
     <div class="sec-head">
       <span class="eyebrow mono"><span class="dot"></span>Built on what exists</span>
-      <h2 class="sec-title" id="h-alive">The page rearranges itself around the guest's moment</h2>
-      <p class="lead">Today every guest sees the same page in the same order, whether they are happy or freezing. Help is the last card. The new page puts the guest's current moment on top.</p>
+      <h2 class="sec-title" id="h-alive">One card on top for the guest's moment. Everything else stays put.</h2>
+      <p class="lead">Today every guest sees the same page, whether they are happy or freezing, and help is the last card. The new page keeps Arbio's header and section order, and adds one card on top that always answers: what's happening, what's next, and when. Every moment uses the same card. Only the words change.</p>
     </div>
     <div class="alive">
       <div>
@@ -564,9 +565,9 @@ footer.foot code { font-size: 0.8rem; }
           </table>
         </div>
         <div class="today-order">
-          <span class="mono muted">Today: one order for every guest, every moment</span>
+          <span class="mono muted">Kept from today: Arbio's order, for every guest</span>
           <ol><li>Access</li><li>Parking</li><li>Upgrade your stay</li><li>Things to know</li><li>Reservation</li><li>Payment</li><li>Get help</li></ol>
-          <p>The page looks the same for a guest locked out at midnight as for one booking a towel change.</p>
+          <p>New is one card above it, in the same layout at every moment: topic and status, title, steps with times, the next step and one button. Lifeline and the phone call are the only full-screen exceptions.</p>
         </div>
       </div>
 
@@ -587,20 +588,22 @@ footer.foot code { font-size: 0.8rem; }
               <div class="sb"><span>09:31</span><span class="batt">41%<i style="--lvl:.41"></i></span></div>
               <div class="scr">
                 <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">DE</span><span class="avatar">EB</span></span></div>
-                <span class="p-eyebrow">Arriving today</span>
+                <span class="p-eyebrow">Anreise heute</span>
                 <div class="p-title">Hofgarten Top 7</div>
-                <div class="p-sub">Hofgartengasse 12, Wien · 2nd floor</div>
+                <div class="p-sub">Hofgartengasse 12, Wien · 2. Stock</div>
                 <div class="card">
-                  <div class="card-h"><span class="mono"><span class="dot"></span>Ankunft</span><span class="mono">Live</span></div>
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Check-in</span><span class="bdg">Live</span></div>
                   <div class="card-t">Fertig gegen 14:00</div>
-                  <div class="progress"><span class="on"></span><span class="now"></span><span></span></div>
-                  <div class="prog-l"><span>Gäste bis 12:00</span><span>Reinigung ×2</span><span>Fertig ~14:00</span></div>
-                  <p style="font-size:11.5px">Wir schreiben Ihnen, sobald die Wohnung sauber ist. Dann funktioniert Ihr Code sofort.</p>
-                  <span class="btn lime full">Haustiergebühr zahlen · 40 €</span>
-                  <span class="btn o full">Warten mit Hund: Tipps am Hbf</span>
+                  <ol class="trk">
+                    <li><span class="st now"></span><span class="tm">12:00</span><span class="tx">Vorherige Gäste reisen ab</span></li>
+                    <li class="next"><span class="st"></span><span class="tm">12:00</span><span class="tx">Reinigung<small>Zwei Reinigungskräfte</small></span></li>
+                    <li class="next"><span class="st"></span><span class="tm">~14:00</span><span class="tx">Fertig, Ihr Code gilt</span></li>
+                  </ol>
+                  <div class="hold"><b>Noch offen:</b> Haustiergebühr 40 €. Gepäck: Hauptbahnhof, 6–22 Uhr.</div>
+                  <div class="nextup"><span>Wir melden uns, sobald es sauber ist</span><span class="btn lime">40 € zahlen</span></div>
                 </div>
-                <div class="acc"><div><div class="mono"><span class="dot"></span>Access</div><div class="t">Ihr Code · ab ca. 14:00</div></div><span class="chev"></span></div>
-                <div class="acc"><div><div class="mono"><span class="dot"></span>Essentials</div><div class="t">Gepäck: Hauptbahnhof, 6–22 Uhr</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Zugang</div><div class="t">Zugang zur Wohnung</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Wissenswertes</div><div class="t">Gut zu wissen</div></div><span class="chev"></span></div>
               </div>
             </div>
 
@@ -609,20 +612,23 @@ footer.foot code { font-size: 0.8rem; }
               <div class="sb"><span>23:44</span><span class="batt low">9%<i style="--lvl:.09"></i></span></div>
               <div class="scr">
                 <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">EN</span><span class="avatar">DO</span></span></div>
-                <span class="p-eyebrow">Check-in tonight</span>
+                <span class="p-eyebrow">Arriving tonight</span>
                 <div class="p-title">Lindenhof Studio 11</div>
-                <div class="p-sub">Front building, 1st floor, door on the left</div>
+                <div class="p-sub">Lindenhofer Str. 38 · front building, 1st floor</div>
                 <div class="card">
-                  <div class="card-h"><span class="mono"><span class="dot"></span>How to get in</span><span class="mono">Works offline</span></div>
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Check-in</span><span class="bdg">Works offline</span></div>
+                  <div class="card-t">Your way in, door by door</div>
                   <div class="big-code" aria-label="Your code 8 3 3 4 4 5">833445</div>
                   <ol class="trk">
-                    <li><span class="st done"></span><span class="tm">23:41</span><span class="tx">Courtyard gate<small>Next to the bakery</small></span></li>
-                    <li><span class="st done"></span><span class="tm">23:44</span><span class="tx">Front building door<small>First door on the left</small></span></li>
+                    <li><span class="st done"></span><span class="tm">23:41</span><span class="tx">Courtyard gate</span></li>
+                    <li><span class="st done"></span><span class="tm">23:44</span><span class="tx">Front building door</span></li>
                     <li><span class="st now"></span><span class="tm">Now</span><span class="tx">Apartment 11<small>Code on the keypad, then ✓</small></span></li>
                   </ol>
+                  <div class="hold"><b>Heads-up:</b> heating is off in the building until Monday. A heater is ready in your studio.</div>
+                  <div class="nextup"><span>If a door doesn't open, this page helps you right there</span><span class="btn">Message us</span></div>
                 </div>
-                <div class="hold"><b>Heads-up:</b> the building's heating is off until Monday. There's an electric heater ready in your studio.</div>
-                <div class="acc"><div><div class="mono"><span class="dot"></span>Lifeline</div><div class="t">Door won't open? Plan B</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Access</div><div class="t">Access my apartment</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Essentials</div><div class="t">Things to know</div></div><span class="chev"></span></div>
               </div>
             </div>
 
@@ -633,20 +639,20 @@ footer.foot code { font-size: 0.8rem; }
                 <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">EN</span><span class="avatar">HL</span></span></div>
                 <span class="p-eyebrow">Your stay · night 8 of 12</span>
                 <div class="p-title">Kanalblick 1.2</div>
-                <div class="p-sub">Work and Stay · ground floor</div>
+                <div class="p-sub">Am Kanalbogen 7 · ground floor</div>
                 <div class="card">
-                  <div class="card-h"><span class="mono"><span class="dot"></span>Open · Internet</span><span class="sev">High</span></div>
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Internet</span><span class="bdg">High · on it</span></div>
                   <div class="card-t">Line outage in your area</div>
                   <ol class="trk">
-                    <li><span class="st done"></span><span class="tm">08:54</span><span class="tx">Diagnosed from your photo<small>The fibre line is down, not your router</small></span></li>
-                    <li><span class="st done"></span><span class="tm">10:50</span><span class="tx">Provider confirms the outage<small>Area 12047 · fix expected 13:00</small></span></li>
+                    <li><span class="st done"></span><span class="tm">08:54</span><span class="tx">Diagnosed from your photo<small>The line is down, not your router</small></span></li>
+                    <li><span class="st done"></span><span class="tm">10:50</span><span class="tx">Provider confirms the outage<small>Fix expected 13:00</small></span></li>
                     <li class="next"><span class="st"></span><span class="tm">~13:00</span><span class="tx">Back online</span></li>
-                    <li class="next"><span class="st"></span><span class="tm">—</span><span class="tx">You confirm it works</span></li>
                   </ol>
                   <div class="hold"><b>For today:</b> the mobile data you use is on us.</div>
                   <div class="nextup"><span>Next update by 13:15</span><span class="btn">Message us</span></div>
                 </div>
-                <div class="acc"><div><div class="mono"><span class="dot"></span>Support</div><div class="t">Chat with the front desk</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Access</div><div class="t">Access my apartment</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Essentials</div><div class="t">Things to know</div></div><span class="chev"></span></div>
               </div>
             </div>
 
@@ -657,17 +663,20 @@ footer.foot code { font-size: 0.8rem; }
                 <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">DE</span><span class="avatar">MH</span></span></div>
                 <span class="p-eyebrow">Check-out heute</span>
                 <div class="p-title">Hofgarten Top 7</div>
-                <div class="p-sub">Hofgartengasse 12, Wien</div>
+                <div class="p-sub">Hofgartengasse 12, Wien · 2. Stock</div>
                 <div class="card">
-                  <div class="card-h"><span class="mono"><span class="dot"></span>Check-out</span><span class="mono">Live aus dem Putzplan</span></div>
-                  <div class="slot"><span>10:00<small>Standard</small></span><span class="r">Gebucht</span></div>
-                  <div class="slot pick"><span>Bis 12:00<small>Heute kostenlos · Code wird verlängert</small></span><span class="r">Wählen</span></div>
-                  <div class="slot no"><span>13:00<small>Nicht möglich, die nächste Familie kommt</small></span><span class="r">—</span></div>
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Check-out</span><span class="bdg">Live aus dem Putzplan</span></div>
+                  <div class="card-t">Wann möchten Sie abreisen?</div>
+                  <ol class="trk">
+                    <li class="next"><span class="st"></span><span class="tm"></span><span class="tx">10:00<small>Wie gebucht</small></span></li>
+                    <li><span class="st now"></span><span class="tm"></span><span class="tx">Bis 12:00<small>Heute kostenlos · Code wird verlängert</small></span></li>
+                    <li class="bad"><span class="st bad"></span><span class="tm"></span><span class="tx">13:00<small>Nicht möglich, die nächste Familie kommt</small></span></li>
+                  </ol>
+                  <div class="hold"><b>Vor dem Gehen:</b> Fenster schließen · Licht aus · Tür zuziehen</div>
+                  <div class="nextup"><span>Andere Zeiten: im Chat fragen</span><span class="btn lime">Bis 12:00 wählen</span></div>
                 </div>
-                <div class="card">
-                  <div class="card-h"><span class="mono"><span class="dot"></span>Vor dem Gehen</span></div>
-                  <ul class="ticks"><li>Fenster schließen</li><li>Licht ausschalten</li><li>Tür zuziehen, sie sperrt von selbst</li></ul>
-                </div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Zugang</div><div class="t">Zugang zur Wohnung</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Wissenswertes</div><div class="t">Gut zu wissen</div></div><span class="chev"></span></div>
               </div>
             </div>
 
@@ -678,22 +687,25 @@ footer.foot code { font-size: 0.8rem; }
                 <div class="appbar"><span class="wm">Arbio</span><span class="r"><span class="chip">EN</span><span class="avatar">OG</span></span></div>
                 <span class="p-eyebrow">Stay ended 14 Nov</span>
                 <div class="p-title">Lindenhof Loft 31</div>
-                <div class="p-sub">10–14 Nov · 4 nights</div>
+                <div class="p-sub">Lindenhofer Str. 38 · back building, 3rd floor</div>
                 <div class="card">
-                  <div class="card-h"><span class="mono"><span class="dot"></span>Our promises to you</span></div>
-                  <div class="mini-row"><span>Technician next morning</span><span class="kept">Kept</span></div>
-                  <div class="mini-row"><span>Heater the same evening</span><span class="kept">Kept</span></div>
-                  <div class="mini-row"><span><b style="font-weight:600">Gesture for the cold night</b><br><span class="subtle" style="font-size:10.5px">We were late with this one. Sorry.</span></span><span class="sev">Today</span></div>
-                  <div class="hold"><b>Our offer:</b> one night back, 121 €, for the cold night and the morning spent waiting.</div>
-                  <span class="btn lime full">Accept · refund in 3–5 days</span>
-                  <span class="btn o full">Talk to a person</span>
+                  <div class="card-h"><span class="mono"><span class="dot"></span>Promise</span><span class="sev">Late</span></div>
+                  <div class="card-t">Gesture for the cold night</div>
+                  <ol class="trk">
+                    <li><span class="st done"></span><span class="tm">12 Nov</span><span class="tx">We promised a gesture<small>Due 19 Nov. We missed it. Sorry.</small></span></li>
+                    <li><span class="st done"></span><span class="tm">08:29</span><span class="tx">Offer approved</span></li>
+                    <li><span class="st now"></span><span class="tm"></span><span class="tx">Your choice</span></li>
+                  </ol>
+                  <div class="hold"><b>Our offer:</b> one night back, €121, for the cold night and the morning spent waiting.</div>
+                  <div class="nextup"><span>Refund in 3–5 days</span><span class="btn lime">Accept</span></div>
                 </div>
-                <div class="acc"><div><div class="mono"><span class="dot"></span>Then</div><div class="t">How was your stay?</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Access</div><div class="t">Access my apartment</div></div><span class="chev"></span></div>
+                <div class="acc"><div><div class="mono"><span class="dot"></span>Essentials</div><div class="t">Things to know</div></div><span class="chev"></span></div>
               </div>
             </div>
           </div>
         </div>
-        <p class="moment-cap" id="moment-cap">Henrik, 10:52. The open problem sits at the top, with its next update time. Help is the second card, not the last.</p>
+        <p class="moment-cap" id="moment-cap">Henrik, 10:52. The open problem sits on top, in the same card as every other moment, with its next update time.</p>
       </div>
     </div>
   </div>
@@ -757,7 +769,7 @@ footer.foot code { font-size: 0.8rem; }
         <span class="mono muted">Instant Stay Changes</span>
         <h3>Yes or no, with a price, now</h3>
         <p>Late check-out, early check-in, extensions and extras, priced and confirmed in seconds from the live cleaning plan and calendar. Business guests get a quote PDF for their company.</p>
-        <div class="demo"><div class="slot pick"><span>Until 12:00<small>Free today</small></span><span class="r">Choose</span></div><div class="slot no"><span>13:00<small>Next family arrives</small></span><span class="r">—</span></div></div>
+        <div class="demo"><ol class="trk"><li><span class="st now"></span><span class="tm"></span><span class="tx">Until 12:00<small>Free today</small></span></li><li class="bad"><span class="st bad"></span><span class="tm"></span><span class="tx">13:00<small>Next family arrives</small></span></li></ol></div>
         <span class="src">In the data: Hoffmann · Berger · Arjun</span>
       </article>
       <article class="feat">
@@ -1264,7 +1276,7 @@ footer.foot code { font-size: 0.8rem; }
   var caps = {
     before: "Emma Berger, 09:31, waiting at the station with a 4-year-old and a dog. An honest ready time, the unpaid pet fee, and a ping when it's clean.",
     arrival: "Daniel, 23:44. The code is huge, the doors tick off as he passes them, and Plan B is one tap away. It works without data roaming.",
-    problem: "Henrik, 10:52. The open problem sits at the top, with its next update time. Help is the second card, not the last.",
+    problem: "Henrik, 10:52. The open problem sits on top, in the same card as every other moment, with its next update time.",
     departure: "The Hoffmanns, 08:41. Late check-out comes live from the cleaning plan: 12:00 is free today, 13:00 is honestly not possible.",
     after: "Owen, after his stay. Open promises come before the survey. Closure first, then “how was it?”."
   };

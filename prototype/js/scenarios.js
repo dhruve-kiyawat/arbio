@@ -312,7 +312,7 @@ window.FDScenarios = (function () {
           branches: {
             accept: [{ agent: { text: "Thank you, Owen. The €121 is on its way to your card (3–5 days). Thanks for telling us, and sorry again for the cold night.", final: true },
               calls: [["issue_refund", "€121 → rsv-4008fed7aa7f · FinOps queue"], ["close_case", "Promise kept 28 Nov · linked to the Loft 31 boiler incident"]],
-              apply: function (st) { var p = st.promises.find(function (x) { return x.text === "Gesture for the cold night"; }); p.state = "kept"; p.due = "kept 28 Nov"; st.offer = { kind: "refund", amount: "€121", state: "on its way" }; } }],
+              apply: function (st) { var p = st.promises.find(function (x) { return x.text === "Gesture for the cold night"; }); p.state = "kept"; p.due = "kept 28 Nov"; st.offer = { kind: "refund", amount: "€121", state: "on its way", at: st.clock.time }; } }],
             talk: [{ agent: { text: "Of course. Priya from Guest Experience will call you on Monday at 09:00. She has the full history, so you won't need to repeat anything.", nx: "Call on Monday at 09:00" },
               calls: [["handover_to_human", "Priya Menon (Guest Experience) · Mon 09:00 · brief written"]],
               apply: function (st) { var p = st.promises.find(function (x) { return x.text === "Gesture for the cold night"; }); p.owner = "Priya"; p.due = "Mon 09:00"; } }]

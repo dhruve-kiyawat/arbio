@@ -21,10 +21,11 @@ html.fd-framed, html.fd-framed * { scrollbar-width: none; }
 html.fd-framed::-webkit-scrollbar, html.fd-framed ::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .fd-mono { font-family: var(--ark-font-mono); font-size: 0.6875rem; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.2; }
 
-/* ---------- hero (compact when something is happening) ---------- */
+/* ---------- header: one layout for every guest and every moment ---------- */
 .fd-hero-compact { padding-top: 0.25rem; display: flex; flex-direction: column; gap: 0.6rem; }
 .fd-hero-compact h1 { font-family: var(--ark-font-display); font-weight: 400; font-size: 2.25rem; line-height: 1; letter-spacing: -0.03em; }
-.fd-hero-compact .addr { color: var(--ark-text-muted); font-size: 0.875rem; }
+.fd-hero-compact .address-row { margin-top: 0; align-items: center; }
+.fd-hero-compact .addr { color: var(--ark-text-muted); font-size: 0.875rem; flex: 1; min-width: 0; }
 @media (min-width: 640px) { .fd-hero-compact { padding-top: 3rem; } .fd-hero-compact h1 { font-size: 3.5rem; } }
 
 /* ---------- the "now" region ---------- */
@@ -65,6 +66,13 @@ html.fd-framed::-webkit-scrollbar, html.fd-framed ::-webkit-scrollbar { display:
 .fd-hold { font-size: 0.85rem; line-height: 1.4; padding: 0.65rem 0.8rem; border-radius: 0.75rem; border: 1px dashed var(--ark-divider-strong); }
 .fd-hold b { font-weight: 600; }
 .fd-next { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; color: var(--ark-text-subtle); }
+.fd-next > .fd-mono { flex: 1; min-width: 8rem; line-height: 1.35; }
+.fd-next > .fd-mono:empty { display: none; }
+.fd-next > .fd-btn:only-child { margin-left: auto; }
+
+/* the same card, compact, when it appears inside the chat */
+.fd-card--inline { background: transparent; box-shadow: inset 0 0 0 1px var(--ark-divider-medium); border-radius: 1rem; padding: 0.8rem; gap: 0.6rem; align-self: stretch; animation: fd-pop 0.25s var(--ark-ease-out); }
+.fd-card--inline .fd-card__title { font-size: 1rem; }
 
 /* buttons */
 .fd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.25rem; padding: 0.45rem 0.95rem; border-radius: 9999px; font-family: var(--ark-font-mono); font-size: 0.75rem; letter-spacing: 0.03em; text-transform: uppercase; background: var(--ark-background-inverse); color: var(--ark-text-inverse); cursor: pointer; transition: box-shadow 0.15s var(--ark-ease); }
@@ -74,33 +82,10 @@ html.fd-framed::-webkit-scrollbar, html.fd-framed ::-webkit-scrollbar { display:
 .fd-btn--lime { background: var(--ark-brand); color: #121212; }
 .fd-btn--full { width: 100%; min-height: 2.75rem; }
 
-/* readiness + arrival */
-.fd-progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.fd-progress span { height: 4px; border-radius: 2px; background: var(--ark-divider-strong); }
-.fd-progress span.on { background: var(--ark-text-default); }
-.fd-progress span.now { background: var(--ark-brand); box-shadow: 0 0 0 1px var(--ark-divider-strong); }
-.fd-progress-l { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; color: var(--ark-text-muted); }
-.fd-progress-l span:nth-child(2) { text-align: center; } .fd-progress-l span:nth-child(3) { text-align: right; }
-.fd-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; font-size: 0.875rem; }
-.fd-checks li { display: flex; gap: 0.5rem; align-items: center; }
-.fd-checks li::before { content: ""; width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1.4px var(--ark-divider-strong); flex: none; }
-.fd-checks.done li::before { background: var(--ark-text-default); box-shadow: none; }
+/* the one big value a card may show (a code, an amount) */
 .fd-code { font-family: var(--ark-font-mono); font-size: 2.4rem; letter-spacing: 0.14em; line-height: 1; font-variant-numeric: slashed-zero; }
 .fd-code small { display: block; font-size: 0.6875rem; letter-spacing: 0.03em; color: var(--ark-text-muted); margin-bottom: 0.45rem; }
-.fd-welcome { border-radius: 0.9rem; background: var(--ark-brand); color: #121212; padding: 0.8rem 0.9rem; font-size: 0.9rem; line-height: 1.4; }
 
-/* check-out slots */
-.fd-slots { display: grid; gap: 0.45rem; }
-.fd-slot { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; text-align: left; padding: 0.7rem 0.85rem; border-radius: 0.8rem; border: 1px solid var(--ark-divider-strong); cursor: pointer; background: transparent; color: inherit; }
-.fd-slot b { display: block; font-weight: 500; font-size: 0.95rem; }
-.fd-slot small { display: block; font-size: 0.8rem; color: var(--ark-text-subtle); }
-.fd-slot .r { font-family: var(--ark-font-mono); font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
-.fd-slot--pick { background: var(--ark-brand); color: #121212; border-color: transparent; }
-.fd-slot--pick small { color: #121212; opacity: 0.75; }
-.fd-slot--chosen { background: var(--ark-background-inverse); color: var(--ark-text-inverse); border-color: transparent; }
-.fd-slot--chosen small { color: var(--ark-text-inverse); opacity: 0.7; }
-.fd-slot--no { opacity: 0.5; cursor: not-allowed; }
-.fd-slot:disabled { cursor: default; }
 
 /* promises */
 .fd-promises { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
@@ -108,11 +93,6 @@ html.fd-framed::-webkit-scrollbar, html.fd-framed ::-webkit-scrollbar { display:
 .fd-promises li:first-child { border-top: 0; padding-top: 0; }
 .fd-promises small { display: block; font-family: var(--ark-font-mono); font-size: 0.625rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ark-text-muted); margin-top: 2px; }
 
-/* heads-up banner */
-.fd-banner { display: grid; grid-template-columns: auto 1fr; gap: 0.7rem; align-items: start; border-radius: var(--ark-radius-card); padding: 0.9rem 1rem; box-shadow: inset 0 0 0 1px var(--ark-divider-medium); }
-.fd-banner b { display: block; font-weight: 500; font-size: 0.95rem; }
-.fd-banner p { font-size: 0.875rem; color: var(--ark-text-subtle); line-height: 1.4; margin-top: 0.15rem; }
-.fd-banner .fd-badge { margin-top: 2px; }
 
 /* live equipment */
 .fd-eq { display: flex; justify-content: space-between; gap: 0.75rem; align-items: baseline; }
