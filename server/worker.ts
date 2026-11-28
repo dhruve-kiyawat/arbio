@@ -25,11 +25,13 @@ export async function tick(){
       try{
         if(job.kind==='analytics')await exportEvent(job.payload);
         else{
-          const recipient=await first(read(),`SELECT r.phone FROM cases c JOIN conversations v ON v.id=c.conversation_id
+          const recipient=await first(read(),`SELECT r.phone,c.unit_id FROM cases c JOIN conversations v ON v.id=c.conversation_id
             JOIN stays s ON s.id=v.stay_id JOIN reservations r ON r.id=s.reservation_id WHERE c.id=$1 AND c.consent AND s.departure>now()`,[job.payload.caseId]);
           if(recipient?.phone){
-            const link=process.env.PUBLIC_BASE_URL;
-            providerId=await sendServiceSms(recipient.phone,'Relay: There’s an update from guest care. Open your original stay link to read it.'+(link?' '+link:''),job.id);
+            const origin=process.env.PUBLIC_BASE_URL;
+            const link=origin?new URL('/guest/'+encodeURIComponent(recipient.unit_id),origin).toString():null;
+            const update=link?'Relay: There’s an update from guest care. '+link:'Relay: There’s an update from guest care. Open your original stay link to read it.';
+            providerId=await sendServiceSms(recipient.phone,update,job.id);
           }else next='skipped';
         }
       }catch{next=job.kind==='sms'?'unknown':'retry';}
