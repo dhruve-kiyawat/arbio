@@ -9,3 +9,4 @@ playwright-report/
 .DS_Store
 
 demo-video/.hyperframes/
+demo-video/relay-demo.mp4

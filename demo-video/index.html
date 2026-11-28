@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Relay for Arbio</title><script src="assets/gsap.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#25243d;color:#fff;font-family:system-ui,sans-serif}
+[data-composition-id]{position:relative;width:100%;height:100%;overflow:hidden;background:#25243d}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;padding:41px 64px 30px;background:linear-gradient(145deg,#282642,#292641 64%,#3c355d)}
+header,footer{display:flex;align-items:center;justify-content:space-between}
+header{height:49px}footer{height:38px;flex:none;margin-top:auto;border-top:1px solid #514967;color:#e2ddf3;font-size:28px}
+.section-label{color:#cef696;font-size:29px;font-weight:700}.brand{font-size:39px;font-weight:800;letter-spacing:-.08em}.brand>span{color:#d1f5a3}
+.scene-body{flex:1;min-height:0;display:grid;grid-template-columns:415px minmax(0,1fr);gap:36px;align-items:center}
+.description h1{font-size:56px;letter-spacing:-.055em;line-height:1.02;margin:0 0 20px;max-width:410px}
+.description p{font-size:30px;line-height:1.35;color:#e3dcf4;margin:0;max-width:380px}
+.product{min-width:0;display:grid;place-items:center;overflow:hidden;border-radius:18px;border:1px solid #726b91;background:#f6f6fa;box-shadow:0 20px 45px #14132455}
+.product img{width:100%;max-height:800px;object-fit:contain;display:block}
+.phone .scene-body{grid-template-columns:1fr 680px}.phone .description{padding-left:140px}.phone .product{width:355px;justify-self:start;border-radius:24px;border:5px solid #181729}.phone .product img{max-height:800px;object-fit:contain}
+</style></head><body>
+<div data-composition-id="relay-walkthrough" data-width="1920" data-height="1080" data-duration="120" data-fps="24">
+
+      <section class="clip scene" data-start="0" data-duration="13" data-track-index="1">
+        <header><span class="section-label">The first report</span><span class="brand">relay<span>.</span></span></header>
+        <div class="scene-body">
+          <div class="description"><h1>Room 204 loses Wi-Fi</h1><p>Maintenance has an open investigation.</p></div>
+          <div class="product" data-layout-allow-overflow><img src="captures/overview.png" alt="The first report product screen"></div>
+        </div>
+        <footer><span>Arbio · Hackathon walkthrough</span><span>Local demo · Synthetic data</span></footer>
+      </section>
+      <audio id="narration-overview" class="clip" data-start="0.4" data-duration="12.091" data-track-index="2" src="assets/overview.mp3"></audio>
+
+      <section class="clip scene" data-start="13" data-duration="20" data-track-index="1">
+        <header><span class="section-label">Teach it once</span><span class="brand">relay<span>.</span></span></header>
+        <div class="scene-body">
+          <div class="description"><h1>The operator teaches a rule</h1><p>Review, replay and publish the workflow.</p></div>
+          <div class="product" data-layout-allow-overflow><img src="captures/rule.png" alt="Teach it once product screen"></div>
+        </div>
+        <footer><span>Arbio · Hackathon walkthrough</span><span>Local demo · Synthetic data</span></footer>
+      </section>
+      <audio id="narration-rule" class="clip" data-start="13.4" data-duration="19.094" data-track-index="2" src="assets/rule.mp3"></audio>
+
+      <section class="clip scene phone" data-start="33" data-duration="13" data-track-index="1">
+        <header><span class="section-label">Guest help</span><span class="brand">relay<span>.</span></span></header>
+        <div class="scene-body">
+          <div class="description"><h1>Simple issues resolve in the conversation</h1><p>A verified guest gets the approved network name.</p></div>
+          <div class="product" data-layout-allow-overflow><img src="captures/self-service.png" alt="Guest help product screen"></div>
+        </div>
+        <footer><span>Arbio · Hackathon walkthrough</span><span>Local demo · Synthetic data</span></footer>
+      </section>
+      <audio id="narration-self-service" class="clip" data-start="33.4" data-duration="12.104" data-track-index="2" src="assets/self-service.mp3"></audio>
+
+      <section class="clip scene" data-start="46" data-duration="15" data-track-index="1">
+        <header><span class="section-label">Watch the building connect</span><span class="brand">relay<span>.</span></span></header>
+        <div class="scene-body">
+          <div class="description"><h1>Room 206 reports the same symptom</h1><p>Relay finds two reports on the same gateway.</p></div>
+          <div class="product" data-layout-allow-overflow><img src="captures/signal.png" alt="Watch the building connect product screen"></div>
+        </div>
+        <footer><span>Arbio · Hackathon walkthrough</span><span>Local demo · Synthetic data</span></footer>
+      </section>
+      <audio id="narration-signal" class="clip" data-start="46.4" data-duration="14.093" data-track-index="2" src="assets/signal.mp3"></audio>
+
+      <section class="clip scene" data-start="61" data-duration="16" data-track-index="1">
+        <header><span class="section-label">One shared repair</span><span class="brand">relay<span>.</span></span></header>
+        <div class="scene-body">
+          <div class="description"><h1>The existing task changes scope</h1><p>The Local team now owns the task for both units.</p></div>
+          <div class="product" data-layout-allow-overflow><img src="captures/linked.png" alt="One shared repair product screen"></div>
+        </div>
+        <footer><span>Arbio · Hackathon walkthrough</span><span>Local demo · Synthetic data</span></footer>
+      </section>
+      <audio id="narration-linked" class="clip" data-start="61.4" data-duration="15.105" data-track-index="2" src="assets/linked.mp3"></audio>
+
+      <section class="clip scene" data-start="77" data-duration="14" data-track-index="1">
+        <header><span class="section-label">Field work</span><span class="brand">relay<span>.</span></span></header>
+        <div class="scene-body">
+          <div class="description"><h1>Completing the repair releases the next task</h1><p>The worker checks connectivity in both apartments.</p></div>
+          <div class="product" data-layout-allow-overflow><img src="captures/field.png" alt="Field work product screen"></div>
+        </div>
+        <footer><span>Arbio · Hackathon walkthrough</span><span>Local demo · Synthetic data</span></footer>
+      </section>
+      <audio id="narration-field" class="clip" data-start="77.4" data-duration="13.101" data-track-index="2" src="assets/field.mp3"></audio>
+
+      <section class="clip scene" data-start="91" data-duration="17" data-track-index="1">
+        <header><span class="section-label">Independent recovery</span><span class="brand">relay<span>.</span></span></header>
+        <div class="scene-body">
+          <div class="description"><h1>204 is restored. 206 still needs help.</h1><p>A follow-up stays open for the affected guest.</p></div>
+          <div class="product" data-layout-allow-overflow><img src="captures/recovery.png" alt="Independent recovery product screen"></div>
+        </div>
+        <footer><span>Arbio · Hackathon walkthrough</span><span>Local demo · Synthetic data</span></footer>
+      </section>
+      <audio id="narration-recovery" class="clip" data-start="91.4" data-duration="12.152" data-track-index="2" src="assets/recovery.mp3"></audio>
+
+      <section class="clip scene" data-start="108" data-duration="12" data-track-index="1">
+        <header><span class="section-label">Operational history</span><span class="brand">relay<span>.</span></span></header>
+        <div class="scene-body">
+          <div class="description"><h1>See the outcome behind every case</h1><p>Measure guest reports and underlying incidents separately.</p></div>
+          <div class="product" data-layout-allow-overflow><img src="captures/insights.png" alt="Operational history product screen"></div>
+        </div>
+        <footer><span>Arbio · Hackathon walkthrough</span><span>Local demo · Synthetic data</span></footer>
+      </section>
+      <audio id="narration-insights" class="clip" data-start="108.4" data-duration="11.094" data-track-index="2" src="assets/insights.mp3"></audio>
+</div>
+<script>
+  const timeline = gsap.timeline({paused:true});
+  document.querySelectorAll('.scene').forEach(scene => {
+    const start = Number(scene.dataset.start);
+    const length = Number(scene.dataset.duration);
+    timeline.fromTo(scene.querySelector('.description'), {opacity:0, y:14}, {opacity:1, y:0, duration:0.5, ease:'power2.out'}, start);
+    timeline.fromTo(scene.querySelector('.product img'), {scale:1}, {scale:1.04, duration:length-0.05, ease:'none'}, start);
+  });
+  window.__timelines = window.__timelines || {};
+  window.__timelines['relay-walkthrough'] = timeline;
+</script></body></html>
