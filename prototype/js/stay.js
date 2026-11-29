@@ -20,7 +20,12 @@
       yourStay: "Your stay", yourTrip: "Your Trip", checkin: "Check-in", checkout: "Check-out",
       access: "Access", accessTitle: "Access My Apartment", accessSub: "All the information you need to enter",
       yourCode: "Your personal code · opens all doors", codeFrom: "Your code works from", codesFrom: "Your codes appear here from",
+      keyPointCode: "KeyPoint pickup code",
       accessEnded: "Your access ended on", accessEndedSub: "The codes no longer work. If you left something behind, message us.",
+      accessCancelled: "This reservation is cancelled.", accessCancelledSub: "Access details and door codes are not available for cancelled bookings. Message us if you think this is a mistake.",
+      accessInactive: "This reservation is no longer active.", accessInactiveSub: "Access details and door codes are not available. Message the front desk if you need help.",
+      accessUnpaid: "Payment is still pending for this reservation.", accessUnpaidSub: "Your access codes and check-in details appear here as soon as payment is confirmed.",
+      accessBlocked: "Access details are not currently available for this reservation.", accessBlockedSub: "Message the front desk if you need help with your booking.",
       backupHint: "Door won't open? This page gives you the backup key, right at the door.",
       buildingDoor: "Building door", keypadBells: "Keypad next to the bells", keypadBellsHash: "Keypad next to the bells, then #", keyBox: "Key box", keyBoxWhere: "Bike room, ground floor, right of the lift",
       share: "Share access instructions via SMS or email", parking: "Parking", parkingSub: "1 spot booked for your stay",
@@ -32,6 +37,9 @@
       essentials: "Essentials", thingsTitle: "Things To Know", thingsSub: "WiFi, what works in the flat, house rules",
       wifi: "WiFi details", wifiName: "WiFi name", wifiPw: "WiFi password", router: "Router",
       wifiBefore: "Your WiFi details appear here when check-in starts", wifiAfter: "Your stay has ended, so the WiFi details are no longer shown.",
+      wifiCancelled: "WiFi details are not available because this reservation is cancelled.",
+      wifiUnpaid: "Your WiFi details appear here once payment is confirmed and check-in starts.",
+      wifiUnavailable: "WiFi details are not currently available for this reservation.",
       inFlat: "In your apartment · live status", works: "Works", outOfOrder: "Out of order", onRequest: "On request",
       arrDep: "Arrival & Departure", arrivalAt: "Arrival at", departureAt: "Departure at", during: "During your stay",
       petsNo: "Pets: not allowed", petsYes: "Pets: one dog allowed, with a pet fee", smoking: "Smoking inside: not allowed", parties: "Parties and events: not allowed", quiet: "Quiet hours",
@@ -69,7 +77,12 @@
       yourStay: "Ihr Aufenthalt", yourTrip: "Ihre Reise", checkin: "Check-in", checkout: "Check-out",
       access: "Zugang", accessTitle: "Zugang zur Wohnung", accessSub: "Alles, was Sie zum Reinkommen brauchen",
       yourCode: "Ihr persönlicher Code · öffnet alle Türen", codeFrom: "Ihr Code gilt ab", codesFrom: "Ihre Codes erscheinen hier ab",
+      keyPointCode: "KeyPoint-Abholcode",
       accessEnded: "Ihr Zugang endete am", accessEndedSub: "Die Codes funktionieren nicht mehr. Haben Sie etwas vergessen? Schreiben Sie uns.",
+      accessCancelled: "Diese Buchung wurde storniert.", accessCancelledSub: "Zugangsdaten und Türcodes sind für stornierte Buchungen nicht verfügbar. Schreiben Sie uns, falls das ein Fehler ist.",
+      accessInactive: "Diese Buchung ist nicht mehr aktiv.", accessInactiveSub: "Zugangsdaten und Türcodes sind nicht verfügbar. Schreiben Sie der Rezeption, wenn Sie Hilfe brauchen.",
+      accessUnpaid: "Die Zahlung für diese Buchung ist noch offen.", accessUnpaidSub: "Ihre Zugangscodes und Check-in-Daten erscheinen hier, sobald die Zahlung bestätigt ist.",
+      accessBlocked: "Zugangsdaten sind für diese Buchung derzeit nicht verfügbar.", accessBlockedSub: "Schreiben Sie der Rezeption, wenn Sie Hilfe bei Ihrer Buchung brauchen.",
       backupHint: "Tür geht nicht auf? Diese Seite gibt Ihnen den Ersatzschlüssel, direkt an der Tür.",
       buildingDoor: "Haustür", keypadBells: "Tastenfeld neben den Klingeln", keypadBellsHash: "Tastenfeld neben den Klingeln, dann #", keyBox: "Schlüsselbox", keyBoxWhere: "Fahrradraum, Erdgeschoss, rechts vom Lift",
       share: "Zugangsdaten per SMS oder E-Mail teilen", parking: "Parken", parkingSub: "1 Platz für Ihren Aufenthalt gebucht",
@@ -81,6 +94,9 @@
       essentials: "Wissenswertes", thingsTitle: "Gut zu wissen", thingsSub: "WLAN, was in der Wohnung funktioniert, Hausregeln",
       wifi: "WLAN", wifiName: "WLAN-Name", wifiPw: "WLAN-Passwort", router: "Router",
       wifiBefore: "Ihre WLAN-Daten erscheinen hier, sobald der Check-in beginnt", wifiAfter: "Ihr Aufenthalt ist vorbei, deshalb zeigen wir die WLAN-Daten nicht mehr.",
+      wifiCancelled: "WLAN-Daten sind nicht verfügbar, da diese Buchung storniert wurde.",
+      wifiUnpaid: "Ihre WLAN-Daten erscheinen hier, sobald die Zahlung bestätigt ist und der Check-in beginnt.",
+      wifiUnavailable: "WLAN-Daten sind für diese Buchung derzeit nicht verfügbar.",
       inFlat: "In Ihrer Wohnung · Live-Status", works: "Funktioniert", outOfOrder: "Außer Betrieb", onRequest: "Auf Anfrage",
       arrDep: "Anreise & Abreise", arrivalAt: "Anreise ab", departureAt: "Abreise bis", during: "Während Ihres Aufenthalts",
       petsNo: "Haustiere: nicht erlaubt", petsYes: "Haustiere: ein Hund erlaubt, mit Gebühr", smoking: "Rauchen: nicht erlaubt", parties: "Partys: nicht erlaubt", quiet: "Ruhezeiten",
@@ -125,8 +141,10 @@
   /* ---------------------------------------------------------------- helpers */
   function $(s, r) { return (r || document).querySelector(s); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function safeToken(s) { return String(s == null ? "" : s).replace(/[^a-z0-9_-]/gi, ""); }
+  function escSafeBold(s) { return esc(s).replace(/&lt;b&gt;([\s\S]*?)&lt;\/b&gt;/g, "<b>$1</b>"); }
   function toast(msg) { var el = $("#fd-toast"); el.textContent = msg; el.setAttribute("data-show", "true"); clearTimeout(toast._t); toast._t = setTimeout(function () { el.setAttribute("data-show", "false"); }, 2400); }
-  function icon(name) { return '<img class="icon" src="assets/' + name + '.svg" alt="">'; }
+  function icon(name) { return '<img class="icon" src="assets/' + esc(name) + '.svg" alt="">'; }
   function eur(n) { return DATA.eur(n, lang).replace(/[.,]00(?= ?€|$)/, ""); }
 
   var PHOTOS = {
@@ -137,17 +155,53 @@
   function photoHtml(p) {
     if (!p) return "";
     if (typeof p === "string") return PHOTOS[p] || "";
-    if (p.dataUrl) return '<img src="' + esc(p.dataUrl) + '" alt="Your photo" style="display:block;width:100%;border-radius:0.85rem">';
+    if (p.dataUrl && /^data:image\//i.test(String(p.dataUrl))) return '<img src="' + esc(p.dataUrl) + '" alt="Your photo" style="display:block;width:100%;border-radius:0.85rem">';
     return "";
   }
 
+  /* Defense-in-depth gate matching FDData.stayWindow: never expose door PINs, keybox/pickup codes,
+     or Wi-Fi passwords outside an active paid stay window. */
+  function accessGate(st) {
+    var win = DATA.stayWindow(ctx, st);
+    var r = (ctx && ctx.r) || {};
+    var lc = r.lifecycleState;
+    var pay = r.paymentState;
+    var paid = Number(r.totalPaid || 0);
+    var phase = win && win.phase;
+    var reason = win && win.reason;
+
+    if (lc === "cancelled" || phase === "cancelled" || reason === "cancelled") {
+      return { win: win, status: "cancelled", allowed: false };
+    }
+    if (lc === "no_show" || lc === "expired" ||
+        phase === "no_show" || phase === "expired" ||
+        reason === "no_show" || reason === "expired") {
+      return { win: win, status: "inactive", allowed: false };
+    }
+    var hasCorporateInvoice = !!(r.operationalData && r.operationalData.invoiceTo);
+    var unpaidBlocked =
+      phase === "payment_required" || phase === "unpaid" ||
+      reason === "unpaid" || reason === "payment_required" || reason === "awaiting_charge" || reason === "payment_invalid" || reason === "charge_failed" ||
+      (DATA.isUnpaidBlocked ? DATA.isUnpaidBlocked(r) : (!hasCorporateInvoice && ((lc === "confirmed" || lc === "booked") && pay === "awaiting_charge" && paid <= 0))) ||
+      (!hasCorporateInvoice && (pay === "unpaid" || pay === "payment_invalid" || pay === "charge_failed"));
+    if (unpaidBlocked) {
+      return { win: win, status: "unpaid", allowed: false };
+    }
+    if (win && win.blocked) return { win: win, status: "blocked", allowed: false };
+    if (phase === "after") return { win: win, status: "after", allowed: false };
+    if (phase === "before") return { win: win, status: "before", allowed: false };
+    if (phase !== "during") return { win: win, status: "blocked", allowed: false };
+    return { win: win, status: "during", allowed: true };
+  }
+
   function buildingCodeNow(st) {
+    if (DATA.buildingCodeForDate) return DATA.buildingCodeForDate(ctx, st && st.clock && st.clock.day);
     if (!ctx.buildingCode) return null;
-    return st.clock.day >= "2026-12-01" && ctx.property.resourceId === "prp-2907a8a99479" ? "8124#" : ctx.buildingCode;
+    return st && st.clock && st.clock.day >= "2026-12-01" && ctx.property.resourceId === "prp-2907a8a99479" ? "8124#" : ctx.buildingCode;
   }
   function plural(n, one, many) { return n + " " + (n === 1 ? t(one) : t(many)); }
   function composition() {
-    var c = ctx.guest.composition, parts = [];
+    var c = (ctx.guest && ctx.guest.composition) || {}, parts = [];
     if (c.adults) parts.push(plural(c.adults, "adult", "adults"));
     if (c.children) parts.push(plural(c.children, "child", "children"));
     if (c.infants) parts.push(plural(c.infants, "infant", "infants"));
@@ -169,12 +223,13 @@
 
   /* ---------------------------------------------------------------- static build */
   function sectionShell(id, eyebrow, title, sub, open) {
-    return '<section class="ark-reservation-section" data-sec="' + id + '" data-accordion data-open="' + (open ? "true" : "false") + '">' +
-      '<button type="button" class="section-trigger ark-focusable" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="fd-panel-' + id + '">' +
+    var sid = esc(id);
+    return '<section class="ark-reservation-section" data-sec="' + sid + '" data-accordion data-open="' + (open ? "true" : "false") + '">' +
+      '<button type="button" class="section-trigger ark-focusable" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="fd-panel-' + sid + '">' +
       '<div class="section-head"><div class="section-head__text"><span class="section-eyebrow ark-t-mono-11uc">' + esc(eyebrow) + '</span>' +
       '<h3 class="section-title ark-t-display-20">' + esc(title) + '</h3><p class="section-subtitle ark-t-display-14">' + esc(sub) + '</p></div>' +
       '<span class="chevron" aria-hidden="true"><img class="ark-reservation-icon" src="assets/chevron.svg" width="20" height="20" alt=""></span></div></button>' +
-      '<div class="section-panel" id="fd-panel-' + id + '"' + (open ? "" : " inert") + '><div class="section-panel__inner"><div class="section-panel__pad" data-body></div></div></div></section>';
+      '<div class="section-panel" id="fd-panel-' + sid + '"' + (open ? "" : " inert") + '><div class="section-panel__inner"><div class="section-panel__pad" data-body></div></div></div></section>';
   }
   /* Collapsed panels are inert, so Tab skips the controls inside them. */
   function setOpen(sec, open) {
@@ -202,7 +257,7 @@
     });
     fillStatic();
     $("#fd-visual").innerHTML = mapSvg();
-    $("#fd-initials").textContent = (ctx.guest.firstName[0] + ctx.guest.lastName[0]).toUpperCase();
+    $("#fd-initials").textContent = ((((ctx.guest && ctx.guest.firstName) || "")[0] || "") + (((ctx.guest && ctx.guest.lastName) || "")[0] || "")).toUpperCase();
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
     $("#fd-input").placeholder = t("inputPh");
@@ -217,20 +272,22 @@
   }
 
   function mapSvg() {
-    var street = (ctx.address.street || "").toUpperCase();
+    var street = ((ctx.address && ctx.address.street) || "").toUpperCase();
+    var geo = ctx.address && ctx.address.geoLocation;
+    var query = geo && geo.lat != null && geo.lng != null ? encodeURIComponent(geo.lat + "," + geo.lng) : encodeURIComponent((ctx.address && ctx.address.fullAddress) || "");
     return '<div class="ark-card-carousel"><div class="ark-card-carousel__track"><div class="ark-card-carousel__slide">' +
       '<svg class="slide-art" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1200" height="600" fill="#ecece8"/><g fill="#e2e2dc"><rect x="40" y="30" width="230" height="150" rx="4"/><rect x="300" y="30" width="190" height="150" rx="4"/><rect x="520" y="30" width="250" height="110" rx="4"/><rect x="800" y="30" width="170" height="150" rx="4"/><rect x="1000" y="30" width="170" height="150" rx="4"/><rect x="40" y="215" width="160" height="160" rx="4"/><rect x="230" y="215" width="260" height="160" rx="4"/><rect x="520" y="175" width="250" height="200" rx="4"/><rect x="800" y="215" width="370" height="160" rx="4"/><rect x="40" y="410" width="300" height="160" rx="4"/><rect x="520" y="410" width="250" height="160" rx="4"/><rect x="800" y="410" width="190" height="160" rx="4"/></g><path d="M0 195 H1200 M0 392 H1200 M505 0 V600 M785 0 V600" stroke="#fff" stroke-width="16"/><path d="M-20 120 C 200 140, 380 60, 640 110 S 1000 90, 1220 150" stroke="#cfe0ee" stroke-width="22" fill="none"/><text x="560" y="188" font-family="ui-sans-serif, system-ui" font-size="15" fill="#8f8f88" letter-spacing="1">' + esc(street) + '</text><g transform="translate(645 300)"><circle r="38" fill="#ddf299" opacity="0.45"/><circle r="16" fill="#121212"/><circle r="6" fill="#ddf299"/></g></svg>' +
       '<span class="map-attribution ark-t-mono-11uc">© OpenStreetMap contributors © CARTO</span>' +
-      '<div class="map-content"><a class="ark-btn ark-btn-on-image ark-btn-lg ark-btn-pill ark-focusable map-cta" href="https://www.google.com/maps/search/?api=1&query=' + ctx.address.geoLocation.lat + "," + ctx.address.geoLocation.lng + '" target="_blank" rel="noopener">' + esc(t("openMaps")) + "</a></div></div></div></div>";
+      '<div class="map-content"><a class="ark-btn ark-btn-on-image ark-btn-lg ark-btn-pill ark-focusable map-cta" href="https://www.google.com/maps/search/?api=1&query=' + esc(query) + '" target="_blank" rel="noopener">' + esc(t("openMaps")) + "</a></div></div></div></div>";
   }
 
   function fillStatic() {
     var r = ctx.r;
-    var garage = (r.pricing.extras || []).some(function (e) { return /garage/i.test(e.name); });
+    var garage = ((r.pricing && r.pricing.extras) || []).some(function (e) { return /garage/i.test(e.name); });
     sectionEls.parking._skip = !garage;
 
     var payBadge = r.paymentState === "paid" ? t("paid") : r.paymentState === "partially_paid" ? t("partly") : t("pending");
-    var eta = r.guest.trip.estimatedArrivalTime;
+    var eta = r.guest && r.guest.trip && r.guest.trip.estimatedArrivalTime;
     var channel = { airbnbOfficial: "Airbnb", bookingcom: "Booking.com", expedia: "Expedia", homeaway: "Vrbo" }[r.channelName] || r.channelName;
     setBody("reservation",
       '<div class="label-icon mt-4">' + icon("person") + '<span class="lbl">' + esc(ctx.guest.fullName) + "</span></div>" +
@@ -249,7 +306,7 @@
     setBody("help", '<div class="help-grid">' + helpBtn("open-chat", t("msgDesk"), t("msgDeskD")) + helpBtn("call", t("callDesk"), t("callDeskD")) + helpBtn("report", t("report"), t("reportD")) + "</div>");
   }
   function helpBtn(act, title, d) {
-    return '<button type="button" class="ark-btn ark-btn-outline ark-btn-lg ark-focusable ark-reservation-help-action" data-act="' + act + '"><span style="min-width:0;flex:1"><span class="t">' + esc(title) + '</span><span class="d">' + esc(d) + '</span></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>';
+    return '<button type="button" class="ark-btn ark-btn-outline ark-btn-lg ark-focusable ark-reservation-help-action" data-act="' + esc(act) + '"><span style="min-width:0;flex:1"><span class="t">' + esc(title) + '</span><span class="d">' + esc(d) + '</span></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>';
   }
 
   /* ---------------------------------------------------------------- dynamic sections */
@@ -260,28 +317,65 @@
   }
 
   function fillAccess(st) {
-    var win = DATA.stayWindow(ctx, st), h = "";
-    if (win.phase === "after") {
+    var gate = accessGate(st), win = gate.win, h = "";
+    if (gate.status === "cancelled") {
+      setBody("access", '<p class="ark-t-display-16"><strong>' + esc(t("accessCancelled")) + '</strong></p><p class="ark-t-display-14 subtle mt-3">' + esc(t("accessCancelledSub")) + "</p>");
+      return;
+    }
+    if (gate.status === "inactive") {
+      setBody("access", '<p class="ark-t-display-16"><strong>' + esc(t("accessInactive")) + '</strong></p><p class="ark-t-display-14 subtle mt-3">' + esc(t("accessInactiveSub")) + "</p>");
+      return;
+    }
+    if (gate.status === "unpaid") {
+      setBody("access", '<p class="ark-t-display-16"><strong>' + esc(t("accessUnpaid")) + '</strong></p><p class="ark-t-display-14 subtle mt-3">' + esc(t("accessUnpaidSub")) + "</p>");
+      return;
+    }
+    if (gate.status === "blocked") {
+      setBody("access", '<p class="ark-t-display-16"><strong>' + esc(t("accessBlocked")) + '</strong></p><p class="ark-t-display-14 subtle mt-3">' + esc(t("accessBlockedSub")) + "</p>");
+      return;
+    }
+    if (gate.status === "after") {
       setBody("access", '<p class="ark-t-display-16">' + esc(t("accessEnded")) + " <strong>" + esc(DATA.fmtDate(ctx.r.departureDate, lang) + " · " + DATA.fmtTime(win.endTime, lang)) + '</strong>.</p><p class="ark-t-display-14 subtle mt-3">' + esc(t("accessEndedSub")) + "</p>");
       return;
     }
-    var during = win.phase === "during";
-    var personal = !!(ctx.personalCode && ctx.codes.length);
+    var during = gate.allowed;
+    var steps = ctx.steps || [];
+    var nonBackupSteps = steps.filter(function (s) { return !(s.lock && s.lock.classification === "backup"); });
+    var personal = !!(ctx.personalCode && ctx.codes && ctx.codes.length);
+    var kpCode = ctx.keyPointCode || ctx.pickupCode || null;
+    var isKeyPoint = !!(ctx.accessType === "key_locker" || kpCode || nonBackupSteps.some(function (s) { return s.lock && (s.lock.storageBrand === "KeyPoint" || s.lock.storageType === "locker"); }));
+    var loc = ctx.unit && ctx.unit.profile && ctx.unit.profile.locationInBuilding;
+
     if (personal) {
       h += during
         ? '<div class="fd-code"><small class="fd-mono">' + esc(t("yourCode")) + "</small>" + esc(ctx.personalCode) + "</div>"
         : '<p class="ark-t-display-16">' + esc(t("codeFrom")) + " <strong>" + esc(startLabel(win)) + "</strong>.</p>";
-      h += stepList(ctx.steps.filter(function (s) { return s.lock.classification !== "backup"; }).map(function (s) {
-        return [esc(s.name), (s.accessMethods[0] || {}).instructions || s.description || ""];
+      h += stepList(nonBackupSteps.map(function (s) {
+        return [esc(s.name), ((s.accessMethods && s.accessMethods[0]) || {}).instructions || s.description || ""];
       }));
-      if (ctx.steps.some(function (s) { return s.lock.classification === "backup"; })) h += '<p class="ark-t-display-14 subtle mt-5">' + esc(t("backupHint")) + "</p>";
+      if (steps.some(function (s) { return s.lock && s.lock.classification === "backup"; })) h += '<p class="ark-t-display-14 subtle mt-5">' + esc(t("backupHint")) + "</p>";
+    } else if (!buildingCodeNow(st) && !ctx.keyBoxNo && isKeyPoint) {
+      if (during && kpCode) {
+        h += '<div class="fd-code"><small class="fd-mono">' + esc(t("keyPointCode")) + "</small>" + esc(kpCode) + "</div>";
+      } else if (!during) {
+        h += '<p class="ark-t-display-16">' + esc(t("codesFrom")) + " <strong>" + esc(startLabel(win)) + "</strong>.</p>";
+      }
+      var kpRows = nonBackupSteps.map(function (s) {
+        return [esc(s.name), ((s.accessMethods && s.accessMethods[0]) || {}).instructions || s.description || ""];
+      });
+      if (!kpRows.length && (ctx.keyPointLocation || ctx.keyPointHours)) {
+        kpRows.push([esc(t("keyPointCode")), [ctx.keyPointLocation, ctx.keyPointHours].filter(Boolean).join(" · ")]);
+      }
+      if (loc) kpRows.push([esc(loc), ""]);
+      if (kpRows.length) h += stepList(kpRows);
     } else {
       var rows = [], bc = buildingCodeNow(st);
       if (bc) rows.push([esc(t("buildingDoor")) + (during ? " · <strong>" + esc(bc) + "</strong>" : ""), bc.indexOf("#") >= 0 ? t("keypadBells") : t("keypadBellsHash")]);
-      if (ctx.keyBoxNo) rows.push([esc(t("keyBox")) + " " + esc(ctx.keyBoxNo) + (during ? " · <strong>" + esc(ctx.keyBoxCode) + "</strong>" : ""), t("keyBoxWhere")]);
-      rows.push([esc(ctx.unit.profile.locationInBuilding), ""]);
+      if (ctx.keyBoxNo) rows.push([esc(t("keyBox")) + " " + esc(ctx.keyBoxNo) + (during && ctx.keyBoxCode ? " · <strong>" + esc(ctx.keyBoxCode) + "</strong>" : ""), t("keyBoxWhere")]);
+      else if (ctx.keyBoxCode) rows.push([esc(t("keyBox")) + (during ? " · <strong>" + esc(ctx.keyBoxCode) + "</strong>" : ""), t("keyBoxWhere")]);
+      if (loc) rows.push([esc(loc), ""]);
       if (!during) h += '<p class="ark-t-display-16">' + esc(t("codesFrom")) + " <strong>" + esc(startLabel(win)) + "</strong>.</p>";
-      h += stepList(rows);
+      if (rows.length) h += stepList(rows);
     }
     h += '<button type="button" class="ark-btn ark-btn-outline ark-btn-pill ark-btn-full ark-focusable mt-5" data-act="toast" data-msg="' + esc(t("toastSms")) + '">' + esc(t("share")) + "</button>";
     setBody("access", h);
@@ -294,14 +388,19 @@
   }
 
   function fillThings(st) {
-    var f = ctx.facts, win = DATA.stayWindow(ctx, st), h = '<div class="divided">';
+    var f = ctx.facts, gate = accessGate(st), win = gate.win, h = '<div class="divided">';
     h += '<div><p class="ark-t-mono-11uc subtle">' + esc(t("wifi")) + "</p>";
-    if (win.phase === "during") {
+    if (gate.allowed && f.wifi && f.wifi.ssid) {
       h += '<div class="stack-25"><div class="label-icon">' + icon("wifi") + '<span class="lbl">' + esc(t("wifiName")) + ": " + esc(f.wifi.ssid) + "</span></div>" +
-        '<div class="label-icon" style="column-gap:0.5rem"><div class="label-icon">' + icon("lock") + '<span class="lbl">' + esc(t("wifiPw")) + ": " + esc(f.wifi.password) + '</span></div><button type="button" class="copy-btn ark-focusable" data-copy="' + esc(f.wifi.password) + '" aria-label="Copy WiFi password"><img src="assets/copy.svg" alt=""></button></div>' +
-        '<p class="ark-t-display-14 subtle">' + esc(t("router")) + ": " + esc(f.wifi.router) + "</p></div>";
+        (f.wifi.password ? '<div class="label-icon" style="column-gap:0.5rem"><div class="label-icon">' + icon("lock") + '<span class="lbl">' + esc(t("wifiPw")) + ": " + esc(f.wifi.password) + '</span></div><button type="button" class="copy-btn ark-focusable" data-copy="' + esc(f.wifi.password) + '" aria-label="Copy WiFi password"><img src="assets/copy.svg" alt=""></button></div>' : "") +
+        (f.wifi.router ? '<p class="ark-t-display-14 subtle">' + esc(t("router")) + ": " + esc(f.wifi.router) + "</p>" : "") + "</div>";
     } else {
-      h += '<p class="ark-t-display-14 subtle mt-3">' + esc(win.phase === "before" ? t("wifiBefore") + " (" + startLabel(win) + ")." : t("wifiAfter")) + "</p>";
+      var wifiMsg = gate.status === "cancelled" ? t("wifiCancelled")
+        : gate.status === "unpaid" ? t("wifiUnpaid")
+        : gate.status === "before" ? t("wifiBefore") + " (" + startLabel(win) + ")."
+        : gate.status === "after" ? t("wifiAfter")
+        : t("wifiUnavailable");
+      h += '<p class="ark-t-display-14 subtle mt-3">' + esc(wifiMsg) + "</p>";
     }
     h += "</div>";
     var eq = f.equipment.filter(function (e) { return !/smoke/i.test(e.name) || e.status !== "operational"; });
@@ -363,18 +462,20 @@
     return badge(t(c.severity === "urgent" ? "urgent" : c.severity === "high" ? "high" : "medium"), c.severity === "urgent" ? "urgent" : "high");
   }
   function trk(rows) {
-    return '<ol class="fd-trk">' + rows.map(function (r) {
-      return '<li class="is-' + r.state + '"><span class="fd-st fd-st--' + r.state + '"></span><span class="tm">' + esc(r.at || "") + '</span><span class="tx">' + esc(r.label) + (r.sub ? "<small>" + esc(r.sub) + "</small>" : "") + "</span></li>";
+    return '<ol class="fd-trk">' + (rows || []).map(function (r) {
+      var cls = safeToken(r.state || "next") || "next";
+      return '<li class="is-' + cls + '"><span class="fd-st fd-st--' + cls + '"></span><span class="tm">' + esc(r.at || "") + '</span><span class="tx">' + esc(r.label) + (r.sub ? "<small>" + esc(r.sub) + "</small>" : "") + "</span></li>";
     }).join("") + "</ol>";
   }
-  /* The one card. c.note may hold markup written by us (scenarios); everything else is escaped. */
+  /* The one card. Plain-text c.note is always escaped; c.noteHtml is reserved for sanitized bold/internal builders. */
   function card(c, compact) {
     var h = '<article class="fd-card' + (c.alert ? " fd-card--alert" : "") + (compact ? " fd-card--inline" : "") + '"' + (c.id ? ' data-card="' + esc(c.id) + '"' : "") + ">";
-    h += '<div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(c.topic) + "</span>" + (c.badge ? '<span class="fd-badge fd-badge--' + c.badge.tone + '">' + esc(c.badge.text) + "</span>" : "") + "</div>";
+    h += '<div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(c.topic) + "</span>" + (c.badge ? '<span class="fd-badge fd-badge--' + safeToken(c.badge.tone) + '">' + esc(c.badge.text) + "</span>" : "") + "</div>";
     h += '<h3 class="fd-card__title">' + esc(c.title) + "</h3>";
     if (c.value) h += '<div class="fd-code">' + (c.valueLabel ? '<small class="fd-mono">' + esc(c.valueLabel) + "</small>" : "") + esc(c.value) + "</div>";
     if (c.steps && c.steps.length) h += trk(c.steps);
-    if (c.note) h += '<div class="fd-hold">' + c.note + "</div>";
+    if (c.noteHtml) h += '<div class="fd-hold">' + c.noteHtml + "</div>";
+    else if (c.note) h += '<div class="fd-hold">' + esc(c.note) + "</div>";
     if (c.next || c.action) h += '<div class="fd-next">' + (c.next ? '<span class="fd-mono">' + esc(c.next) + "</span>" : "") + (c.action ? '<button type="button" class="fd-btn' + (c.action.lime ? " fd-btn--lime" : "") + '" ' + c.action.attrs + ">" + esc(c.action.label) + "</button>" : "") + "</div>";
     return h + "</article>";
   }
@@ -383,7 +484,7 @@
 
   function caseCard(c, compact) {
     var done = c.status === "confirmed";
-    return card({ id: "case-" + c.id, topic: c.area, badge: sevBadge(c), title: c.title, steps: c.steps, note: c.hold,
+    return card({ id: "case-" + c.id, topic: c.area, badge: sevBadge(c), title: c.title, steps: c.steps, noteHtml: c.hold ? escSafeBold(c.hold) : null,
       next: compact ? t("livePage") : done ? t("closedNote") : c.nextUpdate ? t("nextUpdate") + " " + c.nextUpdate : "",
       action: compact || done ? null : msgAction() }, compact);
   }
@@ -395,12 +496,12 @@
   function readinessCard(r, st) {
     if (r.kind === "late") {
       return card({ id: "ready", topic: t("checkin"), badge: badge(t("ready"), "lime"), title: r.title,
-        steps: ctx.steps.filter(function (s) { return s.lock.classification !== "backup"; }).map(function (s) { return { state: "next", at: "", label: s.name, sub: firstSentence((s.accessMethods[0] || {}).instructions || s.description || "") }; }),
-        note: esc(r.text), next: t("codeFrom") + " " + startLabel(DATA.stayWindow(ctx, st)), action: msgAction() });
+        steps: (ctx.steps || []).filter(function (s) { return !(s.lock && s.lock.classification === "backup"); }).map(function (s) { return { state: "next", at: "", label: s.name, sub: firstSentence(((s.accessMethods && s.accessMethods[0]) || {}).instructions || s.description || "") }; }),
+        note: r.text, next: t("codeFrom") + " " + startLabel(DATA.stayWindow(ctx, st)), action: msgAction() });
     }
     return card({ id: "ready", topic: t("checkin"), badge: badge(t("live"), "high"), title: r.title,
-      steps: r.stages.map(function (s, i) { return { state: i < r.idx ? "done" : i === r.idx ? "now" : "next", at: "", label: s }; }),
-      note: r.items ? "<b>" + esc(t("readyFor")) + "</b> " + r.items.map(esc).join(" · ") : null, next: r.text, action: msgAction() });
+      steps: (r.stages || []).map(function (s, i) { return { state: i < r.idx ? "done" : i === r.idx ? "now" : "next", at: "", label: s }; }),
+      noteHtml: r.items ? "<b>" + esc(t("readyFor")) + "</b> " + r.items.map(esc).join(" · ") : null, next: r.text, action: msgAction() });
   }
   function checkoutCard(co, st) {
     var pending = st.pendingChoice && st.pendingChoice.id === co.choiceId;
@@ -409,11 +510,11 @@
     return card({ id: "checkout", topic: t("checkoutCard"), badge: badge(t("livePlan"), "high"),
       title: chosen ? t("checkoutAt", { t: chosen.label }) : t("checkoutQ"),
       steps: co.options.map(function (o) { return { state: o.state === "chosen" ? "done" : o.state === "no" ? "bad" : (o === pick && !chosen) ? "now" : "next", at: "", label: o.label, sub: o.sub }; }),
-      note: "<b>" + esc(t("beforeLeave")) + ":</b> " + co.checklist.map(esc).join(" · "),
+      noteHtml: "<b>" + esc(t("beforeLeave")) + ":</b> " + (co.checklist || []).map(esc).join(" · "),
       next: pending ? t("otherTimes") : "",
       action: pending && pick ? { label: t("chooseX", { x: pick.label }), attrs: 'data-choose="' + esc(pick.id) + '"', lime: true } : msgAction() });
   }
-  function bannerCard(b) { return card({ topic: t("headsUp"), badge: badge(t("new"), "lime"), title: b.title, note: esc(b.text) }); }
+  function bannerCard(b) { return card({ topic: t("headsUp"), badge: badge(t("new"), "lime"), title: b.title, note: b.text }); }
   function offerCard(o) {
     return card({ id: "offer", topic: t("refund"), badge: badge(t("onItsWay"), "ok"), title: o.amount,
       steps: [{ state: "done", at: o.at || "", label: t("refundApproved") }, { state: "now", at: "", label: t("refundOnWay") }, { state: "next", at: "", label: t("refundOnCard") }],
@@ -425,10 +526,10 @@
   }
 
   function renderNow(st) {
-    var h = "";
+    var h = "", gate = accessGate(st);
     // Order: what the guest is doing right now, then what they should know, then what's finished.
-    if (st.lifeline && st.lifeline.hidden) h += lifelineCard();
-    if (st.arrival) h += arrivalCard(st.arrival);
+    if (st.lifeline && st.lifeline.hidden && gate.allowed) h += lifelineCard();
+    if (st.arrival && gate.allowed) h += arrivalCard(st.arrival);
     if (st.readiness) h += readinessCard(st.readiness, st);
     st.cases.filter(function (c) { return c.status !== "confirmed"; }).forEach(function (c) { h += caseCard(c); });
     if (st.checkout) h += checkoutCard(st.checkout, st);
@@ -442,9 +543,10 @@
    * One header for every guest and every moment, and Arbio's own section order, always.
    * Only the cards above change; nothing below moves. */
   function renderHero(st) {
-    var addr = ctx.address.fullAddress;
+    var addr = (ctx.address && ctx.address.fullAddress) || "";
+    var loc = ctx.unit && ctx.unit.profile && ctx.unit.profile.locationInBuilding;
     setHtml($("#fd-hero"), '<header class="fd-hero-compact"><span class="ark-eyebrow ark-t-mono-12uc" style="align-self:flex-start">' + esc(st.eyebrow || t("yourStay")) + '</span><h1 class="balance">' + esc(ctx.name) + '</h1>' +
-      '<div class="address-row"><p class="addr">' + esc(addr) + " · " + esc(ctx.unit.profile.locationInBuilding) + '</p><button type="button" class="copy-btn ark-focusable" data-copy="' + esc(addr) + '" aria-label="Copy address"><img src="assets/copy.svg" alt=""></button></div></header>');
+      '<div class="address-row"><p class="addr">' + esc(addr) + (loc ? " · " + esc(loc) : "") + '</p><button type="button" class="copy-btn ark-focusable" data-copy="' + esc(addr) + '" aria-label="Copy address"><img src="assets/copy.svg" alt=""></button></div></header>');
     var win = DATA.stayWindow(ctx, st);
     setHtml($("#fd-dates"), '<div class="ark-reservation-date"><dt class="ark-t-mono-12uc muted">' + esc(t("checkin")) + '</dt><dd class="ark-t-display-24 date-value balance">' + esc(DATA.fmtDate(ctx.r.arrivalDate, lang)) + '</dd><dd class="ark-t-mono-12uc date-time">' + esc(DATA.fmtTime(ctx.r.checkInTime, lang)) + "</dd></div>" +
       '<div class="ark-reservation-date"><dt class="ark-t-mono-12uc muted">' + esc(t("checkout")) + '</dt><dd class="ark-t-display-24 date-value balance">' + esc(DATA.fmtDate(ctx.r.departureDate, lang)) + '</dd><dd class="ark-t-mono-12uc date-time">' + esc(DATA.fmtTime(win.endTime, lang)) + "</dd></div>");
@@ -481,7 +583,7 @@
   function cardHtml(c, st) {
     if (c.type === "choice") {
       var live = st.pendingChoice && st.pendingChoice.id === c.id && !c.chosen;
-      return '<div class="fd-inline">' + c.options.map(function (o) {
+      return '<div class="fd-inline">' + (c.options || []).map(function (o) {
         return '<button type="button" class="fd-opt" ' + (live ? 'data-choose="' + esc(o.id) + '"' : "disabled") + ' aria-pressed="' + (c.chosen === o.id) + '"><b>' + esc(o.label) + "</b>" + (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + "</button>";
       }).join("") + (c.heldUntil ? '<div class="fd-next fd-mono"><span>' + (c.chosen ? "✓" : esc(t("heldUntil")) + " " + esc(c.heldUntil)) + "</span></div>" : "") + "</div>";
     }
@@ -489,7 +591,7 @@
       var k = st.cases.find(function (x) { return x.id === c.caseId; });
       return k ? caseCard(k, true) : "";
     }
-    if (c.type === "howto") return '<div class="fd-inline"><div class="fd-howto">' + PHOTOS[c.photo] + "<span>" + esc(t("howto")) + "</span></div></div>";
+    if (c.type === "howto") return '<div class="fd-inline"><div class="fd-howto">' + (PHOTOS[c.photo] || "") + "<span>" + esc(t("howto")) + "</span></div></div>";
     return "";
   }
 
@@ -550,10 +652,10 @@
 
   function renderLifeline(st) {
     var el = $("#fd-lifeline");
-    if (!lifelineOpen(st)) { el.hidden = true; el._last = null; return; }
+    if (!lifelineOpen(st) || !accessGate(st).allowed) { el.hidden = true; el._last = null; return; }
     var L = st.lifeline;
     setHtml(el, '<div class="top"><span class="ark-eyebrow ark-t-mono-12uc">' + esc(t("lifeEyebrow")) + '</span><button type="button" class="fd-icon-btn" style="color:inherit" data-act="hide-lifeline" aria-label="' + esc(t("back")) + '"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>' +
-      "<h2>" + esc(t("lifeTitle")) + "</h2>" + (st.arrival ? trk(st.arrival.doors) : "") +
+      "<h2>" + esc(t("lifeTitle")) + "</h2>" + (st.arrival && st.arrival.doors ? trk(st.arrival.doors) : "") +
       '<ol class="fd-steps"><li><span>' + esc(t("life1")) + "</span></li><li><span>" + esc(t("life2")) + '<span class="fd-keycode"><span>' + (L.shown ? esc(L.code) : "●●●●") + "</span>" + (L.shown ? "" : '<button type="button" class="fd-btn fd-btn--lime" data-act="show-code">' + esc(t("showCode")) + "</button>") + "</span></span></li><li><span>" + esc(t("life3")) + "</span></li></ol>" +
       '<p class="fd-mono note">' + esc(t("lifeSms")) + "</p>" +
       '<div class="btns"><button type="button" class="fd-btn fd-btn--lime fd-btn--full" data-act="im-in">' + esc(t("imIn")) + '</button><button type="button" class="fd-btn fd-btn--outline fd-btn--full" data-act="call-me">' + esc(t("callMe")) + "</button></div>");
@@ -568,7 +670,7 @@
   function renderCall(st) {
     var el = $("#fd-call");
     if (!st.call) { el.hidden = true; el._last = null; clearInterval(callTick); callTick = null; return; }
-    var lines = st.call.lines.slice(-6).map(function (l) { return '<p class="' + (l.who === "guest" ? "g" : "a") + '"><span>' + esc(l.who === "guest" ? ctx.guest.firstName : "Front Desk") + "</span>" + esc(l.text) + "</p>"; }).join("");
+    var lines = (st.call.lines || []).slice(-6).map(function (l) { return '<p class="' + (l.who === "guest" ? "g" : "a") + '"><span>' + esc(l.who === "guest" ? ctx.guest.firstName : "Front Desk") + "</span>" + esc(l.text) + "</p>"; }).join("");
     var bars = [8, 16, 24, 12, 20, 9, 22, 14, 7, 18, 11].map(function (h, i) { return '<i style="height:' + h + "px;animation-delay:-" + (i * 0.1) + 's"></i>'; }).join("");
     el.setAttribute("data-status", st.call.status);
     setHtml(el, '<div class="who"><span class="av">A</span><b>Arbio Front Desk</b><span class="fd-mono" id="fd-call-status">' + esc(callStatus(st)) + '</span></div><div class="fd-wave" aria-hidden="true">' + bars + '</div><div class="fd-transcript">' + lines + '</div><p class="fd-mono ai-note">' + esc(t("aiNoteCall")) + '</p><div class="btns"><button type="button" class="cbtn" data-act="speaker" aria-pressed="' + !!st.call.speaker + '">' + esc(t("speaker")) + '</button><button type="button" class="cbtn cbtn--end" data-act="end-call"' + (st.call.status === "ended" ? " disabled" : "") + ">" + esc(t("end")) + "</button></div>");
@@ -726,7 +828,7 @@
   function devBar() {
     var bar = document.createElement("div");
     bar.className = "fd-dev";
-    bar.innerHTML = '<span>Demo</span><select aria-label="Scenario">' + window.FDScenarios.list.map(function (s) { return '<option value="' + s.id + '">' + s.situation + " · " + s.guest + "</option>"; }).join("") + '</select><button type="button">Next ▸</button>';
+    bar.innerHTML = '<span>Demo</span><select aria-label="Scenario">' + window.FDScenarios.list.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.situation) + " · " + esc(s.guest) + "</option>"; }).join("") + '</select><button type="button">Next ▸</button>';
     devSelect = bar.querySelector("select");
     devNext = bar.querySelector("button");
     devSelect.addEventListener("change", function (e) { loadScenario(e.target.value); });

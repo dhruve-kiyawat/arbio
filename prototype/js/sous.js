@@ -14,6 +14,7 @@
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var tok = function (s) { return String(s == null ? "" : s).replace(/[^a-z0-9_-]/gi, ""); };
   var strip = function (s) { return String(s == null ? "" : s).replace(/<[^>]*>/g, ""); };
   var hm = function (m) { return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
   var dur = function (m) { return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min"; };
@@ -272,19 +273,24 @@
 
   /* ---------- live link (Layer 1 → Sous) ---------- */
   function liveConnected() { return !!(S.live && Date.now() - S.liveSeen < 30000); }
+  function liveFirstName(L) { return String((L && L.guest) || "Guest").trim().split(/\s+/)[0] || "Guest"; }
+  function liveTime(L) { return (L && L.clock && L.clock.time) || ""; }
   function openLiveHandover(L) {
-    var hs = (L && L.handovers) || [];
+    var hs = (L && Array.isArray(L.handovers)) ? L.handovers : [];
+    var chat = (L && Array.isArray(L.chat)) ? L.chat : [];
     for (var j = hs.length - 1; j >= 0; j--) {
-      var h = hs[j], key = L.scenarioId + ":" + h.i + ":" + h.at;
+      var h = hs[j];
+      if (!h) continue;
+      var key = (L.scenarioId || "live") + ":" + (h.i != null ? h.i : j) + ":" + (h.at || "");
       if (S.replied[key]) continue;
-      var answered = L.chat.some(function (m) { return m.from === "human" && (m.day + m.at) >= (h.day + h.at); });
+      var answered = chat.some(function (m) { return m && m.from === "human" && ((m.day || "") + (m.at || "")) >= ((h.day || "") + (h.at || "")); });
       if (!answered) return Object.assign({ key: key }, h);
     }
     return null;
   }
   function liveNeeds(L) {
     if (!L) return null;
-    if (L.pending) return { k: "approval", key: "a:" + L.pending.key, t: "Approve: " + L.pending.title };
+    if (L.pending) return { k: "approval", key: "a:" + (L.pending.key || "pending"), t: "Approve: " + (L.pending.title || "request") };
     var h = openLiveHandover(L);
     if (h) return { k: "reply", key: "h:" + h.key, t: "Guest asked for a person" };
     return null;
@@ -298,21 +304,23 @@
     return "Front Desk is handling it";
   }
   function onSnapshot(m) {
-    var L = m.data;
-    if (S.live && S.live.scenarioId === L.scenarioId && L.log.length < S.liveLogLen) { S.replied = {}; S.approving = {}; } // restarted
+    var L = m && m.data;
+    if (!L || typeof L !== "object") return;
+    var logLen = Array.isArray(L.log) ? L.log.length : 0;
+    if (S.live && S.live.scenarioId === L.scenarioId && logLen < S.liveLogLen) { S.replied = {}; S.approving = {}; } // restarted
     var firstTime = !S.live;
-    S.live = L; S.liveSrc = m.from; S.liveSeen = Date.now(); S.liveLogLen = L.log.length;
+    S.live = L; S.liveSrc = m.from; S.liveSeen = Date.now(); S.liveLogLen = logLen;
     if (firstTime && !S.modeTouched) { S.mode = "fd"; toast("Visitor demo connected", "Sous switched to the world with Front Desk. Approvals and handovers from the guest's phone land here live."); }
     if (firstTime && S.sel !== "live" && S.tour == null) S.sel = "live";
     var need = liveNeeds(L);
     var nk = need ? need.key : null;
     if (nk && nk !== S.lastNeed) {
-      toast("Front Desk needs you · " + L.guest, need.t);
+      toast("Front Desk needs you · " + (L.guest || "Guest"), need.t);
       S.flash.live = true;
       if (S.tour == null) S.sel = "live";
     }
     S.lastNeed = nk;
-    if (L.pending) { /* still waiting */ } else Object.keys(S.approving).forEach(function (k) { if (S.approving[k] && !S.approvedAt[k]) S.approvedAt[k] = L.clock.time; });
+    if (L.pending) { /* still waiting */ } else Object.keys(S.approving).forEach(function (k) { if (S.approving[k] && !S.approvedAt[k]) S.approvedAt[k] = liveTime(L); });
     render();
   }
   function approveLive() {
@@ -320,7 +328,7 @@
     var who = String(L.pending.approver || "").split(" · ")[0] || "Lena Hartmann";
     S.approving[L.pending.key] = { title: L.pending.title, sc: L.scenarioId };
     BUS.post("sous.approve", { key: L.pending.key, who: who, to: S.liveSrc });
-    toast("Approved in one click", L.pending.title + " · Front Desk tells " + L.guest.split(" ")[0] + " right away.");
+    toast("Approved in one click", (L.pending.title || "Approval") + " · Front Desk tells " + liveFirstName(L) + " right away.");
     render();
   }
   function replyLive() {
@@ -329,13 +337,13 @@
     if (!text) return;
     S.replied[h.key] = true;
     BUS.post("sous.reply", { text: text, who: S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro", to: S.liveSrc });
-    toast("Sent to the guest's phone", "Your reply appears in " + L.guest.split(" ")[0] + "'s Front Desk chat, signed with your name.");
+    toast("Sent to the guest's phone", "Your reply appears in " + liveFirstName(L) + "'s Front Desk chat, signed with your name.");
     render();
   }
   function handoverDraft(L, h) {
-    var first = L.guest.split(" ")[0], me = S.agent === "Lena" ? "Lena" : "Tomás";
+    var first = liveFirstName(L), me = S.agent === "Lena" ? "Lena" : "Tomás";
     if (L.lang === "de") return "Hallo " + first + ", hier ist " + me + " aus dem Gäste-Team von Arbio. Ich habe Ihr Gespräch mit unserer Rezeption gelesen, Sie müssen nichts wiederholen. Ich kümmere mich jetzt persönlich darum und melde mich innerhalb von 15 Minuten mit einer Lösung.";
-    var line = /refund/i.test(h.detail) ? "About your refund: I'm checking it now, and you'll have a clear answer from me within 15 minutes." : "I'm taking this over personally. Tell me what would help most right now, and I'll sort it within 15 minutes.";
+    var line = /refund/i.test(String((h && h.detail) || "")) ? "About your refund: I'm checking it now, and you'll have a clear answer from me within 15 minutes." : "I'm taking this over personally. Tell me what would help most right now, and I'll sort it within 15 minutes.";
     return "Hi " + first + ", this is " + me + " from Arbio's guest team. I've read your whole conversation with our Front Desk, so you don't need to repeat anything. " + line;
   }
   function loadInVisitor(l1) {
@@ -367,7 +375,7 @@
     if (S.sort === "arrival") {
       h += '<div class="sec"><span>Inbox · oldest first</span><span>' + C.ARRIVAL.length + "</span></div>";
       C.ARRIVAL.forEach(function (r, i) {
-        h += '<button class="row enter" style="animation-delay:' + i * 25 + 'ms" data-sel="' + r.c + '" aria-current="' + (S.sel === r.c) + '"><span class="nm">' + esc(r.n) + '</span><span class="mono" style="color:var(--ink-3);font-size:12px">' + r.t + '</span><span class="sub">' + esc(r.prev) + '</span><span class="meta"><span class="pill lang">' + r.lang + "</span></span></button>";
+        h += '<button class="row enter" style="animation-delay:' + i * 25 + 'ms" data-sel="' + esc(r.c) + '" aria-current="' + (S.sel === r.c) + '"><span class="nm">' + esc(r.n) + '</span><span class="mono" style="color:var(--ink-3);font-size:12px">' + esc(r.t) + '</span><span class="sub">' + esc(r.prev) + '</span><span class="meta"><span class="pill lang">' + esc(r.lang) + "</span></span></button>";
       });
       h += '<div class="empty">Carlos, Daniel and Rhys are not here: the bot answered them, so they look closed.</div>';
     } else if (S.mode === "fd") {
@@ -383,7 +391,7 @@
       h += '<div class="sec"><span>Front Desk handled alone</span><span>' + g.handled.length + "</span></div>";
       g.handled.forEach(function (c) {
         var isLive = S.live && C.L1_TO_CASE[S.live.scenarioId] === c.id;
-        h += '<button class="row dim" data-fd="' + c.id + '" aria-current="' + (S.sel === c.id) + '"><span class="nm">' + esc(c.name) + '</span><span class="pill ' + (c.fd.tier === "A2" ? "warn" : "ok") + '">' + c.fd.tier + '</span><span class="sub">' + esc(c.fd.note) + '</span><span class="meta"><span class="tag">' + (c.fd.l1 ? (isLive ? "● playing in the visitor demo" : "▶ play it in the visitor demo") : "done by Front Desk") + "</span></span></button>";
+        h += '<button class="row dim" data-fd="' + esc(c.id) + '" aria-current="' + (S.sel === c.id) + '"><span class="nm">' + esc(c.name) + '</span><span class="pill ' + (c.fd.tier === "A2" ? "warn" : "ok") + '">' + esc(c.fd.tier) + '</span><span class="sub">' + esc(c.fd.note) + '</span><span class="meta"><span class="tag">' + (c.fd.l1 ? (isLive ? "● playing in the visitor demo" : "▶ play it in the visitor demo") : "done by Front Desk") + "</span></span></button>";
       });
       h += waitingHtml();
     } else {
@@ -406,7 +414,7 @@
     var h = '<div class="sec"><span>Promises needing attention</span><span>' + pr.length + "</span></div>";
     pr.forEach(function (p) {
       var pill = p.st === "overdue" ? '<span class="pill urgent">overdue</span>' : p.st === "notime" ? '<span class="pill warn">no time</span>' : '<span class="pill warn">unconfirmed</span>';
-      h += '<button class="row" data-sel="' + p.c + '"><span class="nm">' + esc(p.g) + " · " + esc(p.o) + "</span>" + pill + '<span class="sub">"' + esc(p.text) + '"' + (p.due ? " · due " + esc(p.due) : "") + "</span></button>";
+      h += '<button class="row" data-sel="' + esc(p.c) + '"><span class="nm">' + esc(p.g) + " · " + esc(p.o) + "</span>" + pill + '<span class="sub">"' + esc(p.text) + '"' + (p.due ? " · due " + esc(p.due) : "") + "</span></button>";
     });
     if (!pr.length) h += '<div class="empty">Every promise has an owner, a time and a confirmation.</div>';
     return h;
@@ -416,34 +424,34 @@
     var h = '<div class="sec"><span>Waiting on others</span><span>' + done.length + "</span></div>";
     done.forEach(function (c) {
       var np = S.promises.filter(function (p) { return p.c === c.id && (p.st === "ok" || p.st === "unconfirmed"); }).slice(-1)[0];
-      h += '<button class="row" data-sel="' + c.id + '" aria-current="' + (S.sel === c.id) + '"><span class="nm">' + esc(c.name) + '</span><span class="pill ok">' + I.ok + "plan sent</span>" + '<span class="sub">' + (np ? "next: " + esc(np.o) + " · " + esc(np.due) : "ball with the guest") + "</span></button>";
+      h += '<button class="row" data-sel="' + esc(c.id) + '" aria-current="' + (S.sel === c.id) + '"><span class="nm">' + esc(c.name) + '</span><span class="pill ok">' + I.ok + "plan sent</span>" + '<span class="sub">' + (np ? "next: " + esc(np.o) + " · " + esc(np.due) : "ball with the guest") + "</span></button>";
     });
     if (!done.length) h += '<div class="empty">Sent cases move here with the next promise due.</div>';
     return h;
   }
   function rowHtml(c, i) {
     var nw = S.newMsg[c.id] ? '<span class="badge-new">' + S.newMsg[c.id] + " new</span>" : "";
-    return '<button class="row' + (S.flash[c.id] ? " flash" : "") + '" data-sel="' + c.id + '" aria-current="' + (S.sel === c.id) + '">' +
-      '<span class="nm">' + esc(c.name) + '</span><span class="pill ' + c.sev + '">' + SEV[c.sev] + "</span>" +
+    return '<button class="row' + (S.flash[c.id] ? " flash" : "") + '" data-sel="' + esc(c.id) + '" aria-current="' + (S.sel === c.id) + '">' +
+      '<span class="nm">' + esc(c.name) + '</span><span class="pill ' + tok(c.sev) + '">' + esc(SEV[c.sev] || c.sev) + "</span>" +
       '<span class="sub">' + esc(c.sub) + "</span>" +
       '<span class="meta"><span class="tag dl">' + I.clock + esc(c.next) + '</span><span class="pill lang">' + esc(c.lang) + "</span>" + nw + "</span>" +
       '<span class="meta"><span class="tag">≈ ' + esc(c.effort) + '</span><span class="tag">waiting ' + dur(Math.max(0, S.T - c.since)) + '</span><span class="tag">' + esc(c.tagline) + "</span></span>" +
-      '<span class="why">' + c.reasons.map(esc).join("<br>") + "</span></button>";
+      '<span class="why">' + (c.reasons || []).map(esc).join("<br>") + "</span></button>";
   }
   function fdRowHtml(c, label, cls) {
     var nw = S.newMsg[c.id] ? '<span class="badge-new">' + S.newMsg[c.id] + " new</span>" : "";
-    return '<button class="row' + (S.flash[c.id] ? " flash" : "") + '" data-sel="' + c.id + '" aria-current="' + (S.sel === c.id) + '">' +
-      '<span class="nm">' + esc(c.name) + '</span><span class="pill ' + cls + '">' + esc(label) + "</span>" +
+    return '<button class="row' + (S.flash[c.id] ? " flash" : "") + '" data-sel="' + esc(c.id) + '" aria-current="' + (S.sel === c.id) + '">' +
+      '<span class="nm">' + esc(c.name) + '</span><span class="pill ' + tok(cls) + '">' + esc(label) + "</span>" +
       '<span class="sub">' + esc(c.fd.ask || c.sub) + "</span>" +
       '<span class="meta"><span class="tag dl">' + I.clock + "Guest was told: " + esc(c.fd.told || "") + '</span><span class="pill lang">' + esc(c.lang) + "</span>" + nw + "</span>" +
-      '<span class="why">' + c.reasons.map(esc).join("<br>") + "</span></button>";
+      '<span class="why">' + (c.reasons || []).map(esc).join("<br>") + "</span></button>";
   }
   function liveRowHtml(L) {
     var need = liveNeeds(L);
     return '<button class="row live' + (need ? " needs" : "") + (S.flash.live ? " flash" : "") + '" data-sel="live" aria-current="' + (S.sel === "live") + '">' +
-      '<span class="nm">' + esc(L.guest) + '</span><span class="pill ' + (need ? "urgent" : "ok") + '">' + (need ? "Needs you" : "Front Desk") + "</span>" +
-      '<span class="sub">' + esc(L.unit) + " · " + esc(L.situation) + " · " + esc(L.title) + "</span>" +
-      '<span class="meta"><span class="tag dl">' + I.clock + esc(L.clock.time) + '</span><span class="tag">' + esc(liveStatus(L)) + "</span></span></button>";
+      '<span class="nm">' + esc(L.guest || "Guest") + '</span><span class="pill ' + (need ? "urgent" : "ok") + '">' + (need ? "Needs you" : "Front Desk") + "</span>" +
+      '<span class="sub">' + esc(L.unit || "") + " · " + esc(L.situation || "") + " · " + esc(L.title || "") + "</span>" +
+      '<span class="meta"><span class="tag dl">' + I.clock + esc(liveTime(L)) + '</span><span class="tag">' + esc(liveStatus(L)) + "</span></span></button>";
   }
 
   /* ---------- conversation column ---------- */
@@ -451,25 +459,26 @@
     var col = $("#colConv"), sc = col.scrollTop;
     if (S.sel === "live") { col.innerHTML = S.live ? liveConvHtml(S.live) : '<div class="empty">The visitor demo is not open.</div>'; col.scrollTop = col.scrollHeight; return; }
     var c = S.cases[S.sel];
-    var h = '<div class="case-head"><h1>' + esc(c.title) + '</h1><div class="meta">' + c.meta.map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("") + "</div></div>";
+    if (!c) { col.innerHTML = '<div class="empty">No case selected.</div>'; return; }
+    var h = '<div class="case-head"><h1>' + esc(c.title) + '</h1><div class="meta">' + (c.meta || []).map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("") + "</div></div>";
     if (S.mode === "fd" && c.fd && S.sort === "sous") {
       var fdText = c.fd.tier === "A1" ? "With Front Desk this guest is answered without a person: " + c.fd.note + "." : c.fd.tier === "A2" ? "Front Desk asked for your approval: " + (c.fd.ask || c.fd.note) + ". The guest was told: " + (c.fd.told || "an answer soon") + "." : "Front Desk handed this to a person: " + c.fd.ask + ". The guest was told: " + c.fd.told + ".";
-      h += '<div class="banner update"><b>With Front Desk · ' + c.fd.tier + "</b><p>" + esc(fdText) + "</p>" + (c.fd.l1 ? '<div><button class="btn small primary" data-l1="' + c.fd.l1 + '">▶ Play it in the visitor demo</button></div>' : "") + "</div>";
+      h += '<div class="banner update"><b>With Front Desk · ' + esc(c.fd.tier) + "</b><p>" + esc(fdText) + "</p>" + (c.fd.l1 ? '<div><button class="btn small primary" data-l1="' + esc(c.fd.l1) + '">▶ Play it in the visitor demo</button></div>' : "") + "</div>";
     }
     if (c.banner && S.sort === "sous") {
-      h += '<div class="banner ' + c.banner.k + '"><b>' + esc(c.banner.title) + "</b><p>" + esc(c.banner.text) + "</p>" +
+      h += '<div class="banner ' + tok(c.banner.k) + '"><b>' + esc(c.banner.title) + "</b><p>" + esc(c.banner.text) + "</p>" +
         (c.banner.callBtn && !S.call ? '<div><button class="btn primary small" data-call="start">' + I.phone + " Join the call with Sous</button></div>" : "") + "</div>";
     }
     if (c.id === "top7" && S.sort === "sous") h += timelineHtml();
-    c.threads.forEach(function (th) {
+    (c.threads || []).forEach(function (th) {
       h += '<div class="thread"><h3>' + esc(th.title) + "</h3>";
-      th.msgs.forEach(function (m) {
+      (th.msgs || []).forEach(function (m) {
         if (m.d) h += '<div class="daysep">' + esc(m.d) + "</div>";
         var cls = m.who === "bot" ? "bot" : m.who === "agent" ? "agent" : "guest";
         var who = m.who === "bot" ? (m.name || "Auto-reply") : m.who === "agent" ? m.name : (m.name || "Guest");
         h += '<div class="msg ' + cls + (m.isNew ? " new" : "") + (m.isSent ? " sent" : "") + '"><span class="who">' + esc(who) + ' · <span class="mono">' + esc(m.t) + "</span></span>" +
           '<div class="bubble">' + esc(m.text) + "</div>";
-        if (m.flag && S.sort === "sous") h += '<div class="flag ' + m.flag.k + '">' + (m.flag.k === "bad" ? I.block : I.warn) + "<span>" + esc(m.flag.t) + "</span></div>";
+        if (m.flag && S.sort === "sous") h += '<div class="flag ' + tok(m.flag.k) + '">' + (m.flag.k === "bad" ? I.block : I.warn) + "<span>" + esc(m.flag.t) + "</span></div>";
         h += "</div>";
       });
       h += "</div>";
@@ -483,31 +492,33 @@
     var start = c.vars.cleanStart, end = start + (S.on.top7.mirela ? 90 : 180);
     var bar = function (cls, x1, x2, label) { return '<div class="tl-bar ' + cls + '" style="left:' + pos(x1) + "%;width:" + (pos(x2) - pos(x1)) + '%">' + esc(label) + "</div>"; };
     var nowL = '<div class="tl-now" style="left:' + pos(Math.min(Math.max(S.T, a), b)) + '%"></div>';
-    return '<div class="tl"><div class="tl-title"><span>Top 7 today, on one line</span><span class="mono" style="color:var(--ink-3)">ready ≈ ' + v.ready + "</span></div>" +
+    return '<div class="tl"><div class="tl-title"><span>Top 7 today, on one line</span><span class="mono" style="color:var(--ink-3)">ready ≈ ' + esc(v.ready) + "</span></div>" +
       '<div class="tl-row"><span>Hoffmann</span><div class="tl-track">' + bar("ghost", c.vars.until, 13 * 60, "asked: 13:00") + bar("stay", a, c.vars.until, "stays until " + v.until) + nowL + "</div></div>" +
       '<div class="tl-row"><span>Cleaning</span><div class="tl-track">' + bar("clean", start, end, S.on.top7.mirela ? "Dario + Mirela" : "Dario · 3 h") + nowL + "</div></div>" +
       '<div class="tl-row"><span>Berger</span><div class="tl-track">' + bar("ghost", 9 * 60, 10 * 60, "asked 09:00") + bar("arr", end, b, "in from " + hm(end)) + nowL + "</div></div>" +
       '<div class="tl-axis"><span></span><div><span>08</span><span>10</span><span>12</span><span>14</span><span>16</span></div></div></div>';
   }
   function liveConvHtml(L) {
-    var h = '<div class="case-head"><h1>' + esc(L.title) + '</h1><div class="meta"><span>' + esc(L.guest) + "</span><span>" + esc(L.unit) + "</span><span>" + esc(L.situation) + '</span><span class="mono">' + esc(DATA.fmtDate(L.clock.day)) + " · " + esc(L.clock.time) + "</span><span>Front Desk AI is answering (Layer 1)</span></div></div>";
+    var clockDay = L.clock && L.clock.day && /^\d{4}-\d{2}-\d{2}/.test(L.clock.day) ? DATA.fmtDate(L.clock.day) : "";
+    var clockLabel = [clockDay, liveTime(L)].filter(Boolean).join(" · ");
+    var h = '<div class="case-head"><h1>' + esc(L.title || "Live case") + '</h1><div class="meta"><span>' + esc(L.guest || "Guest") + "</span><span>" + esc(L.unit || "") + "</span><span>" + esc(L.situation || "") + '</span><span class="mono">' + esc(clockLabel) + "</span><span>Front Desk AI is answering (Layer 1)</span></div></div>";
     var need = liveNeeds(L);
-    if (need && need.k === "approval") h += '<div class="banner call"><b>Front Desk is waiting for an approval</b><p>' + esc(L.pending.title) + ". The guest was told: “" + esc(L.pending.told) + "”. Approve it in the Sous panel.</p></div>";
-    else if (need && need.k === "reply") h += '<div class="banner broke"><b>' + esc(L.guest.split(" ")[0]) + " asked for a person</b><p>Front Desk promised a reply from the guest team. Answer in the Sous panel; it appears on the guest's phone, signed with your name.</p></div>";
+    if (need && need.k === "approval" && L.pending) h += '<div class="banner call"><b>Front Desk is waiting for an approval</b><p>' + esc(L.pending.title || "") + ". The guest was told: “" + esc(L.pending.told || "") + "”. Approve it in the Sous panel.</p></div>";
+    else if (need && need.k === "reply") h += '<div class="banner broke"><b>' + esc(liveFirstName(L)) + " asked for a person</b><p>Front Desk promised a reply from the guest team. Answer in the Sous panel; it appears on the guest's phone, signed with your name.</p></div>";
     var items = [];
-    L.chat.forEach(function (m, i) { items.push({ k: "m", day: m.day, at: m.at, o: 1, i: i, m: m }); });
-    (L.events || []).forEach(function (e, i) { items.push({ k: "e", day: e.day, at: e.at, o: 0, i: i, e: e }); });
+    (Array.isArray(L.chat) ? L.chat : []).forEach(function (m, i) { if (m) items.push({ k: "m", day: m.day, at: m.at, o: 1, i: i, m: m }); });
+    (Array.isArray(L.events) ? L.events : []).forEach(function (e, i) { if (e) items.push({ k: "e", day: e.day, at: e.at, o: 0, i: i, e: e }); });
     items.sort(function (a, b) { var x = (a.day || "") + (a.at || ""), y = (b.day || "") + (b.at || ""); return x < y ? -1 : x > y ? 1 : a.o - b.o || a.i - b.i; });
-    h += '<div class="thread"><h3>' + esc(L.guest) + " · Arbio Front Desk chat · live</h3>";
+    h += '<div class="thread"><h3>' + esc(L.guest || "Guest") + " · Arbio Front Desk chat · live</h3>";
     var lastDay = "";
     items.forEach(function (it) {
-      if (it.day && it.day !== lastDay) { h += '<div class="daysep">' + esc(DATA.fmtDate(it.day)) + "</div>"; lastDay = it.day; }
-      if (it.k === "e") { h += '<div class="evrow"><span class="mono">' + esc(it.at) + "</span><span><b>" + esc(it.e.label) + "</b> · " + esc(it.e.text) + "</span></div>"; return; }
+      if (it.day && it.day !== lastDay && /^\d{4}-\d{2}-\d{2}/.test(it.day)) { h += '<div class="daysep">' + esc(DATA.fmtDate(it.day)) + "</div>"; lastDay = it.day; }
+      if (it.k === "e") { h += '<div class="evrow"><span class="mono">' + esc(it.at || "") + "</span><span><b>" + esc(it.e.label || "") + "</b> · " + esc(it.e.text || "") + "</span></div>"; return; }
       var m = it.m;
       var cls = m.from === "guest" ? "guest" : m.from === "human" ? "human" : m.from === "system" ? "sys" : "ai";
-      var who = m.from === "guest" ? L.guest : m.from === "human" ? m.who : m.from === "system" ? "System" : "Front Desk AI";
-      var body = m.photo ? "[photo: " + m.photo + "]" + (m.text ? "\n" + m.text : "") : m.text;
-      h += '<div class="msg ' + cls + '"><span class="who">' + esc(who) + ' · <span class="mono">' + esc(m.at) + "</span></span><div class=\"bubble\">" + esc(body) + "</div>" + (m.nx ? '<span class="nx">Next · ' + esc(m.nx) + "</span>" : "") + "</div>";
+      var who = m.from === "guest" ? (L.guest || "Guest") : m.from === "human" ? (m.who || "Staff") : m.from === "system" ? "System" : "Front Desk AI";
+      var body = m.photo ? "[photo: " + String(m.photo) + "]" + (m.text ? "\n" + m.text : "") : (m.text || "");
+      h += '<div class="msg ' + cls + '"><span class="who">' + esc(who) + ' · <span class="mono">' + esc(m.at || "") + "</span></span><div class=\"bubble\">" + esc(body) + "</div>" + (m.nx ? '<span class="nx">Next · ' + esc(m.nx) + "</span>" : "") + "</div>";
     });
     if (!items.length) h += '<div class="empty">Nothing yet. Press Next in the visitor demo.</div>';
     return h + "</div>";
@@ -518,6 +529,7 @@
     var col = $("#colSous"), sc = col.scrollTop;
     if (S.sel === "live") { col.innerHTML = S.live ? liveSousHtml(S.live) : '<div class="empty">The visitor demo is not open.</div>'; col.scrollTop = sc; return; }
     var c = S.cases[S.sel];
+    if (!c) { col.innerHTML = '<div class="empty">No case selected.</div>'; return; }
     if (S.sort === "arrival") {
       col.innerHTML = '<div class="col-head"><h2>Reply</h2></div><div class="today"><p style="margin:0">This is the job today: an inbox and a text box. To answer this guest well, Lena opens:</p>' +
         "<ul><li>the reservation</li><li>the unit, building and property</li><li>equipment status</li><li>knowledge entries</li><li>the cleaning plan</li><li>the lock system</li><li>the ops mailbox</li><li>the people list</li></ul>" +
@@ -533,9 +545,9 @@
     var v = vars(c);
     c.move.forEach(function (a) {
       var id = "a-" + c.id + "-" + a.id;
-      if (a.dis) { h += '<div class="act dis"><input type="checkbox" disabled id="' + id + '"><label for="' + id + '">' + esc(fill(a.t, v)) + '</label><span class="why2">' + esc(a.why) + "</span></div>"; return; }
+      if (a.dis) { h += '<div class="act dis"><input type="checkbox" disabled id="' + esc(id) + '"><label for="' + esc(id) + '">' + esc(fill(a.t, v)) + '</label><span class="why2">' + esc(a.why) + "</span></div>"; return; }
       var owner = a.owner ? '<span><i class="dot ' + (a.ok === 1 ? "on" : a.ok === 0 ? "off" : "unk") + '"></i>' + esc(a.owner) + "</span>" : "";
-      h += '<div class="act' + (a.done ? " done" : "") + '"><input type="checkbox" id="' + id + '" data-act="' + a.id + '"' + (S.on[c.id][a.id] ? " checked" : "") + (a.done ? " disabled" : "") + '><label for="' + id + '">' + (a.done ? I.ok + " " : "") + esc(fill(a.t, v)) + "</label>" +
+      h += '<div class="act' + (a.done ? " done" : "") + '"><input type="checkbox" id="' + esc(id) + '" data-act="' + esc(a.id) + '"' + (S.on[c.id][a.id] ? " checked" : "") + (a.done ? " disabled" : "") + '><label for="' + esc(id) + '">' + (a.done ? I.ok + " " : "") + esc(fill(a.t, v)) + "</label>" +
         '<span class="who">' + owner + (a.due ? "<span>" + I.clock + esc(a.due) + "</span>" : "") + "</span>" + (a.gate ? '<span class="gate">' + esc(a.gate) + "</span>" : "") + "</div>";
     });
     h += "</div>";
@@ -543,7 +555,7 @@
     if (S.sent[c.id]) h += '<div class="sent-note">' + I.ok + " Sent at " + hm(S.sentAt[c.id]) + ". New events will prepare the next update here.</div>";
     else c.drafts.forEach(function (d) {
       var ss = sentencesOf(c, d);
-      h += '<div class="draft"><div class="draft-h"><b>To ' + esc(d.to) + '</b><span class="pill lang">' + d.lang + "</span>" + (d.lang !== "EN" ? "<span>English shown below each sentence</span>" : "") + '</div><div class="draft-b">';
+      h += '<div class="draft"><div class="draft-h"><b>To ' + esc(d.to) + '</b><span class="pill lang">' + esc(d.lang) + "</span>" + (d.lang !== "EN" ? "<span>English shown below each sentence</span>" : "") + '</div><div class="draft-b">';
       ss.forEach(function (s) {
         var key = c.id + "|" + d.to + "|" + s.i, changed = S._prevText[key] != null && S._prevText[key] !== s.t;
         S._nextText[key] = s.t;
@@ -559,30 +571,30 @@
       h += '<div class="blk" id="blkCheck"><h3>Pre-send check</h3>';
       ch.forEach(function (k) {
         var icon = k.st === "ok" ? I.ok : k.st === "warn" ? I.warn : k.st === "block" ? I.block : I.info;
-        h += '<div class="check ' + k.st + '">' + icon + "<span>" + esc(k.t) + "</span>" + (k.fx ? '<span class="fx">' + k.fx.map(function (f) { return '<button class="btn small" data-fx="' + f.a + '" data-id="' + f.id + '">' + esc(f.l) + "</button>"; }).join("") + "</span>" : "") + "</div>";
+        h += '<div class="check ' + tok(k.st) + '">' + icon + "<span>" + esc(k.t) + "</span>" + (k.fx ? '<span class="fx">' + k.fx.map(function (f) { return '<button class="btn small" data-fx="' + esc(f.a) + '" data-id="' + esc(f.id) + '">' + esc(f.l) + "</button>"; }).join("") + "</span>" : "") + "</div>";
       });
       h += "</div>";
     }
     if (S.rule && c.id === "owen") h += '<div class="blk"><div class="rule"><b>Rule candidate saved</b><br>' + esc(S.rule) + "</div></div>";
     var warns = ch.filter(function (k) { return k.st === "warn"; }).length;
-    if (!S.sent[c.id]) h += '<div class="sendbar"><span class="hint"><kbd>J</kbd>/<kbd>K</kbd> next case · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> send</span><button class="btn primary" data-send="' + c.id + '">' + (warns ? "Send with " + warns + " warning" + (warns > 1 ? "s" : "") : "Send " + (c.drafts.length > 1 ? c.drafts.length + " messages" : "")) + "</button></div>";
+    if (!S.sent[c.id]) h += '<div class="sendbar"><span class="hint"><kbd>J</kbd>/<kbd>K</kbd> next case · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> send</span><button class="btn primary" data-send="' + esc(c.id) + '">' + (warns ? "Send with " + warns + " warning" + (warns > 1 ? "s" : "") : "Send " + (c.drafts.length > 1 ? c.drafts.length + " messages" : "")) + "</button></div>";
     h += "</div>";
     col.innerHTML = h;
     col.scrollTop = sc;
   }
   function briefHtml(c, title) {
-    var b = c.brief;
-    return '<div class="blk brief" id="blkBrief"><h3>' + (title || "Brief") + '<span class="r"><span class="pill ' + c.sev + '">' + SEV[c.sev] + "</span></span></h3>" +
+    var b = c.brief || {};
+    return '<div class="blk brief" id="blkBrief"><h3>' + esc(title || "Brief") + '<span class="r"><span class="pill ' + tok(c.sev) + '">' + esc(SEV[c.sev] || c.sev) + "</span></span></h3>" +
       '<p><span class="lbl">What is going on</span>' + esc(b.what) + "</p>" +
       '<p><span class="lbl">Tried so far</span>' + esc(b.tried) + "</p>" +
       '<p class="diff"><span class="lbl">What is different about this case</span>' + esc(b.diff) + "</p>" +
-      '<div class="facts">' + b.facts.map(function (f) { return '<span class="src" tabindex="0" title="' + esc(f.s) + '">' + I.src + esc(f.l) + "</span>"; }).join("") + "</div>" +
+      '<div class="facts">' + (b.facts || []).map(function (f) { return '<span class="src" tabindex="0" title="' + esc(f.s) + '">' + I.src + esc(f.l) + "</span>"; }).join("") + "</div>" +
       (b.conflict ? '<div class="conflict">' + I.block + "<span><b>Conflict.</b> " + esc(b.conflict) + "</span></div>" : "") +
-      '<div class="reach">' + b.reach.map(function (k) { var p = P[k]; return '<span><i class="dot ' + (p.ok === 1 ? "on" : p.ok === 0 ? "off" : "unk") + '"></i>' + esc(p.n) + ' <span style="color:var(--ink-3)">' + esc(p.r) + "</span></span>"; }).join("") + "</div></div>";
+      '<div class="reach">' + (b.reach || []).map(function (k) { var p = P[k]; return p ? '<span><i class="dot ' + (p.ok === 1 ? "on" : p.ok === 0 ? "off" : "unk") + '"></i>' + esc(p.n) + ' <span style="color:var(--ink-3)">' + esc(p.r) + "</span></span>" : ""; }).join("") + "</div></div>";
   }
   function precedentsHtml() {
     var rows = [["Lucas · dirty on arrival", 20 / 585 * 100, "20 €", ""], ["Lisa · mould, 4 nights", 15, "15 %", ""], ["Nina · wifi, 1 day", 20.7, "1 night", ""], ["Sous band · Owen", 121 / 585 * 100, "121 €", "sug"], ["Owen asks", 40, "234 €", "ask"]];
-    return '<div class="prec">' + rows.map(function (r) { return "<span>" + esc(r[0]) + '</span><span class="bar ' + r[3] + '"><i style="width:' + Math.min(100, r[1] * 2) + '%"></i></span><span class="mono" style="text-align:right">' + r[2] + "</span>"; }).join("") + "</div>";
+    return '<div class="prec">' + rows.map(function (r) { return "<span>" + esc(r[0]) + '</span><span class="bar ' + tok(r[3]) + '"><i style="width:' + Math.min(100, r[1] * 2) + '%"></i></span><span class="mono" style="text-align:right">' + esc(r[2]) + "</span>"; }).join("") + "</div>";
   }
   function compHtml() {
     var h = '<div class="blk" id="blkComp"><h3>Compensation helper<span class="r">share of the stay</span></h3>' + precedentsHtml() +
@@ -599,44 +611,48 @@
   }
   function liveSousHtml(L) {
     var need = liveNeeds(L);
-    var h = '<div class="sous"><div class="col-head"><h2>Sous · live</h2><span style="font-size:12px;color:var(--ink-3)">from the visitor demo · ' + esc(L.clock.time) + "</span></div>";
+    var h = '<div class="sous"><div class="col-head"><h2>Sous · live</h2><span style="font-size:12px;color:var(--ink-3)">from the visitor demo · ' + esc(liveTime(L)) + "</span></div>";
     h += '<div class="blk" id="blkNeed"><h3>Needs you</h3>';
-    if (need && need.k === "approval") {
+    if (need && need.k === "approval" && L.pending) {
       var p = L.pending, first = String(p.approver || "").split(" ")[0];
-      h += '<div class="need"><span class="k"><span class="pill lime">A2</span> One-click approval · Front Desk is holding</span><h4>' + esc(p.title) + '</h4><span class="row2"><span class="pill ink">' + esc(p.amount || "") + '</span><span class="tag">Approver: ' + esc(p.approver) + "</span></span>" +
-        "<p>" + esc(p.detail) + "</p>" + (p.key === "owen-refund" ? precedentsHtml() : "") +
-        '<div class="told">The guest was told: <b>“' + esc(p.told) + "”</b></div>" +
+      h += '<div class="need"><span class="k"><span class="pill lime">A2</span> One-click approval · Front Desk is holding</span><h4>' + esc(p.title || "") + '</h4><span class="row2"><span class="pill ink">' + esc(p.amount || "") + '</span><span class="tag">Approver: ' + esc(p.approver || "") + "</span></span>" +
+        "<p>" + esc(p.detail || "") + "</p>" + (p.key === "owen-refund" ? precedentsHtml() : "") +
+        '<div class="told">The guest was told: <b>“' + esc(p.told || "") + "”</b></div>" +
         '<div class="row2">' + (S.approving[p.key] ? '<span class="tag">Sending…</span>' : '<button class="btn primary" data-live="approve">Approve' + (first && first !== "Lena" ? " as " + esc(first) + " (on call)" : "") + "</button>") + '<span class="tag">Front Desk tells the guest at once</span></div></div>';
     } else if (need && need.k === "reply") {
-      var hnd = openLiveHandover(L), last = L.chat.filter(function (m) { return m.from === "guest"; }).slice(-1)[0];
+      var hnd = openLiveHandover(L), last = (Array.isArray(L.chat) ? L.chat : []).filter(function (m) { return m && m.from === "guest"; }).slice(-1)[0];
       if (S.hoDraft[hnd.key] == null) S.hoDraft[hnd.key] = handoverDraft(L, hnd);
-      h += '<div class="need reply"><span class="k"><span class="pill urgent">A3</span> Handover · ' + esc(hnd.at) + "</span><h4>" + esc(L.guest.split(" ")[0]) + " wants a person</h4><p>" + esc(hnd.detail) + "</p>" +
+      h += '<div class="need reply"><span class="k"><span class="pill urgent">A3</span> Handover · ' + esc(hnd.at || "") + "</span><h4>" + esc(liveFirstName(L)) + " wants a person</h4><p>" + esc(hnd.detail || "") + "</p>" +
         (last ? '<div class="quote">“' + esc(last.text || "[photo]") + "”</div>" : "") +
         '<label for="hoText" style="font-size:12px;color:var(--ink-2)">Your reply · drafted by Sous from the whole chat</label><textarea id="hoText">' + esc(S.hoDraft[hnd.key]) + '</textarea>' +
-        '<div class="row2"><button class="btn primary" data-live="reply">Send to ' + esc(L.guest.split(" ")[0]) + "'s phone</button><span class=\"tag\">Signed " + (S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro") + "</span></div></div>";
+        '<div class="row2"><button class="btn primary" data-live="reply">Send to ' + esc(liveFirstName(L)) + "'s phone</button><span class=\"tag\">Signed " + (S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro") + "</span></div></div>";
     } else {
       var approved = Object.keys(S.approvedAt).filter(function (k) { return S.approvedAt[k] && S.approving[k] && S.approving[k].sc === L.scenarioId; });
-      h += '<p style="margin:0;color:var(--ink-2);font-size:13px">Nothing needs you right now. Front Desk is handling it' + (L.choice ? ", and the guest is choosing between " + L.choice.options.map(function (o) { return o.label; }).join(", ") : "") + ".</p>";
+      var choiceOpts = L.choice && Array.isArray(L.choice.options) ? L.choice.options : [];
+      h += '<p style="margin:0;color:var(--ink-2);font-size:13px">Nothing needs you right now. Front Desk is handling it' + (choiceOpts.length ? ", and the guest is choosing between " + choiceOpts.map(function (o) { return esc(o && o.label); }).join(", ") : "") + ".</p>";
       approved.forEach(function (k) { h += '<div class="sent-note" style="margin-top:6px">' + I.ok + " Approved at " + esc(S.approvedAt[k]) + ": " + esc(S.approving[k].title) + ". Front Desk told the guest.</div>"; });
       h += '<p style="margin:8px 0 0;font-size:12px;color:var(--ink-3)">Try it: on the phone, type “I want to talk to a person”. It lands here.</p>';
     }
     h += "</div>";
     h += '<div class="blk" id="blkGuest"><h3>What the guest sees<span class="r">Fix Tracker on the phone</span></h3>';
-    if (!L.cases.length) h += '<p style="margin:0;font-size:13px;color:var(--ink-3)">No open case on the guest\'s page yet.</p>';
-    L.cases.forEach(function (cs) {
-      h += '<div class="gs-case"><div class="hd"><b>' + esc(cs.title) + '</b><span class="pill ' + (cs.severity === "urgent" ? "urgent" : cs.severity === "high" ? "high" : "medium") + '">' + esc(cs.severity) + '</span><span class="pill lang">' + esc(cs.status) + "</span></div>" +
-        '<ol class="gs-steps">' + (cs.steps || []).map(function (s) { return '<li><i class="st ' + esc(s.state) + '"></i><span class="at">' + esc(s.at || "") + "</span><span>" + esc(s.label) + (s.sub ? "<small>" + esc(s.sub) + "</small>" : "") + "</span></li>"; }).join("") + "</ol>" +
+    var liveCases = Array.isArray(L.cases) ? L.cases : [];
+    if (!liveCases.length) h += '<p style="margin:0;font-size:13px;color:var(--ink-3)">No open case on the guest\'s page yet.</p>';
+    liveCases.forEach(function (cs) {
+      if (!cs) return;
+      h += '<div class="gs-case"><div class="hd"><b>' + esc(cs.title) + '</b><span class="pill ' + (cs.severity === "urgent" ? "urgent" : cs.severity === "high" ? "high" : "medium") + '">' + esc(cs.severity || "medium") + '</span><span class="pill lang">' + esc(cs.status || "open") + "</span></div>" +
+        '<ol class="gs-steps">' + (Array.isArray(cs.steps) ? cs.steps : []).map(function (s) { return s ? '<li><i class="st ' + tok(s.state) + '"></i><span class="at">' + esc(s.at || "") + "</span><span>" + esc(s.label) + (s.sub ? "<small>" + esc(s.sub) + "</small>" : "") + "</span></li>" : ""; }).join("") + "</ol>" +
         (cs.hold ? '<div class="gs-foot">' + esc(strip(cs.hold)) + "</div>" : "") + (cs.nextUpdate ? '<div class="gs-foot">Next update by <b>' + esc(cs.nextUpdate) + "</b></div>" : "") + "</div>";
     });
-    if (L.promises.length) {
-      h += '<div class="plist">' + L.promises.map(function (p) { return '<div><span class="pill ' + (p.state === "kept" ? "ok" : p.state === "late" ? "urgent" : "prom") + '">' + esc(p.state) + "</span><span>" + esc(p.text) + '</span><span class="o">' + esc(p.owner) + " · " + esc(p.due) + "</span></div>"; }).join("") + "</div>";
+    var livePromises = Array.isArray(L.promises) ? L.promises : [];
+    if (livePromises.length) {
+      h += '<div class="plist">' + livePromises.map(function (p) { return p ? '<div><span class="pill ' + (p.state === "kept" ? "ok" : p.state === "late" ? "urgent" : "prom") + '">' + esc(p.state) + "</span><span>" + esc(p.text) + '</span><span class="o">' + esc(p.owner) + " · " + esc(p.due) + "</span></div>" : ""; }).join("") + "</div>";
     }
     h += "</div>";
-    var log = L.log.slice(-14);
+    var log = (Array.isArray(L.log) ? L.log : []).slice(-14);
     h += '<div class="blk" id="blkLog"><h3>What Front Desk did<span class="r">tool calls · data pack IDs</span></h3><div class="fdlog">' +
-      (log.length ? log.map(function (r) { var me = /Sous/.test(r.detail); return '<div class="' + (r.kind === "event" ? "ev" : "") + (me ? " me" : "") + '"><span class="t">' + esc(r.at) + '</span><span class="k">' + esc(r.kind === "event" ? "event" : r.tool) + '</span><span class="d">' + esc(r.detail) + "</span></div>"; }).join("") : '<div><span class="t"></span><span class="k">–</span><span class="d">Nothing yet.</span></div>') + "</div></div>";
+      (log.length ? log.map(function (r) { if (!r) return ""; var me = /Sous/.test(r.detail || ""); return '<div class="' + (r.kind === "event" ? "ev" : "") + (me ? " me" : "") + '"><span class="t">' + esc(r.at) + '</span><span class="k">' + esc(r.kind === "event" ? "event" : r.tool) + '</span><span class="d">' + esc(r.detail) + "</span></div>"; }).join("") : '<div><span class="t"></span><span class="k">–</span><span class="d">Nothing yet.</span></div>') + "</div></div>";
     var cid = C.L1_TO_CASE[L.scenarioId];
-    if (cid) h += briefHtml(S.cases[cid], "Sous brief · history Front Desk used");
+    if (cid && S.cases[cid]) h += briefHtml(S.cases[cid], "Sous brief · history Front Desk used");
     return h + "</div>";
   }
   function callHtml() {
@@ -645,7 +661,7 @@
       '<div class="call-h">' + I.phone + '<b>Haustechnik Kowalczyk</b><span style="color:var(--ink-3);font-size:12px">matched to: Loft 31 · Anna Zielińska</span></div>' +
       '<div class="tr" aria-live="polite">' + shown.map(function (l) { return '<div class="ln"><b>' + esc(l.who) + "</b>" + esc(l.t) + '<div class="en">' + esc(l.en) + "</div></div>"; }).join("") + (st.idx < C.CALL.length ? '<div class="ln" style="color:var(--ink-3)">…</div>' : "") + "</div>";
     shown.forEach(function (l) {
-      if (l.w) h += '<div class="whisper ' + l.w.k + '"><b>' + (l.w.k === "ask" ? "Ask" : l.w.k === "dont" ? "Don't say" : "Say") + "</b><span>" + esc(l.w.t) + "</span></div>";
+      if (l.w) h += '<div class="whisper ' + tok(l.w.k) + '"><b>' + (l.w.k === "ask" ? "Ask" : l.w.k === "dont" ? "Don't say" : "Say") + "</b><span>" + esc(l.w.t) + "</span></div>";
       if (l.offer) {
         h += '<div class="offer"><b style="font-size:13px">Pulled from the call</b>' +
           '<div class="o"><span class="k">OPTION A</span><span>Today 16:00 · 180 € call-out + hours · probably over the 300 € owner threshold</span></div>' +
@@ -667,7 +683,7 @@
     var agentTxt = S.agent === "Lena" ? "<strong>Lena Hartmann</strong> · early shift 07–15" : "<strong>Tomás Ribeiro</strong> · late shift 15–23";
     var stops = C.STOPS.slice(1).map(function (m) { return '<button class="chip-btn" data-go="' + m + '"' + (m <= S.T ? " disabled" : "") + ">" + hm(m) + "</button>"; }).join("");
     var conn = liveConnected();
-    var link = conn ? '<a class="linkst on" href="index.html" target="arbio-visitor"><i></i>Visitor demo live · ' + esc(S.live.guest.split(" ")[0]) + " · " + esc(S.live.clock.time) + "</a>"
+    var link = conn ? '<a class="linkst on" href="index.html" target="arbio-visitor"><i></i>Visitor demo live · ' + esc(liveFirstName(S.live)) + " · " + esc(liveTime(S.live)) + "</a>"
       : '<a class="linkst" href="index.html" target="arbio-visitor"><i></i>Visitor demo not open · open ↗</a>';
     $("#top").innerHTML =
       '<div class="brand"><b>Sous</b><span class="lime">Layer 2</span><span class="sub">Technician demo · Guest Communication copilot · invented data</span></div>' +
@@ -691,7 +707,7 @@
     var prom = S.promises.filter(function (p) { return p.o === "Lena" && p.st !== "replaced" && p.st !== "kept late" && laterThanShift(p.due); });
     var items = [];
     open.forEach(function (c) { items.push({ g: "Open cases", t: c.name + ": " + (c.banner ? "update ready after " + c.banner.title.split(" · ")[0] : c.next) }); });
-    if (S.live && liveNeeds(S.live)) items.push({ g: "Open cases", t: S.live.guest + " (Front Desk): " + liveStatus(S.live) });
+    if (S.live && liveNeeds(S.live)) items.push({ g: "Open cases", t: (S.live.guest || "Guest") + " (Front Desk): " + liveStatus(S.live) });
     prom.forEach(function (p) { items.push({ g: "Promises Lena made, now yours", t: p.g + ": “" + p.text + "” · due " + (p.due || "no time") }); });
     items.push({ g: "Expected tonight", t: "16:00 Kowalczyk at Loft 31" + (S.cases.anna.move.find(function (a) { return a.done; }) ? " (booked)" : " (not booked yet)") });
     items.push({ g: "Expected tonight", t: "About 23:30 Daniel arrives at Studio 11 · " + (S.confirmed["daniel:batt"] ? "lock batteries changed, backup code verified" : "lock battery 9 %, backup code not verified") });
@@ -813,8 +829,8 @@
     if (ev.key === "Escape" && $("#overlay").innerHTML) { closeOverlay(); return; }
     if (!S || S.sort !== "sous") return;
     var list = visibleQueue(), i = list.findIndex(function (c) { return c.id === S.sel; });
-    if (ev.key === "j" || ev.key === "J") { S.sel = (list[i + 1] || list[0]).id; render(); }
-    if (ev.key === "k" || ev.key === "K") { S.sel = (list[i - 1] || list[list.length - 1]).id; render(); }
+    if (list.length && (ev.key === "j" || ev.key === "J")) { S.sel = (list[i + 1] || list[0]).id; render(); }
+    if (list.length && (ev.key === "k" || ev.key === "K")) { S.sel = (list[i - 1] || list[list.length - 1]).id; render(); }
     if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && S.sel !== "live" && !S.sent[S.sel] && !S.call) send(S.sel);
   });
 

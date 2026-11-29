@@ -36,7 +36,7 @@
 
   function buildScenarios() {
     $("scenarios").innerHTML = SC.list.map(function (s, i) {
-      return '<button type="button" class="sc" data-sc="' + s.id + '" aria-pressed="false"><span class="mono">' + (i + 1) + " · " + s.situation + " · " + esc(s.guest) + "</span><b>" + esc(s.title) + "</b><small>" + esc(s.blurb) + "</small></button>";
+      return '<button type="button" class="sc" data-sc="' + esc(s.id) + '" aria-pressed="false"><span class="mono">' + (i + 1) + " · " + esc(s.situation) + " · " + esc(s.guest) + "</span><b>" + esc(s.title) + "</b><small>" + esc(s.blurb) + "</small></button>";
     }).join("");
   }
 
