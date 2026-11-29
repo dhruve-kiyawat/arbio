@@ -2,7 +2,7 @@
  * Arbio Unified 3-Layer Application Shell (Official Arbio Ark Design System)
  *
  * Unifies all three layers on one origin & one design language:
- *   - Live Stage: Layer 1 Guest Phone (Live Demo or Guided Test) side-by-side with Layer 3 Ops Brain / Layer 2 Sous
+ *   - Live Stage: Layer 1 Guest Phone (Live Demo or Test Scripts) side-by-side with Layer 3 Ops Brain / Layer 2 Sous
  *   - L1 · Guest: Full Layer 1 Arbio Front Desk prototype (index.html)
  *   - L2 · Sous:  Full Layer 2 Sous Agent Copilot (sous.html) synced live with L1 & L3
  *   - L3 · Ops:   Full Layer 3 Operational Control Plane (Buildings | Team Board | Cases)
@@ -10,7 +10,7 @@
  * Testing & Replay controls live cleanly inside the collapsible TestHarnessDrawer so the product stays minimal.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Building2, Columns3, List } from 'lucide-react';
 import { api, type PortfolioProperty, type ReservationSummary } from './api';
 import { MinimalHeader, type TopWorkspace } from './components/MinimalHeader';
@@ -25,6 +25,61 @@ import type { SystemSnapshotResponse } from '../../shared/types';
 import { teamLabel } from './labels';
 
 type L3SubView = 'buildings' | 'board' | 'cases';
+
+function syncThemeToIframe(
+  iframe: HTMLIFrameElement | null,
+  nextTheme: 'light' | 'dark',
+  options?: { setDocTheme?: boolean }
+) {
+  if (!iframe?.contentWindow) return;
+  try {
+    iframe.contentWindow.postMessage({ type: 'arbio:theme', theme: nextTheme }, window.location.origin);
+  } catch {
+    // Ignore cross-frame error before load
+  }
+  try {
+    const fd = (iframe.contentWindow as any)?.FD;
+    if (fd?.setTheme) fd.setTheme(nextTheme);
+  } catch {
+    // Ignore if FD isn't present
+  }
+  if (options?.setDocTheme !== false) {
+    try {
+      const docEl = iframe.contentDocument?.documentElement;
+      if (docEl) docEl.setAttribute('data-theme', nextTheme);
+    } catch {
+      // Ignore before document loads
+    }
+  }
+}
+
+function resolveDefaultConflictRsvId(
+  snapshot: SystemSnapshotResponse | null,
+  reservations: ReservationSummary[]
+): string {
+  if (snapshot) {
+    const firstConflict = snapshot.conflicts.find((c) => !c.resolved);
+    if (firstConflict) {
+      const matchingIncident = snapshot.incidents.find(
+        (inc) =>
+          inc.conflictIds.includes(firstConflict.id) ||
+          inc.unitResourceIds.includes(firstConflict.unitResourceId)
+      );
+      if (matchingIncident?.affectedReservationIds[0]) {
+        return matchingIncident.affectedReservationIds[0];
+      }
+      const unitReservations = reservations.filter(
+        (r) => r.unit_resource_id === firstConflict.unitResourceId
+      );
+      const preferred =
+        unitReservations.find((r) => r.lifecycle_state === 'during_stay') ||
+        unitReservations.find((r) => r.lifecycle_state === 'confirmed' || r.lifecycle_state === 'pre_checkin') ||
+        unitReservations[0];
+      if (preferred) return preferred.resource_id;
+    }
+  }
+  return reservations[0]?.resource_id || 'rsv-c3c3c18f9dec';
+}
 
 export default function App() {
   const [workspace, setWorkspace] = useState<TopWorkspace>('stage');
@@ -47,6 +102,10 @@ export default function App() {
   const [inspectorRsvId, setInspectorRsvId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sseVersion, setSseVersion] = useState(0);
+
+  const l1FrameRef = useRef<HTMLIFrameElement | null>(null);
+  const l2FrameRef = useRef<HTMLIFrameElement | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -63,6 +122,8 @@ export default function App() {
     } catch {
       // Ignore storage failures
     }
+    syncThemeToIframe(l1FrameRef.current, nextTheme, { setDocTheme: false });
+    syncThemeToIframe(l2FrameRef.current, nextTheme);
   };
 
   const refresh = useCallback(async () => {
@@ -77,7 +138,9 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
+    syncThemeToIframe(l1FrameRef.current, theme, { setDocTheme: false });
+    syncThemeToIframe(l2FrameRef.current, theme);
+  }, [theme, workspace]);
 
   useEffect(() => {
     Promise.all([api.getHealth(), api.getSnapshot(), api.getPortfolio(), api.getReservations()]).then(
@@ -91,7 +154,10 @@ export default function App() {
     );
 
     const sse = new EventSource('/api/stream');
-    const onMutation = () => refresh().catch(() => {});
+    const onMutation = () => {
+      setSseVersion((v) => v + 1);
+      refresh().catch(() => {});
+    };
     sse.addEventListener('event_processed', onMutation);
     sse.addEventListener('approval_decided', onMutation);
     sse.addEventListener('incident_updated', onMutation);
@@ -99,6 +165,8 @@ export default function App() {
     sse.addEventListener('ticket_updated', onMutation);
     sse.addEventListener('conflict_resolved', onMutation);
     sse.addEventListener('snapshot_reset', onMutation);
+    sse.addEventListener('teachback_created', onMutation);
+    sse.addEventListener('clock_advanced', onMutation);
     return () => sse.close();
   }, [refresh]);
 
@@ -107,12 +175,17 @@ export default function App() {
     if (!(workspace === 'l3' && l3View === 'cases')) setDrawerOpen(true);
   };
 
+  const openRagInspector = (rsvId?: string) => {
+    setInspectorRsvId(rsvId || resolveDefaultConflictRsvId(snapshot, reservations));
+  };
+
   const handleAdvance = async (iso: string) => {
     setBusy(true);
     try {
       const out = await api.advanceClock(iso);
       setSnapshot(out.snapshot);
       setPortfolio(await api.getPortfolio());
+      setSseVersion((v) => v + 1);
       if (out.preventedEvents.length > 0) {
         showToast(`${out.preventedEvents.length} issue(s) prevented · ${out.preventedEvents[0].reason}`);
       } else {
@@ -129,6 +202,7 @@ export default function App() {
       const out = await api.stepClock();
       setSnapshot(out.snapshot);
       setPortfolio(await api.getPortfolio());
+      setSseVersion((v) => v + 1);
       if (out.preventedEvents.length > 0) showToast(out.preventedEvents[0].reason);
       else if (out.firedEvents[0]) showToast(`${out.firedEvents[0].at.slice(11, 16)} · ${out.firedEvents[0].text.slice(0, 90)}`);
     } finally {
@@ -142,6 +216,7 @@ export default function App() {
       const snap = await api.resetClock();
       setSnapshot(snap);
       setPortfolio(await api.getPortfolio());
+      setSseVersion((v) => v + 1);
       setDrawerOpen(false);
       showToast('Reset to Saturday 10:00.');
     } finally {
@@ -179,6 +254,7 @@ export default function App() {
 
       {toast && (
         <div
+          role="status"
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full ark-mono text-[11px] shadow-2xl"
           style={{ backgroundColor: 'var(--ops-ink)', color: 'var(--ops-panel)' }}
         >
@@ -186,33 +262,40 @@ export default function App() {
         </div>
       )}
 
-      {/* WORKSPACE 1: Unified 3-Layer Live Stage */}
-      {workspace === 'stage' && (
-        <LiveStageView
-          portfolio={portfolio}
-          snapshot={snapshot}
-          conflicts={snapshot.conflicts}
-          reservations={reservations}
-          theme={theme}
-          onSelectIncident={openCase}
-          onOpenRagInspector={(rsvId) => setInspectorRsvId(rsvId || 'rsv-c3c3c18f9dec')}
-          onRefresh={refresh}
-        />
+      {/* WORKSPACE 1: Unified 3-Layer Live Stage (kept mounted across L2/L3 tabs so stay.html stays on FDBus; unmounted only in standalone L1) */}
+      {workspace !== 'l1' && (
+        <div className={workspace === 'stage' ? 'flex-1 flex flex-col min-h-0 overflow-hidden' : 'hidden'}>
+          <LiveStageView
+            portfolio={portfolio}
+            snapshot={snapshot}
+            conflicts={snapshot.conflicts}
+            reservations={reservations}
+            theme={theme}
+            suppressSousFrame={workspace === 'l2'}
+            onSelectIncident={openCase}
+            onOpenRagInspector={openRagInspector}
+            onRefresh={refresh}
+          />
+        </div>
       )}
 
       {/* WORKSPACE 2: Full Layer 1 Guest Front Desk + Director Stage */}
       {workspace === 'l1' && (
         <iframe
-          src="/prototype/index.html"
+          ref={l1FrameRef}
+          src="/prototype/index.html?embed=1"
+          onLoad={() => syncThemeToIframe(l1FrameRef.current, theme, { setDocTheme: false })}
           title="Arbio Layer 1 Front Desk"
           className="flex-1 w-full border-0"
         />
       )}
 
-      {/* WORKSPACE 3: Full Layer 2 Sous Agent Copilot */}
+      {/* WORKSPACE 3: Full Layer 2 Sous Agent Copilot (no theme query param — synced live via postMessage) */}
       {workspace === 'l2' && (
         <iframe
-          src={`/prototype/sous.html?embed=1&theme=${theme}`}
+          ref={l2FrameRef}
+          src="/prototype/sous.html?embed=1"
+          onLoad={() => syncThemeToIframe(l2FrameRef.current, theme)}
           title="Arbio Layer 2 Sous Agent Copilot"
           className="flex-1 w-full border-0"
         />
@@ -240,6 +323,7 @@ export default function App() {
                 const active = l3View === id;
                 return (
                   <button
+                    type="button"
                     key={id}
                     onClick={() => {
                       setL3View(id);
@@ -269,7 +353,7 @@ export default function App() {
               snapshot={snapshot}
               conflicts={snapshot.conflicts}
               onSelectIncident={openCase}
-              onOpenRagInspector={(rsvId) => setInspectorRsvId(rsvId || 'rsv-c3c3c18f9dec')}
+              onOpenRagInspector={openRagInspector}
             />
           )}
 
@@ -284,7 +368,7 @@ export default function App() {
           {l3View === 'cases' && (
             <div className="flex-1 flex min-h-0 overflow-hidden">
               <aside
-                className="w-80 shrink-0 border-r overflow-y-auto divide-y"
+                className="w-80 shrink-0 border-r overflow-y-auto"
                 style={{
                   backgroundColor: 'var(--ops-panel)',
                   borderColor: 'var(--ops-line)',
@@ -295,6 +379,7 @@ export default function App() {
                   const needsApproval = inc.approvals.some((a) => a.status === 'pending');
                   return (
                     <button
+                      type="button"
                       key={inc.id}
                       onClick={() => setSelectedIncidentId(inc.id)}
                       className="w-full text-left px-5 py-4 transition space-y-1 border-b"
@@ -367,13 +452,14 @@ export default function App() {
       {showTestDrawer && (
         <TestHarnessDrawer
           snapshot={snapshot}
+          sseVersion={sseVersion}
           busy={busy}
           onClose={() => setShowTestDrawer(false)}
           onStep={handleStep}
           onAdvance={handleAdvance}
           onReset={handleReset}
           onOpenGuestSim={() => setShowGuestSim(true)}
-          onOpenRagInspector={() => setInspectorRsvId('rsv-c3c3c18f9dec')}
+          onOpenRagInspector={() => openRagInspector()}
           onEmailIngested={async (incId) => {
             await refresh();
             if (incId) {

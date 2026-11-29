@@ -145,10 +145,19 @@ export const api = {
       body: JSON.stringify({ verifiedBy, note }),
     }),
 
-  notifyGuest: (incidentId: string, sentBy = 'Lena Hartmann', messageBody: string) =>
+  notifyGuest: (
+    incidentId: string,
+    sentBy = 'Lena Hartmann',
+    messageBody: string,
+    targetReservationIds?: string[]
+  ) =>
     apiJson<IncidentDetail>(`/api/incidents/${incidentId}/notify-guest`, {
       method: 'POST',
-      body: JSON.stringify({ sentBy, messageBody }),
+      body: JSON.stringify({
+        sentBy,
+        messageBody,
+        ...(targetReservationIds && targetReservationIds.length > 0 ? { targetReservationIds } : {}),
+      }),
     }),
 
   closeIncident: async (incidentId: string, actor = 'Ops Lead') => {
@@ -224,12 +233,17 @@ export const api = {
       Array<{
         id: string;
         createdAt: string;
-        agent: string;
-        caseId: string;
-        overrideSummary: string;
-        reason: string;
-        proposedRule: string;
-        status: string;
+        agent?: string;
+        actor?: string;
+        caseId?: string;
+        reservationResourceId?: string;
+        overrideSummary?: string;
+        title?: string;
+        reason?: string;
+        appliesTo?: string;
+        proposedRule?: string;
+        rule?: string;
+        status?: string;
       }>
     >('/api/teachback'),
 };

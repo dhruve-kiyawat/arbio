@@ -37,11 +37,35 @@ export interface VectorSearchHit {
 
 const LOCAL_DIM = 128;
 
-/** Deterministic normalized bag-of-words / trigram hash vector for zero-quota offline & unit-test cosine search. */
+const DOMAIN_SYNONYM_BUCKETS: Array<{ idx: number; rx: RegExp }> = [
+  { idx: 0, rx: /^(?:wifi|wlan|internet|router|fiber|fibre|vodafone|fritz|fritzbox|network|netzwerk|ssid|broadband)/ },
+  { idx: 1, rx: /^(?:wash|laundry|dryer|lavadora|waschmaschine|trockner|dishwasher|spülmaschine|geschirrspüler|defekt)/ },
+  { idx: 2, rx: /^(?:heat|heizung|boiler|therme|gastherme|warmwasser|cold|hot|water|shower|radiator|f28|f29|f22|f75)/ },
+  { idx: 3, rx: /^(?:lock|keypad|code|door|key|keybox|battery|batterie|türcode|tür|schlüssel|access|kiosk|trafik|locker|pickup|pin)/ },
+  { idx: 4, rx: /^(?:dog|hund|pet|haustier|cat|katze|perro|chien|cane)/ },
+  { idx: 5, rx: /^(?:mould|mold|schimmel|asthma|damp|feucht|bathroom|ventilat|lüften|dehumidif)/ },
+  { idx: 6, rx: /^(?:smoke|rauch|detector|melder|rauchmelder|beep|piep|alarm|fire|feuer|gas|notfall)/ },
+  { idx: 7, rx: /^(?:bed|bug|bite|pest|mattress|wanze|bettwanze|punaise|itch|juck|insect)/ },
+  { idx: 8, rx: /^(?:park|garage|remote|fernbedienung|parcheggio|car|auto)/ },
+  { idx: 9, rx: /^(?:luggage|bag|gepäck|sunday|sonntag|pharmacy|apotheke|supermarket|supermarkt|supermärkte|grocer|shop|späti|billa|spar|geschäfte|wien|vienna)/ },
+  { idx: 10, rx: /^(?:noise|lärm|party|music|musik|quiet|ruhe|ruhezeiten|terrace|terrasse|dachterrasse|polizei|police|hausordnung|rule|rules|elevator|aufzug|lift)/ },
+];
+
+/** Deterministic normalized bag-of-words + multilingual domain-stem vector for zero-quota offline & unit-test cosine search. */
 export function deterministicEmbed(text: string): number[] {
   const vec = new Array<number>(LOCAL_DIM).fill(0);
-  const tokens = text
+  const normalized = text
     .toLowerCase()
+    .replace(/\bwi[-\s]?fi\b/g, 'wifi')
+    .replace(/\bf[\.\s]?(28|29|22|75)\b/g, 'f$1')
+    .replace(/\bfritz!?\s*box\b/g, 'fritzbox')
+    .replace(/\bkey[-\s]?box\b/g, 'keybox')
+    .replace(/\bcheck[-\s]?in\b/g, 'checkin')
+    .replace(/\bcheck[-\s]?out\b/g, 'checkout')
+    .replace(/\btuercode\b/g, 'türcode')
+    .replace(/\blaerm\b/g, 'lärm');
+
+  const tokens = normalized
     .replace(/[^a-z0-9äöüß+#]+/g, ' ')
     .split(/\s+/)
     .filter((t) => t.length >= 2);
@@ -55,30 +79,11 @@ export function deterministicEmbed(text: string): number[] {
     const idx = Math.abs(h) % LOCAL_DIM;
     vec[idx] += 1;
 
-    // Also add domain synonym boosts for clean semantic recall offline
-    if (['wifi', 'wlan', 'internet', 'router', 'fiber', 'vodafone', 'fritz'].includes(tok)) {
-      vec[0] += 1.5;
-    }
-    if (['washer', 'washing', 'laundry', 'dryer', 'defekt'].includes(tok)) {
-      vec[1] += 1.5;
-    }
-    if (['heating', 'heizung', 'boiler', 'cold', 'hot', 'water', 'shower', 'f.28'].includes(tok)) {
-      vec[2] += 1.5;
-    }
-    if (['lock', 'keypad', 'code', 'door', 'key', 'battery', 'türcode'].includes(tok)) {
-      vec[3] += 1.5;
-    }
-    if (['dog', 'hund', 'pet', 'haustiere'].includes(tok)) {
-      vec[4] += 1.5;
-    }
-    if (['mould', 'mold', 'asthma', 'bathroom', 'window'].includes(tok)) {
-      vec[5] += 1.5;
-    }
-    if (['smoke', 'detector', 'rauchmelder', 'beep'].includes(tok)) {
-      vec[6] += 1.5;
-    }
-    if (['bed', 'bug', 'bites', 'pest', 'mattress'].includes(tok)) {
-      vec[7] += 1.5;
+    // Stem/multilingual domain synonym boosts for clean semantic recall offline
+    for (const bucket of DOMAIN_SYNONYM_BUCKETS) {
+      if (bucket.rx.test(tok)) {
+        vec[bucket.idx] += 1.5;
+      }
     }
   }
 
@@ -157,7 +162,7 @@ export class MongoVectorStoreAdapter {
   }
 
   /**
-   * Indexes all `knowledge_entries` and entity-linked `emails` from OpsDatabase into
+   * Indexes all published `knowledge_entries` and entity-linked `emails` from OpsDatabase into
    * MongoDB Vector DB (or MongoDB-compatible local vector store).
    */
   public async syncFromOpsDb(opsDb: OpsDatabase): Promise<number> {
@@ -166,6 +171,7 @@ export class MongoVectorStoreAdapter {
     const docs: VectorKnowledgeDoc[] = [];
 
     for (const k of knowledgeRows) {
+      if (k.status && String(k.status).toLowerCase() !== 'published') continue;
       const links = JSON.parse(k.links_json as string) as Array<{ resourceId: string }>;
       const content = `${k.title}\n${k.body_markdown}`;
       docs.push({
@@ -218,14 +224,17 @@ export class MongoVectorStoreAdapter {
   /**
    * Executes semantic vector search scoped to the unit's 4-level lineage
    * (city, property, building, unit), mirroring MongoDB Atlas `$vectorSearch` pre-filtering.
+   * Enforces `aiEligible === true` by default and strips zero-similarity padding hits.
    */
   public async semanticSearch(params: {
     query: string;
     lineageResourceIds: string[];
     sourceTypes?: Array<VectorKnowledgeDoc['sourceType']>;
     topK?: number;
+    includeNonAiEligible?: boolean;
   }): Promise<VectorSearchHit[]> {
     const topK = params.topK ?? 5;
+    const includeNonAiEligible = params.includeNonAiEligible ?? false;
     const queryVec = await this.embedText(params.query);
     const lineageSet = new Set(params.lineageResourceIds);
 
@@ -235,6 +244,15 @@ export class MongoVectorStoreAdapter {
         const col = this.client
           .db(STORAGE_CONFIG.mongodbDbName)
           .collection(STORAGE_CONFIG.mongodbVectorCollection);
+        const filter: Record<string, unknown> = {
+          linkedResourceIds: { $in: params.lineageResourceIds },
+        };
+        if (!includeNonAiEligible) {
+          filter.aiEligible = true;
+        }
+        if (params.sourceTypes && params.sourceTypes.length > 0) {
+          filter.sourceType = { $in: params.sourceTypes };
+        }
         const pipeline = [
           {
             $vectorSearch: {
@@ -243,17 +261,19 @@ export class MongoVectorStoreAdapter {
               queryVector: queryVec,
               numCandidates: 30,
               limit: topK,
-              filter: { linkedResourceIds: { $in: params.lineageResourceIds } },
+              filter,
             },
           },
           { $addFields: { score: { $meta: 'vectorSearchScore' } } },
         ];
         const atlasDocs = await col.aggregate(pipeline).toArray();
         if (atlasDocs.length > 0) {
-          return atlasDocs.map((d: any) => ({
-            doc: d as VectorKnowledgeDoc,
-            score: Number(d.score || 0),
-          }));
+          return atlasDocs
+            .map((d: any) => ({
+              doc: d as VectorKnowledgeDoc,
+              score: Number(d.score || 0),
+            }))
+            .filter((h) => h.score > 0);
         }
       } catch {
         // Local MongoDB 7 without Atlas Search index falls through smoothly to cosine similarity
@@ -261,6 +281,7 @@ export class MongoVectorStoreAdapter {
     }
 
     const candidates = this.localDocs.filter((d) => {
+      if (!includeNonAiEligible && !d.aiEligible) return false;
       if (params.sourceTypes && !params.sourceTypes.includes(d.sourceType)) return false;
       if (d.linkedResourceIds.length === 0) return false;
       return d.linkedResourceIds.some((id) => lineageSet.has(id));
@@ -271,6 +292,7 @@ export class MongoVectorStoreAdapter {
         doc,
         score: Number(cosineSimilarity(queryVec, doc.embedding).toFixed(4)),
       }))
+      .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, topK);
 

@@ -235,7 +235,7 @@ window.FDScenarios = (function () {
         apply: function (st) { st.moment = "problem"; setCase(st, { id: "internet", area: "Internet", title: "Internet is down", severity: "high", status: "diagnosing", steps: [row("done", "08:52", "You reported it", "Down since about 08:30"), row("now", "", "Diagnosis", "Send a photo of the router"), row("next", "", "Back online")], nextUpdate: "09:00" }); } },
       { at: "08:54", guest: { label: "Send a photo of the router", text: "", photo: "fritzbox", photoLabel: { en: "the router", de: "dem Router" } } },
       { agent: { text: "Thanks! That's your FRITZ!Box, and the Internet light is off. That means the fibre line is down, not the router, so there's no need to restart it again.\n\nFor your 11:00 call, please use your phone's hotspot. We'll pay for the mobile data. And the network \"Kanalblick-12\" isn't ours, so please don't join it.", nx: "Next update by 09:45" },
-        calls: [["vision", "FRITZ!Box · Power on · Internet off · WLAN on → line outage, not the router"], ["create_case", "Internet · line outage · high (remote worker, client call 11:00)"], ["create_task", "Jonas (PM Berlin) · check the provider · find out who broadcasts \"Kanalblick-12\""]],
+        calls: [["vision", "FRITZ!Box · Power on · Internet off · WLAN on → line outage, not the router"], ["create_case", "Internet · line outage · high (remote worker, client call 11:00)"], ["create_task", "Sophie (PM Berlin, on call) · check the provider · find out who broadcasts \"Kanalblick-12\""]],
         apply: function (st) {
           setCase(st, { id: "internet", title: "Line outage in your area", status: "in_progress", steps: [row("done", "08:54", "Diagnosed from your photo", "The fibre line is down, not your router"), row("now", "", "Checking with the provider"), row("next", "", "Back online"), row("next", "", "You confirm it works")], hold: "<b>For today:</b> the mobile data you use is on us.", nextUpdate: "09:45" });
           promise(st, "Update on the outage", "Front Desk", "by 09:45"); promise(st, "Mobile data paid back", "Guest Experience", "send us the bill");
@@ -254,13 +254,13 @@ window.FDScenarios = (function () {
           branches: {
             yes: [{ agent: { text: "Perfect. I've closed the case. Have a good rest of your stay!", final: true }, calls: [["close_case", "Fix verified: provider status + guest confirmation"]],
               apply: function (st) { var c = getCase(st, "internet"); c.status = "confirmed"; c.steps[3] = row("done", "13:16", "You confirmed it works"); } }],
-            no: [{ agent: { text: "Thanks for telling me. Jonas from our Berlin team will check the line and the router today. You'll have a time by 14:00.", nx: "A time by 14:00" },
-              calls: [["reopen_case", "Guest reports drops after the fix · Jonas (PM Berlin) · visit time due 14:00"]],
+            no: [{ agent: { text: "Thanks for telling me. Sophie from our Berlin team (on call today) will check the line and the router today. You'll have a time by 14:00.", nx: "A time by 14:00" },
+              calls: [["reopen_case", "Guest reports drops after the fix · Sophie (PM Berlin, on call) · visit time due 14:00"]],
               apply: function (st) {
                 st.moment = "problem";
                 setCase(st, { id: "internet", title: "Connection still unstable", status: "in_progress", hold: null, nextUpdate: "14:00",
-                  steps: [row("done", "08:54", "Diagnosed from your photo"), row("done", "13:15", "Back online"), row("bad", "13:16", "You told us it still drops"), row("now", "", "Jonas checks the line and the router", "A visit time by 14:00"), row("next", "", "You confirm it's stable")] });
-                promise(st, "Visit time for the check", "Jonas", "by 14:00");
+                  steps: [row("done", "08:54", "Diagnosed from your photo"), row("done", "13:15", "Back online"), row("bad", "13:16", "You told us it still drops"), row("now", "", "Sophie checks the line and the router", "A visit time by 14:00"), row("next", "", "You confirm it's stable")] });
+                promise(st, "Visit time for the check", "Sophie", "by 14:00");
               } }]
           } } }
     ]
@@ -307,7 +307,7 @@ window.FDScenarios = (function () {
     steps: [
       { at: "08:12", guest: { label: "Nobody contacted me", match: /\b(compensat\w*|promis\w*|refund|money|review|contact\w*|nobody|heating|cold|40 ?%)\b/i, text: "Hi, two weeks ago you told me someone would contact me about compensation for the night without heating. Nobody did. I paid 4 nights, one of them we froze and the next day we waited for the technician until noon. I think 40% back is fair. Otherwise I will mention it in my review, today is the last day I can write it." } },
       { agent: { text: "Hi Owen. You're right: on 12 Nov we promised that someone would contact you, and nobody did. That's on us, and I'm sorry.", nx: "A concrete offer by 08:45 at the latest" },
-        calls: [["get_promises", "12 Nov \"Guest Experience will contact you about a gesture\" · never done · 9 days late"], ["precedents", "1 night (wifi, Nina) · 15 % (mould, Lisa) · €20 (cleaning, Lucas)"], ["request_approval", "Lena Hartmann (Guest Comm, on shift) · 1 night = €121 · within her limit"], ["rule", "A review threat does not change the amount"]],
+        calls: [["get_promises", "12 Nov \"Guest Experience will contact you about a gesture\" · never done · 9 days late"], ["precedents", "1 night (wifi, Nina) · 15 % (mould, Lisa) · €20 (cleaning, Lucas)"], ["request_approval", "Lena Hartmann (weekend fallback for GE) · 1 night = €121 · policy band"], ["rule", "A review threat does not change the amount"]],
         apply: function (st) { var p = st.promises.find(function (x) { return x.text === "Gesture for the cold night"; }); p.due = "today 08:45"; p.state = "open"; } },
       { at: "08:29", world: { label: "Lena approves", text: "Lena Hartmann (Guest Communication) approved the offer in one click" }, calls: [["approval", "€121 approved · 08:29"]],
         l2: { kind: "approval", key: "owen-refund", title: "Refund one night to Owen", amount: "€121 · 1 night",

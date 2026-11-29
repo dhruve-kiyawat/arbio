@@ -2,12 +2,12 @@
  *
  * Lena's Shift Board on Saturday 28 Nov from 10:00: cases sorted by consequence, a brief, the plan
  * ("The Move"), drafts written from the plan, a pre-send check, the promise ledger, live call mode,
- * the 15:00 handover and teach-back.
+ * live Layer 3 incidents & pending approvals, the 15:00 handover and teach-back.
  *
  * Two worlds (top bar):
  *   Today             the auto-reply plus a person, as in the data pack
  *   With Front Desk   Layer 1 handles most cases alone; Sous keeps approvals (A2), handovers (A3),
- *                     promises, and a live lane wired to the visitor demo over FDBus
+ *                     promises, and a live lane wired to the visitor demo over FDBus + Layer 3 SSE
  */
 (function () {
   "use strict";
@@ -28,13 +28,15 @@
     clock: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="width:12px;height:12px"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
     phone: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 2.5l1.6 3-1.3 1.2a8 8 0 003.8 3.8l1.2-1.3 3 1.6-.6 2.4c-5.6.4-10.4-4.4-10-10z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
   };
-  var SEV = { urgent: "Urgent", high: "High", medium: "Medium" };
+  var SEV = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low" };
   var SNAP = "2026-11-28T10:00";
 
   var C = window.SousCases, P = C.P, DATA = window.FDData, BUS = window.FDBus;
   var Q = new URLSearchParams(location.search);
   var EMBED = Q.get("embed") === "1";
   var D = null;
+
+  function actorName() { return S && S.agent === "Tomás" ? "Tomás Ribeiro" : "Lena Hartmann"; }
 
   /* ---------- threads from the data pack ---------- */
   function convMsgs(rsv, flags) {
@@ -58,13 +60,17 @@
     return [{ d: DATA.fmtDate(e.receivedAt.slice(0, 10)), t: e.receivedAt.slice(11, 16), who: "guest", name: e.from.name, text: e.subject + "\n\n" + (body.length > 420 ? body.slice(0, 420) + "…" : body), flag: (flags || {})[e.receivedAt.slice(0, 16)] || null }];
   }
   function buildThreads(c) {
-    c.threads = c.threadDefs.map(function (td) { return { title: td.title, msgs: td.email ? emailMsgs(td.email, td.flags) : convMsgs(td.rsv, td.flags) }; });
+    c.threads = c.threadDefs.map(function (td) { return { title: td.title, rsv: td.rsv || null, msgs: td.email ? emailMsgs(td.email, td.flags) : convMsgs(td.rsv, td.flags) }; });
   }
 
   /* ---------- state ---------- */
   var S = null;
-  function reset() {
-    var keep = S ? { live: S.live, liveSrc: S.liveSrc, liveSeen: S.liveSeen, mode: S.mode, modeTouched: S.modeTouched, replied: S.replied, approving: S.approving, approvedAt: S.approvedAt, lastNeed: S.lastNeed, liveLogLen: S.liveLogLen, hoDraft: S.hoDraft } : {};
+  function reset(keepLive) {
+    var keep = (S && keepLive !== false) ? {
+      live: S.live, liveSrc: S.liveSrc, liveSeen: S.liveSeen, mode: S.mode, modeTouched: S.modeTouched,
+      replied: S.replied, approving: S.approving, approvedAt: S.approvedAt, lastNeed: S.lastNeed,
+      liveLogLen: S.liveLogLen, hoDraft: S.hoDraft, l3: S.l3
+    } : { l3: S ? S.l3 : null };
     S = {
       cases: C.make(), T: 600, sort: "sous", sel: "top7", sent: {}, sentAt: {}, on: {}, confirmed: {}, soft: {}, applied: {}, removed: {},
       promises: C.BASE_PROMISES.map(function (p) { return Object.assign({}, p); }), chases: 0, avoided: 0, newMsg: {}, flash: {},
@@ -72,11 +78,115 @@
       mode: keep.mode || "today", modeTouched: !!keep.modeTouched,
       live: keep.live || null, liveSrc: keep.liveSrc || null, liveSeen: keep.liveSeen || 0, liveLogLen: keep.liveLogLen || 0,
       replied: keep.replied || {}, approving: keep.approving || {}, approvedAt: keep.approvedAt || {}, lastNeed: keep.lastNeed || null, hoDraft: keep.hoDraft || {},
+      rejectForm: null, l3Drafts: {}, l3Targets: {}, l3Busy: {},
+      l3: keep.l3 || { snapshot: null, teachback: [], error: null, lastSync: null },
       _prevText: {}, _nextText: {}
     };
     Object.keys(S.cases).forEach(function (k) {
       var c = S.cases[k]; buildThreads(c);
       S.on[c.id] = {}; c.move.forEach(function (a) { if (!a.dis) S.on[c.id][a.id] = a.on !== false; });
+    });
+  }
+
+  /* ---------- Layer 3 live snapshot helpers ---------- */
+  function l3Incidents() {
+    return (S && S.l3 && S.l3.snapshot && Array.isArray(S.l3.snapshot.incidents)) ? S.l3.snapshot.incidents : [];
+  }
+  function l3Conflicts() {
+    return (S && S.l3 && S.l3.snapshot && Array.isArray(S.l3.snapshot.conflicts)) ? S.l3.snapshot.conflicts : [];
+  }
+  function l3OpenIncidents() {
+    return l3Incidents().filter(function (i) { return i.status !== "closed"; });
+  }
+  function l3PendingApprovals() {
+    var out = [];
+    l3Incidents().forEach(function (inc) {
+      (inc.approvals || []).forEach(function (a) {
+        if (a.status === "pending") out.push({ approval: a, incident: inc });
+      });
+    });
+    return out;
+  }
+  function matchL3Incident(rsvId, domain) {
+    var list = l3Incidents();
+    if (rsvId && domain) {
+      var exact = list.find(function (i) { return i.status !== "closed" && i.domain === domain && (i.affectedReservationIds || []).indexOf(rsvId) >= 0; });
+      if (exact) return exact;
+    }
+    if (rsvId) {
+      var byRsv = list.find(function (i) { return i.status !== "closed" && (i.affectedReservationIds || []).indexOf(rsvId) >= 0; }) ||
+        list.find(function (i) { return (i.affectedReservationIds || []).indexOf(rsvId) >= 0; });
+      if (byRsv) return byRsv;
+    }
+    if (domain) {
+      return list.find(function (i) { return i.status !== "closed" && i.domain === domain; }) || null;
+    }
+    return null;
+  }
+  function isL3ApprovedForCase(cid) {
+    var c = S && S.cases[cid];
+    if (!c) return false;
+    var rsv = c.threadDefs && c.threadDefs[0] && c.threadDefs[0].rsv;
+    var inc = matchL3Incident(rsv, c.domain);
+    if (!inc || !inc.approvals || !inc.approvals.length) return false;
+    return inc.approvals.some(function (a) { return a.status === "approved" || a.status === "executed"; });
+  }
+  function findCaseByRsv(rsvId) {
+    if (!rsvId || !S || !S.cases) return null;
+    var keys = Object.keys(S.cases);
+    for (var i = 0; i < keys.length; i++) {
+      var c = S.cases[keys[i]];
+      if ((c.threadDefs || []).some(function (td) { return td.rsv === rsvId; })) return c.id;
+    }
+    return null;
+  }
+  function isStaticCaseRsv(rsvId) {
+    return !!findCaseByRsv(rsvId);
+  }
+  function resolveDraftRsv(c, d, idx) {
+    var defs = c.threadDefs || [];
+    var first = String(d.to || "").split(" ")[0].toLowerCase();
+    if (first) {
+      var hit = defs.find(function (td) { return td.rsv && String(td.title || "").toLowerCase().indexOf(first) >= 0; });
+      if (hit) return hit.rsv;
+    }
+    if (defs[idx] && defs[idx].rsv) return defs[idx].rsv;
+    var any = defs.find(function (td) { return !!td.rsv; });
+    return any ? any.rsv : null;
+  }
+
+  function syncFromL3() {
+    if (!window.FDL3 || !window.FDL3.isOnline()) return Promise.resolve(null);
+    return Promise.all([window.FDL3.fetchSnapshot(), window.FDL3.fetchTeachBack()]).then(function (res) {
+      if (!S) return null;
+      var snap = res[0], tb = res[1];
+      if (snap) {
+        S.l3.snapshot = snap;
+        S.l3.error = null;
+        S.l3.lastSync = Date.now();
+        // Sync resolved KB conflicts into Sous check states
+        (snap.conflicts || []).forEach(function (cf) {
+          if (!cf.resolved) return;
+          var knId = cf.conflictingSourceId || (cf.proposedKnowledgePatch && cf.proposedKnowledgePatch.knowledgeResourceId);
+          Object.keys(S.cases).forEach(function (cid) {
+            var c = S.cases[cid];
+            (c.checks || []).forEach(function (k) {
+              if (k.key && ((k.conflictId && k.conflictId === cf.id) || (k.kbId && k.kbId === knId))) {
+                S.applied[cid + ":" + k.key] = true;
+              }
+            });
+          });
+        });
+      }
+      if (Array.isArray(tb)) S.l3.teachback = tb;
+      render();
+      return snap;
+    }).catch(function (err) {
+      if (S) {
+        S.l3.error = String((err && err.message) || err || "Layer 3 sync error");
+        render();
+      }
+      return null;
     });
   }
 
@@ -86,6 +196,7 @@
     return { until: hm(c.vars.until), cleanStart: hm(start), ready: hm(ready), readySlow: hm(slow), update: hm(Math.min(ready - 30, 720)) };
   }
   function compAmount() { return S.comp === "band" ? "one night, 121 €" : S.comp === "plus" ? "one night plus 30 € for the broken promise, 151 € in total" : "40 % of your stay, 234 €"; }
+  function compValueEur() { return S.comp === "band" ? 121 : S.comp === "plus" ? 151 : 234; }
   function vars(c) {
     if (c.id === "top7") return top7Vars();
     if (c.id === "henrik") return c.vars.provider ? { providerText: "The provider confirms a fiber outage in your area (12047), expected to be fixed by 13:00. I'll check in with you at 13:15.", providerDue: "13:15" } : { providerText: "We're checking with the provider, and I'll update you by 10:45.", providerDue: "10:45" };
@@ -111,11 +222,27 @@
   }
   function checksOf(c) {
     var v = vars(c);
-    return c.checks.map(function (k) {
+    var list = c.checks.map(function (k) {
       var id = c.id + ":" + k.key;
       if (k.kind === "compcheck") {
-        if (S.comp === "ask") return { st: "warn", t: "40 % is above the band from precedents (about 1 night). The rule says a review threat doesn't change the amount." };
-        return { st: "ok", t: "Amount is consistent with precedents (Nina: 1 night for a day of broken wifi)." };
+        var l3Approved = isL3ApprovedForCase("owen");
+        var approved = l3Approved || !!S.confirmed["owen:comp_approve"];
+        if (S.comp === "ask") {
+          if (l3Approved) return { st: "warn", t: "40 % (234 €) was explicitly approved in Layer 3 despite review-threat policy." };
+          return {
+            st: "block", blocking: true,
+            t: "40 % (234 €) exceeds the 100 € policy limit and follows a review threat. Hard-blocked from sending until explicitly approved in Layer 3 (or switch back to 121 € band).",
+            fx: [{ l: "Switch to 121 € band", a: "compband", id: "owen:band" }]
+          };
+        }
+        if (compValueEur() > 100 && !approved) {
+          return {
+            st: "block", blocking: true,
+            t: compValueEur() + " € exceeds the 100 € auto-limit. Blocked from sending until approved.",
+            fx: [{ l: "Approve " + compValueEur() + " € (weekend fallback)", a: "confirm", id: "owen:comp_approve" }]
+          };
+        }
+        return { st: "ok", t: "Compensation approved (" + compAmount() + ") · consistent with precedents (Nina: 1 night for a day of broken wifi)." };
       }
       if (k.kind === "confirm") {
         if (k.key === "mirela" && !S.on.top7.mirela) return null;
@@ -133,8 +260,17 @@
         if (S.applied[id]) return { st: "ok", t: k.okT };
         return { st: "warn", t: k.t, fx: [{ l: k.fix, a: "apply", id: id }, { l: k.fix2, a: "remove", id: id }] };
       }
-      return { st: k.st, t: fill(k.t, v) };
+      return { st: k.st, kind: k.kind, t: fill(k.t, v) };
     }).filter(Boolean);
+
+    // Guard against unverified backup codes ever leaking into Daniel's draft text
+    if (c.id === "daniel") {
+      var txt = c.drafts.map(function (d) { return sentencesOf(c, d).map(function (s) { return s.t; }).join(" "); }).join(" ");
+      if (/\b(2580|1937)\b/.test(txt)) {
+        list.unshift({ st: "block", blocking: true, t: "Draft contains unverified backup code (2580/1937). Hard-blocked until physically verified." });
+      }
+    }
+    return list;
   }
 
   /* ---------- time and events ---------- */
@@ -144,10 +280,15 @@
     var evs = C.EVENTS.filter(function (e) { return e.at > S.T && e.at <= target; });
     S.T = target;
     evs.forEach(runEvent);
+    if (window.FDL3 && window.FDL3.isOnline()) {
+      var targetIso = "2026-11-28T" + hm(target) + ":00+01:00";
+      window.FDL3.advanceClock(targetIso).then(function () { syncFromL3(); });
+    }
     render();
   }
   function runEvent(e) {
-    if (e.c && covered(e.c)) return; // Front Desk answers these guests itself.
+    // Only skip guest chasers covered by Front Desk; never silently drop world/partner patch events!
+    if (e.kind === "chase" && e.c && covered(e.c)) return;
     if (e.kind === "chase") {
       var sentAt = S.sentAt[e.c];
       var ok = sentAt != null && sentAt <= e.at && (e.after == null || sentAt >= e.after);
@@ -160,7 +301,7 @@
         S.sent[e.c] = false;
         toast("Guest is chasing · " + hm(e.at), c.name + ': "' + e.text.slice(0, 70) + (e.text.length > 70 ? '…"' : '"'));
       }
-    } else if (e.kind === "patch") PATCH[e.fn]();
+    } else if (e.kind === "patch" && PATCH[e.fn]) PATCH[e.fn]();
     else if (e.kind === "handover") { S.agent = "Tomás"; if (S.tour == null) openHandover(); else toast("15:00 · Shift change", "Sous wrote the handover for Tomás. Open it from the top bar."); }
   }
   var PATCH = {
@@ -193,7 +334,7 @@
     callDone: function () {
       var c = S.cases.anna;
       c.banner = { k: "update", title: "Call summary · 11:46", text: "Kowalczyk comes today at 16:00 (weekend rate: 180 € call-out + hours). He'll try to bring a spare electrode. Approved by Sophie because the owner wasn't reached. Task sent to Layer 3, verified by the technician's note and Anna's confirmation." };
-      var call = c.move.find(function (a) { return a.id === "call"; }); call.t = "Kowalczyk today 16:00 · approved by Sophie"; call.done = true;
+      var call = c.move.find(function (a) { return a.id === "call"; }); if (call) { call.t = "Kowalczyk today 16:00 · approved by Sophie"; call.done = true; }
       S.sent.anna = false;
       c.drafts = [{ to: "Anna Zielińska", lang: "EN", s: [
         { t: "Hi Anna, good news: our heating technician is coming today at 16:00.", src: ["call 11:40", "approval 11:44"] },
@@ -208,6 +349,25 @@
         { kind: "static", st: "ok", t: "Doesn't promise the boiler will be fixed today." }
       ];
       S.call = null;
+    },
+    penthouseBooked: function () {
+      var c = S.cases.arjun;
+      c.banner = { k: "update", title: "14:20 · New Airbnb booking: Hofgarten Penthouse (Top 12) 29 Nov – 2 Dec", text: "Top 12 is now taken. Hofgarten Family 7 (1–6 Dec) is the only same-building option left — holding Family 7 + Top 3 gap nights is now critical." };
+      c.score = Math.max(c.score, 76); S.flash.arjun = true;
+      toast("14:20 · Availability changed", "Hofgarten Penthouse booked 29 Nov–2 Dec. Hold Family 7 (1–6 Dec) for Laura's upgrade.");
+    },
+    sarahDelay: function () {
+      var c = S.cases.sarah;
+      c.threads[0].msgs.push({ t: "16:10", who: "guest", text: "There is a new notice in the staircase that the heating will only work again on Monday. Is that true? We leave tomorrow but this is not OK.", isNew: true });
+      c.banner = { k: "broke", title: "16:10 · Staircase notice: Front building heating delayed until Monday", text: "HV Brandl work slipped past 16:00 (weekend emergency line: 030 23125 299). Affects Sarah (leaving Sun) AND Daniel (arriving Studio 11 at 23:30)." };
+      c.brief.diff = "Planned work slipped to Monday (staircase notice 16:10). HV Brandl weekend emergency line: 030 23125 299 (kne-354d3eb61abf). Also impacts Daniel arriving in Studio 11 tonight.";
+      c.drafts = [{ to: "Sarah Whitfield", lang: "EN", s: [
+        { t: "Hi Sarah, it's Tomás. We just saw the staircase notice and are calling the building management's weekend emergency line right now to verify.", src: ["staircase notice 16:10", "kne-354d3eb61abf"] },
+        { t: "If the front building stays without heat and hot water tonight, we'll arrange an electric heater or cover a hotel for your last night plus a refund for today.", req: "gesture", p: { o: "Tomás", d: "17:00", key: "delay_opt", c: true } },
+        { t: "I'll update you with a confirmed plan by 17:00.", p: { o: "Tomás", d: "17:00", key: "upd_delay", c: true } }
+      ] }];
+      S.sent.sarah = false; c.score = 94; S.newMsg.sarah = (S.newMsg.sarah || 0) + 1; S.flash.sarah = true;
+      toast("16:10 · S04 Heating delayed to Monday", "Sarah saw a staircase notice — impacts Sarah & Daniel (Studio 11).");
     },
     part: function () {
       var c = S.cases.anna;
@@ -239,55 +399,217 @@
 
   /* ---------- actions on Sous cases ---------- */
   function send(cid) {
-    var c = S.cases[cid], promised = 0;
-    c.drafts.forEach(function (d) {
+    var c = S.cases[cid];
+    if (!c) return;
+    var ch = checksOf(c);
+    var blocker = ch.find(function (k) { return k.blocking; });
+    if (blocker) {
+      toast("Send blocked · approval required", blocker.t);
+      return;
+    }
+
+    var promised = 0;
+    var syncCalls = [];
+    var actor = actorName();
+
+    c.drafts.forEach(function (d, idx) {
       var ss = sentencesOf(c, d);
       var text = ss.map(function (s) { return s.t; }).join(" ");
       var first = d.to.split(" ")[0];
       var th = c.threads.find(function (t) { return t.title.indexOf(first) === 0; }) || c.threads[0];
-      th.msgs.push({ t: hm(S.T), who: "agent", name: S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro", text: text, isSent: true });
+      th.msgs.push({ t: hm(S.T), who: "agent", name: actor, text: text, isSent: true });
+      var draftPromises = [];
       ss.forEach(function (s) {
-        if (!s.p) return; promised++;
-        S.promises.push({ id: cid + ":" + s.p.key + ":" + S.T, g: first, o: s.p.o, text: s.en || s.t, made: hm(S.T), due: s.p.d, st: s.p.c ? "ok" : "unconfirmed", c: cid });
+        if (!s.p) return;
+        promised++;
+        var pItem = { text: s.en || s.t, owner: s.p.o, due: s.p.d };
+        draftPromises.push(pItem);
+        S.promises.push({ id: cid + ":" + s.p.key + ":" + S.T, g: first, o: s.p.o, text: pItem.text, made: hm(S.T), due: s.p.d, st: s.p.c ? "ok" : "unconfirmed", c: cid });
       });
+
+      var draftRsv = resolveDraftRsv(c, d, idx);
+      if (window.FDL3 && window.FDL3.isOnline() && draftRsv) {
+        // Match the guest's OWN incident (never mix Laura's & Arjun's or Daniel's lock & S04 heating!)
+        var draftDomain = (cid === "arjun" && draftRsv === "rsv-0a334b7e3d49") ? "guest_request" : c.domain;
+        var matchedInc = matchL3Incident(draftRsv, draftDomain);
+        syncCalls.push(window.FDL3.sendAction({
+          kind: "send_plan",
+          actor: actor,
+          caseId: cid,
+          incidentId: matchedInc ? matchedInc.id : undefined,
+          reservationResourceId: draftRsv,
+          targetReservationIds: [draftRsv],
+          messageBody: text,
+          promises: draftPromises
+        }));
+      }
     });
+
+    // If KB fix move item is checked on henrik or carlos and not yet patched, dispatch parameterized patch_kb too
+    if (window.FDL3 && window.FDL3.isOnline()) {
+      (c.checks || []).forEach(function (k) {
+        var checkId = cid + ":" + k.key;
+        if (k.kbId && !S.applied[checkId]) {
+          var moveOn = (cid === "henrik" && S.on.henrik && S.on.henrik.kb) || (cid === "carlos" && S.on.carlos && S.on.carlos.doorcode);
+          if (moveOn) {
+            syncCalls.push(window.FDL3.sendAction({
+              kind: "patch_kb",
+              actor: actor,
+              caseId: cid,
+              conflictId: k.conflictId || undefined,
+              knowledgeResourceId: k.kbId,
+              unitResourceId: k.unitId || c.unitId || undefined
+            }).then(function (r) {
+              if (r && r.syncedToLayer3) S.applied[checkId] = true;
+              return r;
+            }));
+          }
+        }
+      });
+    }
+
     var actions = c.move.filter(function (a) { return !a.dis && S.on[cid][a.id]; }).length;
     S.promises.forEach(function (p) { if (p.c === cid && p.st === "notime") p.st = "replaced"; if (p.c === cid && p.st === "overdue") p.st = "kept late"; });
     S.sent[cid] = true; S.sentAt[cid] = S.T; S.newMsg[cid] = 0;
-    var firstRsv = c.threadDefs && c.threadDefs[0] && c.threadDefs[0].rsv;
-    var fullBody = c.drafts.map(function (d) { return sentencesOf(c, d).map(function (s) { return s.t; }).join(" "); }).join("\n\n");
-    if (window.FDL3) {
-      window.FDL3.sendAction({
-        kind: "send_plan",
-        actor: S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro",
-        caseId: cid,
-        reservationResourceId: firstRsv || undefined,
-        messageBody: fullBody
+
+    if (syncCalls.length) {
+      Promise.all(syncCalls).then(function (results) {
+        var syncedCount = results.filter(function (r) { return r && r.syncedToLayer3; }).length;
+        var errItem = results.find(function (r) { return r && r.error; });
+        if (syncedCount > 0 && !errItem) {
+          toast("Sent & synced to Layer 3 · " + hm(S.T), promised + " promise" + (promised === 1 ? "" : "s") + " tracked · " + syncedCount + " guest thread" + (syncedCount === 1 ? "" : "s") + " synced · " + actions + " action" + (actions === 1 ? "" : "s"));
+        } else if (errItem) {
+          toast("Sent locally · Layer 3 sync warning", errItem.error);
+        } else {
+          toast("Sent · " + hm(S.T), promised + " promise" + (promised === 1 ? "" : "s") + " tracked locally (no matching open L3 incident).");
+        }
+        syncFromL3();
       });
+    } else {
+      toast("Sent · " + hm(S.T), promised + " promise" + (promised === 1 ? "" : "s") + " tracked · " + actions + " action" + (actions === 1 ? "" : "s") + " queued (Layer 3 offline)");
     }
-    toast("Sent & synced to Layer 3 · " + hm(S.T), promised + " promise" + (promised === 1 ? "" : "s") + " tracked · " + actions + " action" + (actions === 1 ? "" : "s") + " dispatched to Layer 3 Ops Brain");
+
     if (S.tour == null) { var next = visibleQueue().find(function (x) { return x.id !== cid; }); if (next) S.sel = next.id; }
     render();
   }
+
   function fixAction(a, id) {
-    if (a === "confirm") {
-      S.pending[id] = true; render();
-      setTimeout(function () { S.pending[id] = false; S.confirmed[id] = true; toast("Confirmed", "Reply received. The promise is now backed."); render(); }, reduced ? 50 : 1300);
+    var parts = String(id || "").split(":");
+    var cid = parts[0], key = parts[1];
+    var c = S.cases[cid];
+    var k = c && (c.checks || []).find(function (x) { return x.key === key; });
+    var actor = actorName();
+
+    if (a === "compband") {
+      S.comp = "band"; S.teach = false;
+      toast("Switched to 121 € band", "Policy-band compensation selected (1 night). Approve to send.");
+      render();
       return;
     }
-    if (a === "soften") S.soft[id] = true;
-    if (a === "apply") {
-      S.applied[id] = true;
-      if (window.FDL3 && /:kbfix$/.test(id)) {
+
+    if (a === "confirm") {
+      if (id === "owen:comp_approve" && S.comp === "ask") {
+        toast("Approval blocked", "40 % (234 €) review-threat ask must be explicitly approved in Layer 3.");
+        return;
+      }
+      S.pending[id] = true; render();
+      var rsv = c && c.threadDefs && c.threadDefs[0] && c.threadDefs[0].rsv;
+      var matchedInc = c ? matchL3Incident(rsv, c.domain) : null;
+      var pendingApr = matchedInc && (matchedInc.approvals || []).find(function (ap) { return ap.status === "pending"; });
+      var approver = (k && k.who) ? k.who : (id === "owen:comp_approve" ? actor : "Sophie Wendt");
+
+      if (window.FDL3 && window.FDL3.isOnline() && pendingApr) {
         window.FDL3.sendAction({
-          kind: "patch_kb",
-          actor: S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro",
-          knowledgeResourceId: "kne-4ce8284acf81"
+          kind: "approve",
+          actor: approver === "Sophie" ? "Sophie Wendt" : approver,
+          caseId: cid,
+          incidentId: matchedInc.id,
+          approvalId: pendingApr.id,
+          reservationResourceId: rsv || undefined
         }).then(function (r) {
-          if (r && r.syncedToLayer3) toast("Layer 3 KB Self-Healed", "Outdated Vodafone note patched in SQLite + MongoDB Vector Store.");
+          S.pending[id] = false;
+          if (r && r.syncedToLayer3) {
+            S.confirmed[id] = true;
+            toast("Confirmed & synced to Layer 3", "Approval executed in Layer 3 Ops Brain.");
+            syncFromL3();
+          } else {
+            toast("Layer 3 approval failed", (r && (r.error || r.note)) || "Could not approve in Layer 3.");
+          }
+          render();
+        });
+        return;
+      }
+      setTimeout(function () {
+        S.pending[id] = false; S.confirmed[id] = true;
+        toast("Confirmed", "Reply received. The promise is now backed.");
+        render();
+      }, reduced ? 50 : 900);
+      return;
+    }
+
+    if (a === "soften") S.soft[id] = true;
+
+    if (a === "apply") {
+      if (k && (k.kbId || k.conflictId || /kbfix$/i.test(key))) {
+        var kbId = k.kbId || undefined;
+        var conflictId = k.conflictId || undefined;
+        var unitId = k.unitId || (c && c.unitId) || undefined;
+        if (!conflictId && kbId) {
+          var liveCf = l3Conflicts().find(function (cf) {
+            return !cf.resolved && (cf.conflictingSourceId === kbId || (cf.proposedKnowledgePatch && cf.proposedKnowledgePatch.knowledgeResourceId === kbId));
+          });
+          if (liveCf) conflictId = liveCf.id;
+        }
+        if (window.FDL3 && window.FDL3.isOnline()) {
+          window.FDL3.sendAction({
+            kind: "patch_kb",
+            actor: actor,
+            caseId: cid,
+            conflictId: conflictId,
+            knowledgeResourceId: kbId,
+            unitResourceId: unitId
+          }).then(function (r) {
+            if (r && r.syncedToLayer3) {
+              S.applied[id] = true;
+              toast("Layer 3 KB Self-Healed", "Patched " + (kbId || conflictId || "knowledge entry") + " in SQLite + Vector Store.");
+              syncFromL3();
+            } else if (r && r.ok && !r.syncedToLayer3) {
+              S.applied[id] = true;
+              toast("Already patched in Layer 3", r.note || "No unresolved conflict remaining for " + (kbId || "this entry") + ".");
+            } else {
+              toast("Layer 3 KB patch failed", (r && r.error) || "Could not patch KB in Layer 3.");
+            }
+            render();
+          });
+          return;
+        }
+        S.applied[id] = true;
+        toast("Knowledge fix applied locally", "Layer 3 offline — applied in local Sous view.");
+        render();
+        return;
+      }
+
+      S.applied[id] = true;
+      var firstRsv = c && c.threadDefs && c.threadDefs[0] && c.threadDefs[0].rsv;
+      if (window.FDL3 && window.FDL3.isOnline() && firstRsv) {
+        window.FDL3.sendAction({
+          kind: "tool_event",
+          actor: actor,
+          caseId: cid,
+          reservationResourceId: firstRsv,
+          toolName: key || "apply_fix",
+          detail: k ? fill(k.okT || k.t, vars(c)) : ("Applied " + id)
+        }).then(function (r) {
+          if (r && r.syncedToLayer3) {
+            toast("Synced to Layer 3", k ? fill(k.okT, vars(c)) : "Action recorded in Layer 3.");
+            syncFromL3();
+          } else if (r && r.error) {
+            toast("Applied locally · L3 sync warning", r.error);
+          }
         });
       }
     }
+
     if (a === "remove") S.removed[id] = true;
     render();
   }
@@ -297,9 +619,14 @@
   function openLiveHandover(L) {
     var hs = (L && L.handovers) || [];
     for (var j = hs.length - 1; j >= 0; j--) {
-      var h = hs[j], key = L.scenarioId + ":" + h.i + ":" + h.at;
+      var h = hs[j], hSeq = h.seq != null ? h.seq : h.i;
+      var key = L.scenarioId + ":" + h.i + ":" + hSeq;
       if (S.replied[key]) continue;
-      var answered = L.chat.some(function (m) { return m.from === "human" && (m.day + m.at) >= (h.day + h.at); });
+      var answered = (L.chat || []).some(function (m) {
+        if (m.from !== "human") return false;
+        if (m.seq != null && h.seq != null) return m.seq > h.seq;
+        return (m.day + m.at) > (h.day + h.at);
+      });
       if (!answered) return Object.assign({ key: key }, h);
     }
     return null;
@@ -315,13 +642,14 @@
     var n = liveNeeds(L);
     if (n) return n.t;
     if (L.choice) return "Guest is choosing" + (L.choice.heldUntil ? " · options held until " + L.choice.heldUntil : "");
+    if (L.isLiveMode) return "Live · listening";
     if (L.done) return "Scenario complete";
     if (L.waiting === "guest") return "Waiting for the guest";
     return "Front Desk is handling it";
   }
   function onSnapshot(m) {
     var L = m.data;
-    if (S.live && S.live.scenarioId === L.scenarioId && L.log.length < S.liveLogLen) { S.replied = {}; S.approving = {}; } // restarted
+    if (S.live && S.live.scenarioId === L.scenarioId && L.log.length < S.liveLogLen) { S.replied = {}; S.approving = {}; S.rejectForm = null; }
     var firstTime = !S.live;
     S.live = L; S.liveSrc = m.from; S.liveSeen = Date.now(); S.liveLogLen = L.log.length;
     if (firstTime && !S.modeTouched) { S.mode = "fd"; toast("Visitor demo connected", "Sous switched to the world with Front Desk. Approvals and handovers from the guest's phone land here live."); }
@@ -334,46 +662,228 @@
       if (S.tour == null) S.sel = "live";
     }
     S.lastNeed = nk;
-    if (L.pending) { /* still waiting */ } else Object.keys(S.approving).forEach(function (k) { if (S.approving[k] && !S.approvedAt[k]) S.approvedAt[k] = L.clock.time; });
+    if (!L.pending) Object.keys(S.approving).forEach(function (k) { if (S.approving[k] && !S.approvedAt[k]) S.approvedAt[k] = L.clock.time; });
     render();
+  }
+  function matchPendingApprovalForGuest(rsvId, approvalKey) {
+    if (!rsvId) return null;
+    var candidates = l3OpenIncidents().filter(function (inc) {
+      return (inc.affectedReservationIds || []).indexOf(rsvId) >= 0 &&
+        (inc.approvals || []).some(function (a) { return a.status === "pending"; });
+    });
+    if (!candidates.length) return null;
+    var k = String(approvalKey || "").toLowerCase();
+    var preferredDomain = /anna|callout|hotel|heat|boiler/.test(k) ? "heating"
+      : /owen|refund|comp/.test(k) ? "compensation_claim"
+      : /daniel|batt|lock|access/.test(k) ? "access"
+      : /chloe|pest|bug/.test(k) ? "pests"
+      : /moreau|mould/.test(k) ? "mould_health"
+      : /julia|pet|cancel/.test(k) ? "pet_policy"
+      : null;
+    var chosen = (preferredDomain && candidates.find(function (inc) { return inc.domain === preferredDomain; })) || candidates[0];
+    var pendingApr = (chosen.approvals || []).find(function (a) { return a.status === "pending"; });
+    return pendingApr ? { incident: chosen, approval: pendingApr } : null;
+  }
+  function deriveDomainFromLive(L, h) {
+    var txt = ((h && h.detail) || "") + " " + ((L && L.cases && L.cases[0] && (L.cases[0].area + " " + L.cases[0].title)) || "");
+    var t = txt.toLowerCase();
+    if (/lock|keypad|door|battery|access|backup|lifeline/.test(t)) return "access";
+    if (/heat|boiler|f\.?28|hot water|cold/.test(t)) return "heating";
+    if (/refund|compensat|gesture/.test(t)) return "compensation_claim";
+    if (/wifi|wi-fi|internet|router|fiber|fibre/.test(t)) return "wifi";
+    if (/wash|appliance|leak|sink|clean/.test(t)) return "appliance";
+    if (/mould|mold|asthma/.test(t)) return "mould_health";
+    if (/pest|bed bug|bite/.test(t)) return "pests";
+    if (/smoke|detector|alarm/.test(t)) return "safety_smoke_detector";
+    if (/exten|stay change|extra night/.test(t)) return "extension";
+    if (/pet|dog|hund/.test(t)) return "pet_policy";
+    return null;
   }
   function approveLive() {
     var L = S.live; if (!L || !L.pending) return;
     var who = String(L.pending.approver || "").split(" · ")[0] || "Lena Hartmann";
-    S.approving[L.pending.key] = { title: L.pending.title, sc: L.scenarioId };
-    BUS.post("sous.approve", { key: L.pending.key, who: who, to: S.liveSrc });
-    if (window.FDL3) {
+    var pKey = L.pending.key, pTitle = L.pending.title;
+    S.approving[pKey] = { title: pTitle, sc: L.scenarioId };
+    S.rejectForm = null;
+    BUS.post("sous.approve", { key: pKey, who: who, to: S.liveSrc });
+    if (window.FDL3 && window.FDL3.isOnline()) {
+      var match = matchPendingApprovalForGuest(L.rsv, pKey);
       window.FDL3.sendAction({
         kind: "approve",
         actor: who,
-        approvalKey: L.pending.key,
+        approvalId: match ? match.approval.id : undefined,
+        approvalKey: pKey,
+        incidentId: match ? match.incident.id : undefined,
         reservationResourceId: L.rsv
+      }).then(function (r) {
+        if (r && r.syncedToLayer3) {
+          toast("Approved in one click · L3 synced", pTitle + " · Front Desk tells " + L.guest.split(" ")[0] + " right away.");
+          syncFromL3();
+        } else {
+          toast("Approved in Front Desk", pTitle + (r && (r.note || r.error) ? " · L3: " + (r.note || r.error) : ""));
+        }
       });
+    } else {
+      toast("Approved in one click", pTitle + " · Front Desk tells " + L.guest.split(" ")[0] + " right away.");
     }
-    toast("Approved in one click · L3 synced", L.pending.title + " · Front Desk tells " + L.guest.split(" ")[0] + " right away.");
+    render();
+  }
+  function rejectLive() {
+    var L = S.live; if (!L || !L.pending) return;
+    var input = $("#liveRejectReason");
+    var reason = input ? input.value.trim() : "";
+    if (reason.length < 3) {
+      toast("Reason required", "Enter at least 3 characters explaining why you declined.");
+      if (input) input.focus();
+      return;
+    }
+    var who = String(L.pending.approver || "").split(" · ")[0] || actorName();
+    var pKey = L.pending.key, pTitle = L.pending.title;
+    S.rejectForm = null;
+    BUS.post("sous.reject", { key: pKey, who: who, reason: reason, to: S.liveSrc });
+    if (window.FDL3 && window.FDL3.isOnline()) {
+      var match = matchPendingApprovalForGuest(L.rsv, pKey);
+      window.FDL3.sendAction({
+        kind: "reject",
+        actor: who,
+        approvalId: match ? match.approval.id : undefined,
+        approvalKey: pKey,
+        incidentId: match ? match.incident.id : undefined,
+        reservationResourceId: L.rsv,
+        overrideReason: reason
+      }).then(function (r) {
+        if (r && r.syncedToLayer3) {
+          toast("Declined · L3 synced", pTitle + " (" + reason + ")");
+          syncFromL3();
+        } else {
+          toast("Declined in Front Desk", reason + (r && (r.error || r.note) ? " · L3: " + (r.error || r.note) : ""));
+        }
+      });
+    } else {
+      toast("Declined", pTitle + " (" + reason + ")");
+    }
     render();
   }
   function replyLive() {
     var L = S.live, h = openLiveHandover(L); if (!L || !h) return;
     var box = $("#hoText"); var text = box ? box.value.trim() : "";
     if (!text) return;
+    if (L.rsv === "rsv-198d6c3f0eda" && /\b(2580|1937)\b/.test(text)) {
+      toast("Send blocked · unverified code", "Backup key codes (2580 / 1937) are blocked until physically verified.");
+      return;
+    }
     S.replied[h.key] = true;
-    var who = S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro";
+    var who = actorName();
     BUS.post("sous.reply", { text: text, who: who, to: S.liveSrc });
-    if (window.FDL3) {
+    if (window.FDL3 && window.FDL3.isOnline()) {
+      var liveDomain = deriveDomainFromLive(L, h);
+      var matchedInc = matchL3Incident(L.rsv, liveDomain) || matchL3Incident(L.rsv, null);
       window.FDL3.sendAction({
         kind: "send_plan",
         actor: who,
+        incidentId: matchedInc ? matchedInc.id : undefined,
         reservationResourceId: L.rsv,
+        targetReservationIds: L.rsv ? [L.rsv] : undefined,
         messageBody: text
+      }).then(function (r) {
+        if (r && r.syncedToLayer3) {
+          toast("Sent to the guest's phone · L3 synced", "Your reply appears in " + L.guest.split(" ")[0] + "'s chat, signed with your name.");
+          syncFromL3();
+        } else {
+          toast("Sent to the guest's phone", (r && (r.error || r.note)) || "Delivered via Front Desk.");
+        }
       });
+    } else {
+      toast("Sent to the guest's phone", "Your reply appears in " + L.guest.split(" ")[0] + "'s Front Desk chat, signed with your name.");
     }
-    toast("Sent to the guest's phone · L3 synced", "Your reply appears in " + L.guest.split(" ")[0] + "'s Front Desk chat, signed with your name.");
     render();
   }
+
+  function decideL3Approval(approvalId, incidentId, decision, defaultActor) {
+    var reason = undefined;
+    if (decision === "rejected") {
+      var inp = $("#l3RejectReason-" + approvalId);
+      reason = inp ? inp.value.trim() : "";
+      if (reason.length < 3) {
+        toast("Reason required", "Enter an override reason of at least 3 characters to decline.");
+        if (inp) inp.focus();
+        return;
+      }
+    }
+    if (!window.FDL3 || !window.FDL3.isOnline()) {
+      toast("Layer 3 offline", "Cannot sync approval decision while Layer 3 is disconnected.");
+      return;
+    }
+    S.l3Busy[approvalId] = true;
+    render();
+    var inc = l3Incidents().find(function (i) { return i.id === incidentId; });
+    var rsvId = inc && inc.affectedReservationIds && inc.affectedReservationIds[0];
+    window.FDL3.sendAction({
+      kind: decision === "approved" ? "approve" : "reject",
+      actor: defaultActor || actorName(),
+      approvalId: approvalId,
+      incidentId: incidentId,
+      reservationResourceId: rsvId || undefined,
+      overrideReason: reason
+    }).then(function (r) {
+      delete S.l3Busy[approvalId];
+      if (S.rejectForm === "l3:" + approvalId) S.rejectForm = null;
+      if (r && r.syncedToLayer3) {
+        toast(decision === "approved" ? "Layer 3 Approved" : "Layer 3 Declined", "Decision recorded on incident " + incidentId + ".");
+        syncFromL3();
+      } else {
+        toast("Layer 3 decision failed", (r && (r.error || r.note)) || "Could not update approval in Layer 3.");
+        render();
+      }
+    });
+  }
+
+  function sendL3Reply(incId) {
+    var inc = l3Incidents().find(function (i) { return i.id === incId; });
+    if (!inc) return;
+    var box = $("#l3ReplyText");
+    var text = box ? box.value.trim() : "";
+    if (!text) return;
+    var sel = $("#l3TargetRsv");
+    var targetRsv = sel ? sel.value : ((inc.affectedReservationIds || [])[0] || "");
+    if (!targetRsv) {
+      toast("Select a guest", "Choose a target reservation before sending.");
+      return;
+    }
+    if (targetRsv === "rsv-198d6c3f0eda" && /\b(2580|1937)\b/.test(text)) {
+      toast("Send blocked · unverified code", "Conflicting backup key codes (2580 / 1937) are blocked until physically verified.");
+      return;
+    }
+    if (!window.FDL3 || !window.FDL3.isOnline()) {
+      toast("Layer 3 offline", "Cannot dispatch guest update while Layer 3 is offline.");
+      return;
+    }
+    window.FDL3.sendAction({
+      kind: "send_plan",
+      actor: actorName(),
+      incidentId: inc.id,
+      reservationResourceId: targetRsv,
+      targetReservationIds: [targetRsv],
+      messageBody: text
+    }).then(function (r) {
+      if (r && r.syncedToLayer3) {
+        S.l3Drafts[inc.id] = "";
+        toast("Guest update sent · L3 synced", "Delivered strictly to reservation " + targetRsv + ".");
+        syncFromL3();
+      } else {
+        toast("Layer 3 send failed", (r && (r.error || r.note)) || "Could not send guest update.");
+      }
+    });
+  }
+
   function handoverDraft(L, h) {
     var first = L.guest.split(" ")[0], me = S.agent === "Lena" ? "Lena" : "Tomás";
-    if (L.lang === "de") return "Hallo " + first + ", hier ist " + me + " aus dem Gäste-Team von Arbio. Ich habe Ihr Gespräch mit unserer Rezeption gelesen, Sie müssen nichts wiederholen. Ich kümmere mich jetzt persönlich darum und melde mich innerhalb von 15 Minuten mit einer Lösung.";
+    var lg = String(L.lang || "en").toLowerCase().slice(0, 2);
+    if (lg === "de") return "Hallo " + first + ", hier ist " + me + " aus dem Gäste-Team von Arbio. Ich habe Ihr Gespräch mit unserer Rezeption gelesen, Sie müssen nichts wiederholen. Ich kümmere mich jetzt persönlich darum und melde mich innerhalb von 15 Minuten mit einer Lösung.";
+    if (lg === "it") return "Ciao " + first + ", sono " + me + " del team ospiti di Arbio. Ho letto tutta la conversazione con la nostra reception, quindi non dovete ripetere nulla. Me ne occupo personalmente e vi aggiorno entro 15 minuti con una soluzione.";
+    if (lg === "es") return "Hola " + first + ", soy " + me + " del equipo de atención de Arbio. He leído toda su conversación con recepción, así que no necesita repetir nada. Me encargo personalmente y le respondo en menos de 15 minutos.";
+    if (lg === "fr") return "Bonjour " + first + ", c'est " + me + " de l'équipe voyageurs d'Arbio. J'ai lu toute votre conversation avec la réception, vous n'avez rien à répéter. Je prends le relais personnellement et je reviens vers vous sous 15 minutes.";
+    if (lg === "pl") return "Cześć " + first + ", tu " + me + " z zespołu obsługi gości Arbio. Przeczytałem całą rozmowę z recepcją, więc nie musisz niczego powtarzać. Zajmuję się tym osobiście i wrócę z rozwiązaniem w ciągu 15 minut.";
     var line = /refund/i.test(h.detail) ? "About your refund: I'm checking it now, and you'll have a clear answer from me within 15 minutes." : "I'm taking this over personally. Tell me what would help most right now, and I'll sort it within 15 minutes.";
     return "Hi " + first + ", this is " + me + " from Arbio's guest team. I've read your whole conversation with our Front Desk, so you don't need to repeat anything. " + line;
   }
@@ -400,6 +910,44 @@
     if (S.mode !== "fd") return all;
     var g = fdGroups(); return g.a2.concat(g.a3);
   }
+  function l3SectionHtml() {
+    if (!window.FDL3 || !window.FDL3.isOnline()) return "";
+    var openIncs = l3OpenIncidents();
+    var pend = l3PendingApprovals();
+    // Prioritize incidents with pending approvals or dynamic incidents not in the static 12
+    var sorted = openIncs.slice().sort(function (a, b) {
+      var apA = (a.approvals || []).some(function (x) { return x.status === "pending"; }) ? 1 : 0;
+      var apB = (b.approvals || []).some(function (x) { return x.status === "pending"; }) ? 1 : 0;
+      if (apA !== apB) return apB - apA;
+      var dynA = (a.affectedReservationIds || []).some(function (r) { return !isStaticCaseRsv(r); }) ? 1 : 0;
+      var dynB = (b.affectedReservationIds || []).some(function (r) { return !isStaticCaseRsv(r); }) ? 1 : 0;
+      if (dynA !== dynB) return dynB - dynA;
+      var rank = { urgent: 3, high: 2, medium: 1, low: 0 };
+      return (rank[b.severity] || 0) - (rank[a.severity] || 0);
+    });
+    var h = '<div class="sec"><span>Layer 3 Live · ' + pend.length + ' approval' + (pend.length === 1 ? "" : "s") + '</span><span>' + sorted.length + "</span></div>";
+    if (S.l3.error) h += '<div class="empty">Layer 3 sync warning: ' + esc(S.l3.error) + "</div>";
+    if (!sorted.length) {
+      h += '<div class="empty">No open Layer 3 incidents.</div>';
+      return h;
+    }
+    sorted.forEach(function (inc) {
+      var pCount = (inc.approvals || []).filter(function (a) { return a.status === "pending"; }).length;
+      var isDyn = !(inc.affectedReservationIds || []).some(isStaticCaseRsv);
+      var selKey = "l3:" + inc.id;
+      h += '<button class="row' + (pCount ? " needs" : "") + '" data-sel="' + esc(selKey) + '" aria-current="' + (S.sel === selKey) + '">' +
+        '<span class="nm">' + esc(inc.title) + '</span>' +
+        '<span class="pill ' + esc(inc.severity || "medium") + '">' + esc(SEV[inc.severity] || inc.severity || "Open") + "</span>" +
+        '<span class="sub">' + esc(inc.guestSafeStatus || inc.domain) + "</span>" +
+        '<span class="meta">' +
+          (pCount ? '<span class="pill lime">A2 · ' + pCount + ' pending</span>' : "") +
+          (isDyn ? '<span class="pill prom">live</span>' : "") +
+          '<span class="tag">' + esc(inc.domain) + ' · ' + ((inc.tickets || []).length) + ' ticket' + ((inc.tickets || []).length === 1 ? "" : "s") + "</span>" +
+        "</span></button>";
+    });
+    return h;
+  }
+
   function renderBoard() {
     var col = $("#colBoard"), sc = col.scrollTop;
     var h = '<div class="col-head"><h2>Shift Board</h2><div class="seg" role="group" aria-label="Sort"><button data-sort="sous" aria-pressed="' + (S.sort === "sous") + '">By consequence</button><button data-sort="arrival" aria-pressed="' + (S.sort === "arrival") + '">By arrival</button></div></div>';
@@ -414,6 +962,7 @@
       h += '<div class="sec"><span>Live · visitor demo</span><span>' + (liveConnected() ? "linked" : "not open") + "</span></div>";
       if (S.live) h += liveRowHtml(S.live);
       else h += '<div class="empty">Open the <a href="index.html" target="arbio-visitor">visitor demo</a> next to this window. Whatever Front Desk can\'t decide alone lands here live.</div>';
+      h += l3SectionHtml();
       h += '<div class="sec"><span>Front Desk waits on you · A2</span><span>' + g.a2.length + "</span></div>";
       g.a2.forEach(function (c, i) { h += fdRowHtml(c, "A2 · approve", "lime", i); });
       h += '<div class="sec"><span>Handed to a person · A3</span><span>' + g.a3.length + "</span></div>";
@@ -421,7 +970,7 @@
       h += promisesHtml();
       h += '<div class="sec"><span>Front Desk handled alone</span><span>' + g.handled.length + "</span></div>";
       g.handled.forEach(function (c) {
-        var isLive = S.live && C.L1_TO_CASE[S.live.scenarioId] === c.id;
+        var isLive = S.live && (C.L1_TO_CASE[S.live.scenarioId] === c.id || findCaseByRsv(S.live.rsv) === c.id);
         h += '<button class="row dim" data-fd="' + c.id + '" aria-current="' + (S.sel === c.id) + '"><span class="nm">' + esc(c.name) + '</span><span class="pill ' + (c.fd.tier === "A2" ? "warn" : "ok") + '">' + c.fd.tier + '</span><span class="sub">' + esc(c.fd.note) + '</span><span class="meta"><span class="tag">' + (c.fd.l1 ? (isLive ? "● playing in the visitor demo" : "▶ play it in the visitor demo") : "done by Front Desk") + "</span></span></button>";
       });
       h += waitingHtml();
@@ -429,6 +978,7 @@
       var all = boardList();
       var now = all.filter(function (c) { return c.section === "now" && !S.sent[c.id]; });
       var hid = all.filter(function (c) { return c.section === "hidden" && !S.sent[c.id]; });
+      h += l3SectionHtml();
       h += '<div class="sec"><span>Now</span><span>' + now.length + "</span></div>";
       now.forEach(function (c, i) { h += rowHtml(c, i); });
       h += '<div class="sec"><span>Hidden risks · the bot said…</span><span>' + hid.length + "</span></div>";
@@ -485,11 +1035,120 @@
       '<span class="meta"><span class="tag dl">' + I.clock + esc(L.clock.time) + '</span><span class="tag">' + esc(liveStatus(L)) + "</span></span></button>";
   }
 
+  /* ---------- Layer 3 live incident views ---------- */
+  function selectedL3Incident() {
+    if (!S || typeof S.sel !== "string" || S.sel.indexOf("l3:") !== 0) return null;
+    var id = S.sel.slice(3);
+    return l3Incidents().find(function (i) { return i.id === id; }) || null;
+  }
+  function rsvLabel(rsvId) {
+    var r = D && D.rsvById && D.rsvById[rsvId];
+    return r ? (r.guest.fullName + " (" + rsvId + ")") : rsvId;
+  }
+  function l3ConvHtml(inc) {
+    var h = '<div class="case-head"><h1>' + esc(inc.title) + '</h1><div class="meta">' +
+      '<span class="pill ' + esc(inc.severity || "medium") + '">' + esc(SEV[inc.severity] || inc.severity) + '</span>' +
+      '<span>' + esc(inc.domain) + '</span><span>scope: ' + esc(inc.primaryScopeType) + '</span><span>status: ' + esc(inc.status) + '</span>' +
+      '<span>Layer 3 Live Ops Brain</span></div></div>';
+    if (inc.guestSafeStatus) {
+      h += '<div class="banner update"><b>Guest-safe status</b><p>' + esc(inc.guestSafeStatus) + "</p></div>";
+    }
+    if (inc.internalSummary) {
+      h += '<div class="banner"><b>Internal Ops Summary</b><p>' + esc(inc.internalSummary) + "</p></div>";
+    }
+    var rsvs = inc.affectedReservationIds || [];
+    if (rsvs.length) {
+      rsvs.forEach(function (rsvId) {
+        var msgs = convMsgs(rsvId, {});
+        h += '<div class="thread"><h3>' + esc(rsvLabel(rsvId)) + "</h3>";
+        if (!msgs.length) h += '<div class="empty">Live reservation thread (no snapshot messages before 10:00).</div>';
+        msgs.forEach(function (m) {
+          if (m.d) h += '<div class="daysep">' + esc(m.d) + "</div>";
+          var cls = m.who === "bot" ? "bot" : m.who === "agent" ? "agent" : "guest";
+          var who = m.who === "bot" ? (m.name || "Auto-reply") : m.who === "agent" ? m.name : (m.name || "Guest");
+          h += '<div class="msg ' + cls + '"><span class="who">' + esc(who) + ' · <span class="mono">' + esc(m.t) + '</span></span><div class="bubble">' + esc(m.text) + "</div></div>";
+        });
+        h += "</div>";
+      });
+    }
+    var syncs = (inc.outboundSyncs || []).filter(function (x) { return (x.system || x.targetSystem) === "conduit_messaging"; });
+    if (syncs.length) {
+      h += '<div class="thread"><h3>Outbound guest messages (Layer 3 Conduit)</h3>';
+      syncs.forEach(function (sy) {
+        var p = sy.payload || {};
+        h += '<div class="msg human"><span class="who">' + esc(p.sentBy || "Arbio Team") + ' · <span class="mono">' + esc(String(sy.createdAt || "").slice(11, 16)) + '</span></span><div class="bubble">' + esc(p.body || p.messageBody || sy.summary || "Guest notified") + "</div></div>";
+      });
+      h += "</div>";
+    }
+    return h;
+  }
+  function l3SousHtml(inc) {
+    var h = '<div class="sous"><div class="col-head"><h2>Sous · Layer 3 Live</h2><span style="font-size:12px;color:var(--ink-3)">' + esc(inc.id) + "</span></div>";
+    var approvals = inc.approvals || [];
+    h += '<div class="blk"><h3>Layer 3 Approvals<span class="r">' + approvals.filter(function (a) { return a.status === "pending"; }).length + " pending</span></h3>";
+    if (!approvals.length) {
+      h += '<p style="margin:0;font-size:13px;color:var(--ink-3)">No approval gates on this incident.</p>';
+    } else {
+      approvals.forEach(function (ap) {
+        var busy = !!S.l3Busy[ap.id];
+        var showRej = S.rejectForm === "l3:" + ap.id;
+        var rationale = ap.reason || ap.rationale || "";
+        var pp = ap.proposedPayload || {};
+        var costEur = ap.estimatedCostEur != null ? ap.estimatedCostEur : (pp.amountEur != null ? pp.amountEur : (pp.estimatedCostEur != null ? pp.estimatedCostEur : pp.requestedEur));
+        h += '<div class="need" style="margin-bottom:8px">' +
+          '<span class="k"><span class="pill ' + (ap.status === "pending" ? "lime" : ap.status === "rejected" ? "urgent" : "ok") + '">' + esc(ap.status) + '</span> ' + esc(ap.actionType || "approval") + "</span>" +
+          "<h4>" + esc(ap.title || ap.summary || ap.actionType) + "</h4>" +
+          (rationale ? "<p>" + esc(rationale) + "</p>" : "") +
+          '<div class="l3-meta"><span>Team: ' + esc(ap.requiredTeam || "ops") + "</span>" + (costEur != null ? '<span class="pill ink">€' + esc(costEur) + "</span>" : "") + "</div>";
+        if (ap.status === "pending") {
+          if (showRej) {
+            h += '<div class="reject-box"><label for="l3RejectReason-' + esc(ap.id) + '">Override reason (min 3 characters)</label>' +
+              '<input type="text" id="l3RejectReason-' + esc(ap.id) + '" placeholder="e.g. Outside policy band / alternative arranged" />' +
+              '<div class="row2"><button class="btn small danger" data-l3-reject-confirm="' + esc(ap.id) + '" data-inc="' + esc(inc.id) + '"' + (busy ? " disabled" : "") + '>Confirm Decline</button>' +
+              '<button class="btn small" data-reject-cancel="1">Cancel</button></div></div>';
+          } else {
+            h += '<div class="row2">' +
+              '<button class="btn primary small" data-l3-approve="' + esc(ap.id) + '" data-inc="' + esc(inc.id) + '"' + (busy ? " disabled" : "") + '>' + (busy ? "Syncing…" : "Approve in Layer 3") + "</button>" +
+              '<button class="btn danger small" data-l3-reject-open="' + esc(ap.id) + '"' + (busy ? " disabled" : "") + ">Decline…</button></div>";
+          }
+        } else if (ap.decidedBy) {
+          h += '<div class="sent-note">' + (ap.status === "rejected" ? I.block : I.ok) + " " + esc(ap.status) + " by " + esc(ap.decidedBy) + (ap.overrideReason ? " · " + esc(ap.overrideReason) : "") + "</div>";
+        }
+        h += "</div>";
+      });
+    }
+    h += "</div>";
+
+    var tickets = inc.tickets || [];
+    h += '<div class="blk"><h3>Layer 3 Tickets<span class="r">' + tickets.length + "</span></h3>";
+    if (!tickets.length) h += '<p style="margin:0;font-size:13px;color:var(--ink-3)">No tickets yet.</p>';
+    tickets.forEach(function (tk) {
+      h += '<div class="l3-tkt"><div class="hd"><b>' + esc(tk.title) + '</b><span class="pill ' + (tk.status === "done" ? "ok" : tk.status === "blocked" ? "urgent" : "warn") + '">' + esc(tk.status) + "</span></div>" +
+        '<div class="l3-meta"><span>' + esc(tk.assignedPerson || tk.ownerTeam || tk.assignedTeam || "Unassigned") + "</span>" + (tk.dueAt ? "<span>due " + esc(String(tk.dueAt).slice(11, 16)) + "</span>" : "") + "</div></div>";
+    });
+    h += "</div>";
+
+    var rsvs = inc.affectedReservationIds || [];
+    if (rsvs.length) {
+      var curTarget = S.l3Targets[inc.id] && rsvs.indexOf(S.l3Targets[inc.id]) >= 0 ? S.l3Targets[inc.id] : rsvs[0];
+      var curDraft = S.l3Drafts[inc.id] || "";
+      h += '<div class="blk"><h3>Send single-guest update<span class="r">never mixes guests</span></h3><div class="need">' +
+        '<label for="l3TargetRsv" style="font-size:12px;color:var(--ink-2)">Target guest reservation</label>' +
+        '<select id="l3TargetRsv" data-l3-target="' + esc(inc.id) + '">' + rsvs.map(function (r) { return '<option value="' + esc(r) + '"' + (r === curTarget ? " selected" : "") + ">" + esc(rsvLabel(r)) + "</option>"; }).join("") + "</select>" +
+        '<textarea id="l3ReplyText" data-l3-draft="' + esc(inc.id) + '" placeholder="Write a guest-safe update for this guest only…">' + esc(curDraft) + "</textarea>" +
+        '<div class="row2"><button class="btn primary small" data-l3-send="' + esc(inc.id) + '">Send update via Layer 3</button><span class="tag">Signed ' + esc(actorName()) + "</span></div></div></div>";
+    }
+    return h + "</div>";
+  }
+
   /* ---------- conversation column ---------- */
   function renderConv() {
     var col = $("#colConv"), sc = col.scrollTop;
     if (S.sel === "live") { col.innerHTML = S.live ? liveConvHtml(S.live) : '<div class="empty">The visitor demo is not open.</div>'; col.scrollTop = col.scrollHeight; return; }
+    var l3Inc = selectedL3Incident();
+    if (l3Inc) { col.innerHTML = l3ConvHtml(l3Inc); col.scrollTop = sc; return; }
     var c = S.cases[S.sel];
+    if (!c) { col.innerHTML = '<div class="empty">Select a case from the Shift Board.</div>'; return; }
     var h = '<div class="case-head"><h1>' + esc(c.title) + '</h1><div class="meta">' + c.meta.map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("") + "</div></div>";
     if (S.mode === "fd" && c.fd && S.sort === "sous") {
       var fdText = c.fd.tier === "A1" ? "With Front Desk this guest is answered without a person: " + c.fd.note + "." : c.fd.tier === "A2" ? "Front Desk asked for your approval: " + (c.fd.ask || c.fd.note) + ". The guest was told: " + (c.fd.told || "an answer soon") + "." : "Front Desk handed this to a person: " + c.fd.ask + ". The guest was told: " + c.fd.told + ".";
@@ -531,7 +1190,7 @@
   function liveConvHtml(L) {
     var h = '<div class="case-head"><h1>' + esc(L.title) + '</h1><div class="meta"><span>' + esc(L.guest) + "</span><span>" + esc(L.unit) + "</span><span>" + esc(L.situation) + '</span><span class="mono">' + esc(DATA.fmtDate(L.clock.day)) + " · " + esc(L.clock.time) + "</span><span>Front Desk AI is answering (Layer 1)</span></div></div>";
     var need = liveNeeds(L);
-    if (need && need.k === "approval") h += '<div class="banner call"><b>Front Desk is waiting for an approval</b><p>' + esc(L.pending.title) + ". The guest was told: “" + esc(L.pending.told) + "”. Approve it in the Sous panel.</p></div>";
+    if (need && need.k === "approval") h += '<div class="banner call"><b>Front Desk is waiting for an approval</b><p>' + esc(L.pending.title) + ". The guest was told: “" + esc(L.pending.told) + "”. Approve or decline in the Sous panel.</p></div>";
     else if (need && need.k === "reply") h += '<div class="banner broke"><b>' + esc(L.guest.split(" ")[0]) + " asked for a person</b><p>Front Desk promised a reply from the guest team. Answer in the Sous panel; it appears on the guest's phone, signed with your name.</p></div>";
     var items = [];
     L.chat.forEach(function (m, i) { items.push({ k: "m", day: m.day, at: m.at, o: 1, i: i, m: m }); });
@@ -548,7 +1207,7 @@
       var body = m.photo ? "[photo: " + m.photo + "]" + (m.text ? "\n" + m.text : "") : m.text;
       h += '<div class="msg ' + cls + '"><span class="who">' + esc(who) + ' · <span class="mono">' + esc(m.at) + "</span></span><div class=\"bubble\">" + esc(body) + "</div>" + (m.nx ? '<span class="nx">Next · ' + esc(m.nx) + "</span>" : "") + "</div>";
     });
-    if (!items.length) h += '<div class="empty">Nothing yet. Press Next in the visitor demo.</div>';
+    if (!items.length) h += '<div class="empty">' + (L.isLiveMode ? "Nothing yet. Send a message on the guest's phone." : "Nothing yet. Press Next in the visitor demo.") + "</div>";
     return h + "</div>";
   }
 
@@ -556,7 +1215,10 @@
   function renderSous() {
     var col = $("#colSous"), sc = col.scrollTop;
     if (S.sel === "live") { col.innerHTML = S.live ? liveSousHtml(S.live) : '<div class="empty">The visitor demo is not open.</div>'; col.scrollTop = sc; return; }
+    var l3Inc = selectedL3Incident();
+    if (l3Inc) { col.innerHTML = l3SousHtml(l3Inc); col.scrollTop = sc; return; }
     var c = S.cases[S.sel];
+    if (!c) { col.innerHTML = '<div class="empty">Select a case from the Shift Board.</div>'; return; }
     if (S.sort === "arrival") {
       col.innerHTML = '<div class="col-head"><h2>Reply</h2></div><div class="today"><p style="margin:0">This is the job today: an inbox and a text box. To answer this guest well, Lena opens:</p>' +
         "<ul><li>the reservation</li><li>the unit, building and property</li><li>equipment status</li><li>knowledge entries</li><li>the cleaning plan</li><li>the lock system</li><li>the ops mailbox</li><li>the people list</li></ul>" +
@@ -602,9 +1264,24 @@
       });
       h += "</div>";
     }
-    if (S.rule && c.id === "owen") h += '<div class="blk"><div class="rule"><b>Rule candidate saved</b><br>' + esc(S.rule) + "</div></div>";
+    if (c.id === "owen" && (S.rule || (S.l3.teachback && S.l3.teachback.length))) {
+      h += '<div class="blk"><h3>Teach-back rules<span class="r">' + (S.l3.teachback ? S.l3.teachback.length : 0) + " in Layer 3</span></h3>";
+      if (S.rule) h += '<div class="rule" style="margin-bottom:6px"><b>Rule candidate saved</b><br>' + esc(S.rule) + "</div>";
+      (S.l3.teachback || []).slice(0, 4).forEach(function (tb) {
+        h += '<div class="rule" style="margin-bottom:6px"><b>' + esc(tb.title || tb.reason || "Playbook rule") + '</b> · ' + esc(tb.agent || tb.actor || "Ops") + "<br>" + esc(tb.proposedRule || tb.rule || "") + "</div>";
+      });
+      h += "</div>";
+    }
+    var blockers = ch.filter(function (k) { return k.blocking; }).length;
     var warns = ch.filter(function (k) { return k.st === "warn"; }).length;
-    if (!S.sent[c.id]) h += '<div class="sendbar"><span class="hint"><kbd>J</kbd>/<kbd>K</kbd> next case · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> send</span><button class="btn primary" data-send="' + c.id + '">' + (warns ? "Send with " + warns + " warning" + (warns > 1 ? "s" : "") : "Send " + (c.drafts.length > 1 ? c.drafts.length + " messages" : "")) + "</button></div>";
+    if (!S.sent[c.id]) {
+      var btnLabel = blockers
+        ? "Blocked · approval required"
+        : warns
+          ? "Send with " + warns + " warning" + (warns > 1 ? "s" : "")
+          : "Send " + (c.drafts.length > 1 ? c.drafts.length + " messages" : "");
+      h += '<div class="sendbar"><span class="hint"><kbd>J</kbd>/<kbd>K</kbd> next case · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> send</span><button class="btn primary" data-send="' + c.id + '"' + (blockers ? " disabled" : "") + ">" + esc(btnLabel) + "</button></div>";
+    }
     h += "</div>";
     col.innerHTML = h;
     col.scrollTop = sc;
@@ -625,7 +1302,7 @@
   }
   function compHtml() {
     var h = '<div class="blk" id="blkComp"><h3>Compensation helper<span class="r">share of the stay</span></h3>' + precedentsHtml() +
-      '<p style="margin:0 0 8px;font-size:12px;color:var(--ink-2)">Habitability, 1 night plus half a day waiting, no vulnerable guests → about 1 night. Your limit and the weekend approver are open questions for the mentors.</p>' +
+      '<p style="margin:0 0 8px;font-size:12px;color:var(--ink-2)">Habitability, 1 night plus half a day waiting, no vulnerable guests → about 1 night. Amounts above 100 € require approval; 40 % review-threat asks are hard-blocked.</p>' +
       '<div class="opts" role="group" aria-label="Amount">' +
       '<button class="opt" data-comp="band" aria-pressed="' + (S.comp === "band") + '"><b>121 €</b>1 night · Sous</button>' +
       '<button class="opt" data-comp="plus" aria-pressed="' + (S.comp === "plus") + '"><b>151 €</b>1 night + 30 € goodwill</button>' +
@@ -642,20 +1319,28 @@
     h += '<div class="blk" id="blkNeed"><h3>Needs you</h3>';
     if (need && need.k === "approval") {
       var p = L.pending, first = String(p.approver || "").split(" ")[0];
+      var showReject = S.rejectForm === "live:" + p.key;
       h += '<div class="need"><span class="k"><span class="pill lime">A2</span> One-click approval · Front Desk is holding</span><h4>' + esc(p.title) + '</h4><span class="row2"><span class="pill ink">' + esc(p.amount || "") + '</span><span class="tag">Approver: ' + esc(p.approver) + "</span></span>" +
         "<p>" + esc(p.detail) + "</p>" + (p.key === "owen-refund" ? precedentsHtml() : "") +
-        '<div class="told">The guest was told: <b>“' + esc(p.told) + "”</b></div>" +
-        '<div class="row2">' + (S.approving[p.key] ? '<span class="tag">Sending…</span>' : '<button class="btn primary" data-live="approve">Approve' + (first && first !== "Lena" ? " as " + esc(first) + " (on call)" : "") + "</button>") + '<span class="tag">Front Desk tells the guest at once</span></div></div>';
+        '<div class="told">The guest was told: <b>“' + esc(p.told) + "”</b></div>";
+      if (showReject) {
+        h += '<div class="reject-box"><label for="liveRejectReason">Override reason (min 3 characters)</label>' +
+          '<input type="text" id="liveRejectReason" placeholder="e.g. Above policy cap / arrange alternative" />' +
+          '<div class="row2"><button class="btn small danger" data-live="reject-confirm">Confirm Decline</button><button class="btn small" data-reject-cancel="1">Cancel</button></div></div>';
+      } else {
+        h += '<div class="row2">' + (S.approving[p.key] ? '<span class="tag">Sending…</span>' : '<button class="btn primary" data-live="approve">Approve' + (first && first !== "Lena" ? " as " + esc(first) + " (on call)" : "") + '</button><button class="btn danger" data-live="reject-open">Decline…</button>') + '<span class="tag">Front Desk tells the guest at once</span></div>';
+      }
+      h += "</div>";
     } else if (need && need.k === "reply") {
       var hnd = openLiveHandover(L), last = L.chat.filter(function (m) { return m.from === "guest"; }).slice(-1)[0];
       if (S.hoDraft[hnd.key] == null) S.hoDraft[hnd.key] = handoverDraft(L, hnd);
       h += '<div class="need reply"><span class="k"><span class="pill urgent">A3</span> Handover · ' + esc(hnd.at) + "</span><h4>" + esc(L.guest.split(" ")[0]) + " wants a person</h4><p>" + esc(hnd.detail) + "</p>" +
         (last ? '<div class="quote">“' + esc(last.text || "[photo]") + "”</div>" : "") +
         '<label for="hoText" style="font-size:12px;color:var(--ink-2)">Your reply · drafted by Sous from the whole chat</label><textarea id="hoText">' + esc(S.hoDraft[hnd.key]) + '</textarea>' +
-        '<div class="row2"><button class="btn primary" data-live="reply">Send to ' + esc(L.guest.split(" ")[0]) + "'s phone</button><span class=\"tag\">Signed " + (S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro") + "</span></div></div>";
+        '<div class="row2"><button class="btn primary" data-live="reply">Send to ' + esc(L.guest.split(" ")[0]) + "'s phone</button><span class=\"tag\">Signed " + esc(actorName()) + "</span></div></div>";
     } else {
       var approved = Object.keys(S.approvedAt).filter(function (k) { return S.approvedAt[k] && S.approving[k] && S.approving[k].sc === L.scenarioId; });
-      h += '<p style="margin:0;color:var(--ink-2);font-size:13px">Nothing needs you right now. Front Desk is handling it' + (L.choice ? ", and the guest is choosing between " + L.choice.options.map(function (o) { return o.label; }).join(", ") : "") + ".</p>";
+      h += '<p style="margin:0;color:var(--ink-2);font-size:13px">Nothing needs you right now. Front Desk is handling it' + (L.choice ? ", and the guest is choosing between " + L.choice.options.map(function (o) { return esc(o.label); }).join(", ") : "") + ".</p>";
       approved.forEach(function (k) { h += '<div class="sent-note" style="margin-top:6px">' + I.ok + " Approved at " + esc(S.approvedAt[k]) + ": " + esc(S.approving[k].title) + ". Front Desk told the guest.</div>"; });
       h += '<p style="margin:8px 0 0;font-size:12px;color:var(--ink-3)">Try it: on the phone, type “I want to talk to a person”. It lands here.</p>';
     }
@@ -674,8 +1359,8 @@
     var log = L.log.slice(-14);
     h += '<div class="blk" id="blkLog"><h3>What Front Desk did<span class="r">tool calls · data pack IDs</span></h3><div class="fdlog">' +
       (log.length ? log.map(function (r) { var me = /Sous/.test(r.detail); return '<div class="' + (r.kind === "event" ? "ev" : "") + (me ? " me" : "") + '"><span class="t">' + esc(r.at) + '</span><span class="k">' + esc(r.kind === "event" ? "event" : r.tool) + '</span><span class="d">' + esc(r.detail) + "</span></div>"; }).join("") : '<div><span class="t"></span><span class="k">–</span><span class="d">Nothing yet.</span></div>') + "</div></div>";
-    var cid = C.L1_TO_CASE[L.scenarioId];
-    if (cid) h += briefHtml(S.cases[cid], "Sous brief · history Front Desk used");
+    var cid = C.L1_TO_CASE[L.scenarioId] || findCaseByRsv(L.rsv);
+    if (cid && S.cases[cid]) h += briefHtml(S.cases[cid], "Sous brief · history Front Desk used");
     return h + "</div>";
   }
   function callHtml() {
@@ -703,6 +1388,7 @@
     if (S.mode === "fd") { var g = fdGroups(); waiting = g.a2.length + g.a3.length + (liveNeeds(S.live) ? 1 : 0); hidden = 0; }
     else { waiting = boardList().filter(function (c) { return c.section === "now" && !S.sent[c.id]; }).length; hidden = boardList().filter(function (c) { return c.section === "hidden" && !S.sent[c.id]; }).length; }
     var prom = promiseRows().length;
+    var pendL3 = l3PendingApprovals().length;
     var agentTxt = S.agent === "Lena" ? "<strong>Lena Hartmann</strong> · early shift 07–15" : "<strong>Tomás Ribeiro</strong> · late shift 15–23";
     var stops = C.STOPS.slice(1).map(function (m) { return '<button class="chip-btn" data-go="' + m + '"' + (m <= S.T ? " disabled" : "") + ">" + hm(m) + "</button>"; }).join("");
     var conn = liveConnected();
@@ -710,12 +1396,12 @@
       : '<a class="linkst" href="index.html" target="arbio-visitor"><i></i>Visitor demo not open · open ↗</a>';
     $("#top").innerHTML =
       '<div class="brand"><b>Sous</b><span class="lime">Layer 2</span><span class="sub">Guest Communication copilot · wired to L1 + L3</span></div>' +
-      (EMBED ? "" : '<nav class="demos" aria-label="Demos"><a href="/">Unified Stage (L1+L2+L3)</a><a href="index.html" target="arbio-visitor">Visitor demo ↗</a><a href="sous.html" aria-current="page">Technician demo</a><a href="live.html">Side by side</a></nav>') +
+      (EMBED ? "" : '<nav class="demos" aria-label="Demos"><a href="/" target="_top">Unified Stage (L1+L2+L3)</a><a href="index.html" target="arbio-visitor">Visitor demo ↗</a><a href="sous.html" aria-current="page">Technician demo</a><a href="live.html">Side by side</a></nav>') +
       '<div class="shift">Sat 28 Nov · ' + agentTxt + "</div>" +
       '<div class="clock" aria-label="Replay clock"><span class="now" aria-live="polite">' + hm(S.T) + '</span><span style="font-size:12px;color:var(--ink-3)">jump to</span>' + stops + '<button class="chip-btn" data-reset="1" title="Back to 10:00">reset</button></div>' +
       '<div class="world" role="group" aria-label="World"><button data-mode="today" aria-pressed="' + (S.mode === "today") + '">Today</button><button data-mode="fd" aria-pressed="' + (S.mode === "fd") + '">With Front Desk</button></div>' +
       link +
-      (window.FDL3 && window.FDL3.isOnline() ? '<span class="linkst on" title="Connected to Layer 3 Express + SQLite + MongoDB Vector + Gemini"><i></i>L3 Ops Brain · live</span>' : "") +
+      (window.FDL3 && window.FDL3.isOnline() ? '<span class="linkst on" title="Connected to Layer 3 Express + SQLite + Vector Store + Gemini"><i></i>L3 Ops Brain · ' + pendL3 + ' approval' + (pendL3 === 1 ? "" : "s") + "</span>" : "") +
       '<div class="stats"><span class="stat"><b>' + waiting + "</b>need a person</span>" +
       (S.mode === "fd" ? "" : '<span class="stat' + (hidden ? " bad" : "") + '"><b>' + hidden + "</b>hidden risks</span>") +
       '<span class="stat' + (prom ? " bad" : " good") + '"><b>' + prom + "</b>promises need care</span>" +
@@ -763,8 +1449,8 @@
     { t: "Pre-send check: Sophie hasn't confirmed 13:00 yet. Sous doesn't let an unconfirmed promise go out silently. Ask her, soften it, or send with the warning.", run: function () { S.sel = "anna"; S.tab = "sous"; }, hl: "#blkCheck" },
     { t: "11:40: Kowalczyk calls back. Join the call: Sous transcribes it, prompts Lena, and turns the offer into a card with the right approver.", run: function () { S.sel = "anna"; advanceTo(700); S.tab = "conv"; }, hl: "#colConv" },
     { t: "16:45: the part only comes on Monday. Sous re-plans and drafts the hotel message before Anna writes at 17:10. The compensation promise is tracked this time.", run: function () { S.call = null; advanceTo(1005); S.sel = "anna"; S.tab = "sous"; }, hl: "#colSous" },
-    { t: "Owen: a promise from 12 Nov that nobody tracked. Pick a different amount than Sous suggests, and Sous asks why. Your answer becomes a playbook rule candidate.", run: function () { S.sel = "owen"; S.tab = "sous"; }, hl: "#blkComp" },
-    { t: "Now switch the world to 'With Front Desk'. Layer 1 answers most guests alone. What's left for Lena is approvals, handovers and promises. Open the visitor demo next to this window: its approvals land in the live lane.", run: function () { S.mode = "fd"; S.modeTouched = true; S.sel = S.live ? "live" : "moreau"; S.tab = "board"; }, hl: "#colBoard" }
+    { t: "Owen: a promise from 12 Nov that nobody tracked. Pick a different amount than Sous suggests, and Sous asks why. High-risk 40 % review-threat payouts are hard-blocked until approved.", run: function () { S.sel = "owen"; S.tab = "sous"; }, hl: "#blkComp" },
+    { t: "Now switch the world to 'With Front Desk'. Layer 1 answers most guests alone. What's left for Lena is approvals, handovers and promises. Live Layer 3 incidents and approvals sync in real time.", run: function () { S.mode = "fd"; S.modeTouched = true; S.sel = S.live ? "live" : "moreau"; S.tab = "board"; }, hl: "#colBoard" }
   ];
   function tourGo(i) {
     if (i < 0 || i >= TOUR.length) { S.tour = null; clearHl(); var b = $("#tourBox"); if (b) b.remove(); render(); return; }
@@ -780,6 +1466,7 @@
   function render() {
     if (!S) return;
     if (S.sel === "live" && !S.live) S.sel = "top7";
+    if (typeof S.sel === "string" && S.sel.indexOf("l3:") === 0 && !selectedL3Incident()) S.sel = "top7";
     S._nextText = {};
     renderTop(); renderBoard(); renderConv(); renderSous();
     S._prevText = S._nextText;
@@ -796,43 +1483,118 @@
   document.addEventListener("click", function (ev) {
     var t = ev.target.closest("button, [data-sel], [data-fd]"); if (!t || !S) return;
     var d = t.dataset;
-    if (d.sel) { S.sel = d.sel; if (d.sel !== "live") S.newMsg[d.sel] = 0; if (window.innerWidth <= 900) S.tab = "sous"; render(); return; }
+    if (d.sel) { S.sel = d.sel; S.rejectForm = null; if (d.sel !== "live" && d.sel.indexOf("l3:") !== 0) S.newMsg[d.sel] = 0; if (window.innerWidth <= 900) S.tab = "sous"; render(); return; }
     if (d.fd) { var c = S.cases[d.fd]; if (c.fd.l1 && liveConnected()) loadInVisitor(c.fd.l1); else { S.sel = d.fd; if (c.fd.l1) loadInVisitor(c.fd.l1); } if (window.innerWidth <= 900) S.tab = "sous"; render(); return; }
     if (d.l1) { loadInVisitor(d.l1); render(); return; }
     if (d.sort) { S.sort = d.sort; render(); return; }
     if (d.mode) { S.mode = d.mode; S.modeTouched = true; if (S.mode === "fd" && S.live) S.sel = "live"; else if (S.sel === "live" && S.mode === "today") S.sel = "top7"; render(); return; }
     if (d.tab) { S.tab = d.tab; render(); return; }
     if (d.go) { S.call = null; advanceTo(+d.go); return; }
-    if (d.reset) { closeOverlay(); var tour = S.tour; reset(); S.tour = tour; render(); if (tour != null) tourGo(0); return; }
+    if (d.reset) {
+      closeOverlay();
+      var tour = S.tour;
+      reset(true);
+      S.tour = tour;
+      if (window.FDL3 && window.FDL3.isOnline()) {
+        window.FDL3.resetClock().then(function () { syncFromL3(); });
+      }
+      render();
+      if (tour != null) tourGo(0);
+      return;
+    }
     if (d.send) { send(d.send); return; }
     if (d.fx) { fixAction(d.fx, d.id); return; }
     if (d.live === "approve") { approveLive(); return; }
+    if (d.live === "reject-open") { if (S.live && S.live.pending) { S.rejectForm = "live:" + S.live.pending.key; render(); var inp = $("#liveRejectReason"); if (inp) inp.focus(); } return; }
+    if (d.live === "reject-confirm") { rejectLive(); return; }
     if (d.live === "reply") { replyLive(); return; }
+    if (d.rejectCancel) { S.rejectForm = null; render(); return; }
+    if (d.l3Approve) { decideL3Approval(d.l3Approve, d.inc, "approved", actorName()); return; }
+    if (d.l3RejectOpen) { S.rejectForm = "l3:" + d.l3RejectOpen; render(); var ri = $("#l3RejectReason-" + d.l3RejectOpen); if (ri) ri.focus(); return; }
+    if (d.l3RejectConfirm) { decideL3Approval(d.l3RejectConfirm, d.inc, "rejected", actorName()); return; }
+    if (d.l3Send) { sendL3Reply(d.l3Send); return; }
     if (d.comp) { S.comp = d.comp; S.teach = d.comp !== "band"; render(); var te = $("#teach"); if (te) te.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }); return; }
     if (d.why) {
       S.teach = false;
       if (d.why === "We broke a promise to this guest") S.rule = "Playbook: heat and water · compensation. When we broke a promise to the guest, add goodwill on top of the precedent band. Seen 1× (Lena). Sent to the Playbook inbox for the team lead.";
       else if (d.why === "The guest asked for more") S.rule = "Noted as a disagreement: the rule says a review threat doesn't change the amount. The team lead sees this case with your reason.";
       else S.rule = "Saved with the case: '" + d.why + "'. Reasons that repeat across agents become rule candidates.";
-      if (window.FDL3) {
+      var activeCase = S.cases[S.sel];
+      var activeRsv = (activeCase && activeCase.threadDefs && activeCase.threadDefs[0] && activeCase.threadDefs[0].rsv) || undefined;
+      if (window.FDL3 && window.FDL3.isOnline()) {
         window.FDL3.sendAction({
           kind: "teach_back",
-          actor: S.agent === "Lena" ? "Lena Hartmann" : "Tomás Ribeiro",
+          actor: actorName(),
           caseId: S.sel,
-          reservationResourceId: "rsv-4008fed7aa7f",
+          reservationResourceId: activeRsv,
           overrideReason: d.why,
           detail: "Compensation override: 121 € → " + (S.comp === "plus" ? "151 €" : "234 €"),
           proposedRule: S.rule
+        }).then(function (r) {
+          if (r && r.syncedToLayer3) {
+            toast("Teach-back saved to Layer 3", "Persisted to SQLite Playbook rules and broadcast live.");
+            syncFromL3();
+          } else {
+            toast("Teach-back sync warning", (r && (r.error || r.note)) || "Saved locally only.");
+          }
         });
+      } else {
+        toast("Teach-back saved locally", "Layer 3 offline — rule candidate saved in this session.");
       }
-      toast("Teach-back saved to Layer 3", "Your reason goes to the Playbook inbox. This is how the knowledge in people's heads gets written down.");
       render(); return;
     }
     if (d.call) {
       if (d.call === "start") { S.call = { idx: 0, approved: false, asking: false }; S.tab = "sous"; render(); playCall(); return; }
       if (d.call === "skip") { S.call.idx = C.CALL.length; render(); return; }
-      if (d.call === "approve") { S.call.asking = true; render(); setTimeout(function () { if (!S.call) return; S.call.asking = false; S.call.approved = true; toast("Approved · 11:44", "Sophie approved the weekend call-out from her phone."); render(); }, reduced ? 50 : 1200); return; }
-      if (d.call === "end") { PATCH.callDone(); toast("Call logged", "Summary saved to the case. Task sent to Layer 3. Draft to Anna updated."); render(); return; }
+      if (d.call === "approve") {
+        S.call.asking = true; render();
+        var annaInc = matchL3Incident("rsv-3eeb36b503f1", "heating");
+        var annaApr = annaInc && (annaInc.approvals || []).find(function (a) { return a.status === "pending"; });
+        if (window.FDL3 && window.FDL3.isOnline() && annaApr) {
+          window.FDL3.sendAction({
+            kind: "approve",
+            actor: "Sophie Wendt",
+            caseId: "anna",
+            approvalId: annaApr.id,
+            approvalKey: "anna-callout",
+            incidentId: annaInc.id,
+            reservationResourceId: "rsv-3eeb36b503f1"
+          }).then(function (r) {
+            if (!S.call) return;
+            S.call.asking = false;
+            if (r && r.syncedToLayer3) {
+              S.call.approved = true;
+              toast("Approved · 11:44 · L3 synced", "Sophie approved the weekend call-out in Layer 3.");
+              syncFromL3();
+            } else {
+              toast("Approval failed", (r && (r.error || r.note)) || "Could not execute Sophie's approval in Layer 3.");
+            }
+            render();
+          });
+          return;
+        }
+        setTimeout(function () { if (!S.call) return; S.call.asking = false; S.call.approved = true; toast("Approved · 11:44", "Sophie approved the weekend call-out from her phone."); render(); }, reduced ? 50 : 900);
+        return;
+      }
+      if (d.call === "end") {
+        PATCH.callDone();
+        if (window.FDL3 && window.FDL3.isOnline()) {
+          window.FDL3.sendAction({
+            kind: "tool_event",
+            actor: actorName(),
+            caseId: "anna",
+            reservationResourceId: "rsv-3eeb36b503f1",
+            toolName: "book_technician",
+            detail: "Kowalczyk booked today 16:00 (180 EUR weekend call-out + hours, approved by Sophie Wendt)."
+          }).then(function (r) {
+            toast(r && r.syncedToLayer3 ? "Call logged · L3 synced" : "Call logged", "Summary saved to case. Draft to Anna updated.");
+            syncFromL3();
+          });
+        } else {
+          toast("Call logged", "Summary saved to the case. Draft to Anna updated.");
+        }
+        render(); return;
+      }
     }
     if (d.handover) { openHandover(); return; }
     if (d.ho) {
@@ -847,10 +1609,12 @@
   });
   document.addEventListener("change", function (ev) {
     var t = ev.target;
-    if (t.dataset && t.dataset.act && S.sel !== "live") { S.on[S.sel][t.dataset.act] = t.checked; render(); }
+    if (t.dataset && t.dataset.act && S.sel !== "live" && S.sel.indexOf("l3:") !== 0) { S.on[S.sel][t.dataset.act] = t.checked; render(); }
+    if (t.dataset && t.dataset.l3Target) { S.l3Targets[t.dataset.l3Target] = t.value; }
   });
   document.addEventListener("input", function (ev) {
     if (ev.target.id === "hoText" && S.live) { var h = openLiveHandover(S.live); if (h) S.hoDraft[h.key] = ev.target.value; }
+    if (ev.target.dataset && ev.target.dataset.l3Draft) { S.l3Drafts[ev.target.dataset.l3Draft] = ev.target.value; }
   });
   var callTimer = null;
   function playCall() {
@@ -860,20 +1624,22 @@
     callTimer = setTimeout(step, 400);
   }
   document.addEventListener("keydown", function (ev) {
-    if (ev.target.closest && ev.target.closest("textarea, input")) return;
+    if (ev.target.closest && ev.target.closest("textarea, input, select")) return;
     if (ev.key === "Escape" && $("#overlay").innerHTML) { closeOverlay(); return; }
     if (!S || S.sort !== "sous") return;
-    var list = visibleQueue(), i = list.findIndex(function (c) { return c.id === S.sel; });
+    var list = visibleQueue();
+    if (!list.length) return;
+    var i = list.findIndex(function (c) { return c.id === S.sel; });
     if (ev.key === "j" || ev.key === "J") { S.sel = (list[i + 1] || list[0]).id; render(); }
     if (ev.key === "k" || ev.key === "K") { S.sel = (list[i - 1] || list[list.length - 1]).id; render(); }
-    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && S.sel !== "live" && !S.sent[S.sel] && !S.call) send(S.sel);
+    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && S.sel !== "live" && S.sel.indexOf("l3:") !== 0 && !S.sent[S.sel] && !S.call) send(S.sel);
   });
 
   /* ---------- boot ---------- */
   if (EMBED) $("#app").classList.add("embed");
   DATA.load().then(function (d) {
     D = d;
-    reset();
+    reset(false);
     render();
     if (BUS) {
       BUS.on(function (m) {
@@ -885,12 +1651,22 @@
       setInterval(function () { BUS.post("sous.hello", {}); if (S.live && !liveConnected()) render(); }, 10000);
     }
     if (window.FDL3) {
-      window.FDL3.ready.then(function () { render(); });
+      window.FDL3.ready.then(function (ok) {
+        if (ok) syncFromL3();
+        else render();
+      });
       window.FDL3.onEvent(function (ev) {
-        if (!S) return;
+        if (!S || !ev) return;
+        if (ev.type === "snapshot_reset") {
+          reset(false);
+          toast("Layer 3 Reset", "Clock and live Ops Brain returned to Sat 28 Nov 10:00.");
+          syncFromL3();
+          return;
+        }
         if (ev.type === "approval_decided") toast("Layer 3 Sync", "An approval decision was executed in Layer 3 Ops Brain.");
-        else if (ev.type === "conflict_resolved") toast("Layer 3 Sync", "Stale knowledge entry patched in SQLite + MongoDB Vector Store.");
-        render();
+        else if (ev.type === "conflict_resolved") toast("Layer 3 Sync", "Stale knowledge entry patched in SQLite + Vector Store.");
+        else if (ev.type === "teachback_created") toast("Layer 3 Sync", "New Playbook teach-back rule saved.");
+        syncFromL3();
       });
     }
   }).catch(function (err) {

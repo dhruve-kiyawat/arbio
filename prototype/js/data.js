@@ -48,6 +48,8 @@ window.FDData = (function () {
     var m = body.match(/Building door code: (\S+)/); if (m) out.buildingCode = m[1];
     m = body.match(/box ([\d.]+), code (\d+)/); if (m) { out.keyBoxNo = m[1]; out.keyBoxCode = m[2]; }
     m = body.match(/personal code for all doors: (\d+)/); if (m) out.personalCode = m[1];
+    m = body.match(/pickup code (\d+)/i); if (m) out.pickupCode = m[1];
+    m = body.match(/Keys:\s*([^\n]+)/i); if (m) out.kioskNote = m[1].trim();
     m = body.match(/Garage: ([^\n]+)/); if (m) out.garage = m[1];
     return out;
   }
@@ -121,13 +123,24 @@ window.FDData = (function () {
     var cleaning = D.cleaning_and_repairs.filter(function (j) { return j.unitResourceId === unit.resourceId; });
     var departureCleaning = cleaning.find(function (j) { return j.reservationResourceId === rsvId && j.department === "housekeeping"; });
 
+    var isKiosk = !!(parsed.pickupCode || steps.some(function (s) {
+      return (s.accessMethods || []).some(function (a) { return a.type === "key_locker" || a.type === "handover"; }) ||
+        (s.lock && s.lock.storageType === "locker");
+    }));
+    var smartLockCompatible = unit.smartLockCompatible !== false && !isKiosk && !!(codes.length || parsed.personalCode || steps.some(function (s) {
+      return s.lock && s.lock.type === "smart_lock";
+    }));
+
     var ctx = {
       r: r, guest: r.guest, unit: unit, building: building, property: property, city: city,
       name: unit.profile.name, address: property.profile.address,
       steps: steps, codes: codes, locks: locks,
       personalCode: (codes[0] && codes[0].code) || parsed.personalCode || null,
       codeValidFrom: codes[0] && codes[0].validFrom, codeValidUntil: codes[0] && codes[0].validUntil,
-      buildingCode: parsed.buildingCode || null, keyBoxNo: parsed.keyBoxNo || null, keyBoxCode: parsed.keyBoxCode || null, garage: parsed.garage || null,
+      buildingCode: parsed.buildingCode || null, keyBoxNo: parsed.keyBoxNo || null, keyBoxCode: parsed.keyBoxCode || null,
+      pickupCode: parsed.pickupCode || null, kioskNote: parsed.kioskNote || null,
+      isKiosk: isKiosk, smartLockCompatible: smartLockCompatible,
+      garage: parsed.garage || null,
       houseRules: property.houseRules || {},
       parking: (property.accessInfo || {}).parking || null,
       knowledge: knowledge, cleaning: cleaning, departureCleaning: departureCleaning,
@@ -141,15 +154,28 @@ window.FDData = (function () {
 
   /* ---- the stay window: one rule for the page and the chat ----
    * Access details (codes, wifi) exist only while the stay runs: from the code's start (or check-in)
-   * to the effective check-out. An approved late check-out moves the end (state.checkoutTime), and a
-   * scenario may open access early when the flat is ready (state.earlyAccess). */
+   * to the effective check-out. Cancelled stays never enter "during". An approved late check-out
+   * moves the end (state.checkoutTime), and a scenario may open access early when the flat is ready
+   * (state.earlyAccess). */
   function stayWindow(ctx, st) {
     var r = ctx.r;
     var start = ctx.codeValidFrom ? ctx.codeValidFrom.slice(0, 16) : r.arrivalDate + "T" + r.checkInTime;
     var endTime = (st && st.checkoutTime) || ctx.houseRules.checkOutTime || r.checkOutTime;
     var end = r.departureDate + "T" + endTime;
-    var now = st ? st.clock.day + "T" + st.clock.time : null;
-    var phase = !now ? "during" : now > end ? "after" : (now < start && !(st && st.earlyAccess)) ? "before" : "during";
+    if (r.lifecycleState === "cancelled") {
+      return { start: start, end: end, endTime: endTime, phase: "cancelled" };
+    }
+    var now = st && st.clock && st.clock.day && st.clock.time ? st.clock.day + "T" + st.clock.time : null;
+    var phase;
+    if (!now) {
+      phase = r.lifecycleState === "completed" ? "after" : "before";
+    } else if (now > end) {
+      phase = "after";
+    } else if (now < start && !(st && st.earlyAccess)) {
+      phase = "before";
+    } else {
+      phase = "during";
+    }
     return { start: start, end: end, endTime: endTime, phase: phase };
   }
 

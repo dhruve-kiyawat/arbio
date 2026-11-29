@@ -3,7 +3,7 @@
  *
  * Strictly minimal top chrome:
  *   - Official Arbio SVG brandmark (auto-inverts in Dark Mode via --ark-icon-filter)
- *   - 4-mode top pill switcher: Live Stage | L1 · Guest | L2 · Sous | L3 · Ops
+ *   - 4-mode top pill switcher: Live Stage | L1 · Guest | L2 · Sous | L3 · Ops (with live counts)
  *   - Compact Live Clock + Test & Replay Drawer trigger (scenarios cleanly tucked away from product UI)
  *   - Official Arbio Light / Dark theme pill
  */
@@ -45,6 +45,13 @@ export const MinimalHeader: React.FC<Props> = ({
 }) => {
   const { clock, stats } = snapshot;
 
+  const navItems = [
+    { id: 'stage' as const, label: 'Live Stage', Icon: Layers, badge: 0 },
+    { id: 'l1' as const, label: 'L1 · Guest', Icon: Smartphone, badge: 0 },
+    { id: 'l2' as const, label: 'L2 · Sous', Icon: Headphones, badge: stats.pendingApprovals },
+    { id: 'l3' as const, label: 'L3 · Ops', Icon: Building2, badge: stats.openIncidents },
+  ];
+
   return (
     <header
       className="h-16 px-5 flex items-center justify-between gap-4 shrink-0 border-b relative z-30"
@@ -57,6 +64,7 @@ export const MinimalHeader: React.FC<Props> = ({
       {/* Left: Official Arbio Wordmark + 3-Layer Pill Navigation */}
       <div className="flex items-center gap-5 min-w-0">
         <button
+          type="button"
           onClick={() => onChangeWorkspace('stage')}
           className="flex items-center gap-2.5 shrink-0"
           title="Arbio — From Guest Problem to Fixed"
@@ -79,17 +87,11 @@ export const MinimalHeader: React.FC<Props> = ({
           style={{ backgroundColor: 'var(--ops-panel-2)', borderColor: 'var(--ops-line)' }}
           aria-label="Workspace Layers"
         >
-          {(
-            [
-              ['stage', 'Live Stage', Layers],
-              ['l1', 'L1 · Guest', Smartphone],
-              ['l2', 'L2 · Sous', Headphones],
-              ['l3', 'L3 · Ops', Building2],
-            ] as const
-          ).map(([id, label, Icon]) => {
+          {navItems.map(({ id, label, Icon, badge }) => {
             const active = workspace === id;
             return (
               <button
+                type="button"
                 key={id}
                 onClick={() => onChangeWorkspace(id)}
                 className="px-3.5 py-1.5 rounded-full text-[11px] ark-mono flex items-center gap-1.5 transition whitespace-nowrap"
@@ -101,6 +103,18 @@ export const MinimalHeader: React.FC<Props> = ({
               >
                 <Icon className="w-3.5 h-3.5" />
                 {label}
+                {badge > 0 && (
+                  <span
+                    className="px-1.5 py-0.5 rounded-full text-[10px] leading-none font-semibold"
+                    style={
+                      active
+                        ? { backgroundColor: 'rgba(18, 18, 18, 0.14)', color: '#121212' }
+                        : { backgroundColor: 'var(--ops-panel)', color: 'var(--ops-ink)' }
+                    }
+                  >
+                    {badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -120,6 +134,7 @@ export const MinimalHeader: React.FC<Props> = ({
         )}
 
         <button
+          type="button"
           onClick={onOpenTestDrawer}
           className="px-3.5 py-1.5 rounded-full border text-[11px] ark-mono flex items-center gap-2 transition hover:opacity-85"
           style={{
@@ -127,11 +142,16 @@ export const MinimalHeader: React.FC<Props> = ({
             borderColor: 'var(--ops-line-2)',
             color: 'var(--ops-ink)',
           }}
-          title="Replay clock, unseen email injector, RAG diff & test tools"
+          title={
+            geminiConfigured
+              ? 'Replay clock, unseen email injector, RAG diff & test tools (Gemini active)'
+              : 'Replay clock, unseen email injector, RAG diff & test tools (Deterministic fallback)'
+          }
         >
           <span
             className="w-2 h-2 rounded-full"
             style={{ backgroundColor: geminiConfigured ? 'var(--ops-ok)' : 'var(--ops-ink-3)' }}
+            aria-hidden="true"
           />
           <span className="hidden sm:inline">{formatSimTime(clock.currentTime)}</span>
           <span className="opacity-30 hidden sm:inline">·</span>

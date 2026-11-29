@@ -23,6 +23,7 @@ import { formatSimTime } from '../labels';
 
 interface Props {
   snapshot: SystemSnapshotResponse;
+  sseVersion?: number;
   busy: boolean;
   onClose: () => void;
   onStep: () => void;
@@ -43,8 +44,22 @@ const TIME_STOPS = [
   { label: 'Fri 4 Dec · Full week replay', iso: '2026-12-04T16:00:00+01:00' },
 ];
 
+type TeachBackDisplayRule = {
+  id: string;
+  agent?: string;
+  actor?: string;
+  reason?: string;
+  title?: string;
+  appliesTo?: string;
+  proposedRule?: string;
+  rule?: string;
+  overrideSummary?: string;
+  createdAt: string;
+};
+
 export const TestHarnessDrawer: React.FC<Props> = ({
   snapshot,
+  sseVersion = 0,
   busy,
   onClose,
   onStep,
@@ -60,14 +75,31 @@ export const TestHarnessDrawer: React.FC<Props> = ({
     'Sehr geehrte Damen und Herren, der Aufzug im gesamten Hofgarten Gebäude ist bis Montag 14:00 außer Betrieb. Bitte informieren Sie Ihre Gäste.'
   );
   const [emailSending, setEmailSending] = useState(false);
-  const [emailFeedback, setEmailFeedback] = useState<string | null>(null);
-  const [rules, setRules] = useState<
-    Array<{ id: string; agent: string; reason: string; proposedRule: string; createdAt: string }>
-  >([]);
+  const [emailFeedback, setEmailFeedback] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [rules, setRules] = useState<TeachBackDisplayRule[]>([]);
 
+  // Live refresh teach-back rules when opened, on SSE mutations, and after clock steps/reset
   useEffect(() => {
-    api.getTeachBackRules().then(setRules).catch(() => {});
-  }, []);
+    let active = true;
+    api
+      .getTeachBackRules()
+      .then((list) => {
+        if (active) setRules(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [clock.currentTime, snapshot.incidents.length, snapshot.stats.pendingApprovals, sseVersion]);
+
+  // Escape-to-close keyboard handler
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleInjectEmail = async () => {
     setEmailSending(true);
@@ -79,12 +111,18 @@ export const TestHarnessDrawer: React.FC<Props> = ({
         subject: emailSubject,
         body: emailBody,
       });
-      setEmailFeedback(
-        out.incident
+      setEmailFeedback({
+        kind: 'ok',
+        text: out.incident
           ? `Entity-matched & opened ${out.incident.primaryScopeType}-scope case: "${out.incident.title}"`
-          : 'Email processed.'
-      );
+          : 'Email processed.',
+      });
       await onEmailIngested(out.incident?.id);
+    } catch (e: any) {
+      setEmailFeedback({
+        kind: 'error',
+        text: e?.message || 'Unable to ingest email.',
+      });
     } finally {
       setEmailSending(false);
     }
@@ -94,11 +132,14 @@ export const TestHarnessDrawer: React.FC<Props> = ({
     <div className="fixed inset-0 z-50 flex justify-end" style={{ backgroundColor: 'rgba(18,18,18,0.45)' }}>
       <div className="absolute inset-0" onClick={onClose} />
       <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Simulation and Verification"
         className="relative z-10 w-full max-w-md h-full border-l flex flex-col overflow-hidden shadow-2xl"
         style={{ backgroundColor: 'var(--ops-panel)', borderColor: 'var(--ops-line)', color: 'var(--ops-ink)' }}
       >
         <div
-          className="px-5 py-4 border-b flex items-center justify-between"
+          className="px-5 py-4 border-b flex items-center justify-between shrink-0"
           style={{ borderColor: 'var(--ops-line)' }}
         >
           <div>
@@ -106,7 +147,9 @@ export const TestHarnessDrawer: React.FC<Props> = ({
             <h2 className="text-lg font-medium mt-1">Simulation &amp; Verification</h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close"
             className="w-8 h-8 rounded-full inline-flex items-center justify-center hover:opacity-70"
             style={{ backgroundColor: 'var(--ops-panel-2)' }}
           >
@@ -124,6 +167,7 @@ export const TestHarnessDrawer: React.FC<Props> = ({
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 disabled={busy || !clock.nextScheduledEvent}
                 onClick={onStep}
                 className="flex-1 py-2.5 px-4 rounded-full ark-mono text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40 transition"
@@ -133,6 +177,7 @@ export const TestHarnessDrawer: React.FC<Props> = ({
                 Next Event
               </button>
               <button
+                type="button"
                 disabled={busy}
                 onClick={onReset}
                 className="py-2.5 px-4 rounded-full border ark-mono text-xs flex items-center gap-1.5 transition"
@@ -162,6 +207,7 @@ export const TestHarnessDrawer: React.FC<Props> = ({
                 const passed = clock.currentTime >= stop.iso;
                 return (
                   <button
+                    type="button"
                     key={stop.iso}
                     disabled={busy || passed}
                     onClick={() => onAdvance(stop.iso)}
@@ -187,6 +233,7 @@ export const TestHarnessDrawer: React.FC<Props> = ({
             <span className="ark-eyebrow-dot">Truth &amp; Intake Inspectors</span>
             <div className="grid grid-cols-1 gap-2">
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onOpenRagInspector();
@@ -204,6 +251,7 @@ export const TestHarnessDrawer: React.FC<Props> = ({
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onOpenGuestSim();
@@ -231,6 +279,8 @@ export const TestHarnessDrawer: React.FC<Props> = ({
             <input
               value={emailSubject}
               onChange={(e) => setEmailSubject(e.target.value)}
+              aria-label="Email subject"
+              placeholder="Email subject..."
               className="w-full px-3 py-2 rounded-xl border text-xs"
               style={{ backgroundColor: 'var(--ops-panel-2)', borderColor: 'var(--ops-line-2)', color: 'var(--ops-ink)' }}
             />
@@ -238,10 +288,13 @@ export const TestHarnessDrawer: React.FC<Props> = ({
               rows={3}
               value={emailBody}
               onChange={(e) => setEmailBody(e.target.value)}
+              aria-label="Email body"
+              placeholder="Email body..."
               className="w-full px-3 py-2 rounded-xl border text-xs"
               style={{ backgroundColor: 'var(--ops-panel-2)', borderColor: 'var(--ops-line-2)', color: 'var(--ops-ink)' }}
             />
             <button
+              type="button"
               disabled={emailSending}
               onClick={handleInjectEmail}
               className="w-full py-2.5 px-4 rounded-full ark-mono text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
@@ -252,10 +305,15 @@ export const TestHarnessDrawer: React.FC<Props> = ({
             </button>
             {emailFeedback && (
               <div
-                className="p-3 rounded-xl text-xs"
-                style={{ backgroundColor: 'var(--ops-lime-soft)', border: '1px solid var(--ops-lime-border)' }}
+                role={emailFeedback.kind === 'error' ? 'alert' : 'status'}
+                className="p-3 rounded-xl border text-xs"
+                style={
+                  emailFeedback.kind === 'error'
+                    ? { backgroundColor: 'var(--ops-urgent-soft)', borderColor: 'var(--ops-urgent)' }
+                    : { backgroundColor: 'var(--ops-lime-soft)', borderColor: 'var(--ops-lime-border)' }
+                }
               >
-                {emailFeedback}
+                {emailFeedback.text}
               </div>
             )}
           </section>
@@ -269,21 +327,26 @@ export const TestHarnessDrawer: React.FC<Props> = ({
               </p>
             ) : (
               <div className="space-y-2">
-                {rules.map((r) => (
-                  <div
-                    key={r.id}
-                    className="p-3 rounded-xl border text-xs space-y-1"
-                    style={{ backgroundColor: 'var(--ops-lime-soft)', borderColor: 'var(--ops-lime-border)' }}
-                  >
-                    <div className="flex items-center justify-between ark-mono text-[10px]">
-                      <span className="flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" /> {r.agent}
-                      </span>
-                      <span>{r.reason}</span>
+                {rules.map((r) => {
+                  const actor = r.agent || r.actor || 'Sous Agent';
+                  const tag = r.reason || r.title || r.appliesTo || 'Playbook rule';
+                  const body = r.proposedRule || r.rule || r.overrideSummary || '';
+                  return (
+                    <div
+                      key={r.id}
+                      className="p-3 rounded-xl border text-xs space-y-1"
+                      style={{ backgroundColor: 'var(--ops-lime-soft)', borderColor: 'var(--ops-lime-border)' }}
+                    >
+                      <div className="flex items-center justify-between gap-2 ark-mono text-[10px]">
+                        <span className="flex items-center gap-1 shrink-0">
+                          <Sparkles className="w-3 h-3" /> {actor}
+                        </span>
+                        <span className="truncate">{tag}</span>
+                      </div>
+                      <p>{body}</p>
                     </div>
-                    <p>{r.proposedRule}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

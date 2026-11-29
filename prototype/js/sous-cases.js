@@ -30,7 +30,7 @@ window.SousCases = (function () {
   function make() {
     return {
       top7: {
-        id: "top7", name: "Top 7 · Hoffmann + Berger", sub: "Hofgarten Family 7 · Wien", lang: "DE", sev: "urgent", section: "now", score: 98, since: 192,
+        id: "top7", domain: "safety_smoke_detector", name: "Top 7 · Hoffmann + Berger", sub: "Hofgarten Family 7 · Wien", lang: "DE", sev: "urgent", section: "now", score: 98, since: 192,
         next: "Check-out and door code end 10:00", effort: "2 min", tagline: "2 guests · same flat",
         fd: { tier: "A1", l1: "hoffmann", note: "Voice call at 03:12, then a late check-out straight from the cleaning plan" },
         reasons: ["Check-out and Hoffmann's door code end now (10:00)", "Children on both sides: 2 kids · daughter (4) + dog", "Smoke detector beeping since 03:12, no human reply", "One decision answers both guests"],
@@ -89,7 +89,7 @@ window.SousCases = (function () {
       },
 
       anna: {
-        id: "anna", name: "Anna Zielińska", sub: "Lindenhof Loft 31 · Berlin", lang: "EN", sev: "urgent", section: "now", score: 95, since: 511,
+        id: "anna", domain: "heating", name: "Anna Zielińska", sub: "Lindenhof Loft 31 · Berlin", lang: "EN", sev: "urgent", section: "now", score: 95, since: 511,
         next: "Book a technician while one is free", effort: "6 min", tagline: "toddler · 15 °C",
         fd: { tier: "A2", l1: "anna", note: "Front Desk diagnoses F.28 from a photo; the weekend call-out waits for Sophie's one-click approval" },
         reasons: ["No heating or hot water, 15 °C", "Son is 2 years old", "Weekend: technicians and shops are limited", "The 09:04 reply promised nothing concrete"],
@@ -132,7 +132,7 @@ window.SousCases = (function () {
       },
 
       henrik: {
-        id: "henrik", name: "Henrik Lund", sub: "Kanalblick 1.2 · Berlin", lang: "EN", sev: "high", section: "now", score: 90, since: 532,
+        id: "henrik", domain: "wifi", unitId: "unt-467bd4d4d64f", name: "Henrik Lund", sub: "Kanalblick 1.2 · Berlin", lang: "EN", sev: "high", section: "now", score: 90, since: 532,
         next: "Client call at 11:00", effort: "3 min", tagline: "remote worker",
         fd: { tier: "A1", l1: "henrik", note: "Router photo → line down, not the router · hotspot for the call · gesture before he asks" },
         reasons: ["Remote worker, 12-night stay in a 'Work and Stay' flat", "Client call in 60 minutes", "The bot gave the old router's steps (Vodafone Station)"],
@@ -166,12 +166,12 @@ window.SousCases = (function () {
         ] }],
         checks: [
           { kind: "static", st: "ok", t: "Next update time included." },
-          { key: "kbfix", kind: "apply", st: "warn", t: "The bot will keep giving the Vodafone steps until kne-4ce8284acf81 is fixed.", okT: "Knowledge fix applied: FRITZ!Box 5590, KB12-5G. The bot uses it from now on.", fix: "Apply knowledge fix" }
+          { key: "kbfix", kind: "apply", st: "warn", conflictId: "cfl-wifi-unt-467bd4d4d64f-kne-4ce8284acf81", kbId: "kne-4ce8284acf81", unitId: "unt-467bd4d4d64f", t: "The bot will keep giving the Vodafone steps until kne-4ce8284acf81 is fixed.", okT: "Knowledge fix applied: FRITZ!Box 5590, KB12-5G. The bot uses it from now on.", fix: "Apply knowledge fix" }
         ]
       },
 
       sarah: {
-        id: "sarah", name: "Sarah Whitfield", sub: "Lindenhof Balcony 21 · Berlin", lang: "EN", sev: "high", section: "now", score: 86, since: 495,
+        id: "sarah", domain: "heating", name: "Sarah Whitfield", sub: "Lindenhof Balcony 21 · Berlin", lang: "EN", sev: "high", section: "now", score: 86, since: 495,
         next: "Wants to shower before going out", effort: "2 min", tagline: "cause known",
         fd: { tier: "A1", l1: null, note: "Front Desk read the building-works email and sent a heads-up with an apology" },
         reasons: ["Cause known: planned building work until about 16:00 (unread email)", "Lena's 09:14 reply had no time", "Quick win: one honest message"],
@@ -208,7 +208,7 @@ window.SousCases = (function () {
       },
 
       chloe: {
-        id: "chloe", name: "Chloé Laurent", sub: "Stadtbahn Studio · Wien", lang: "EN", sev: "high", section: "now", score: 84, since: 555,
+        id: "chloe", domain: "pests", name: "Chloé Laurent", sub: "Stadtbahn Studio · Wien", lang: "EN", sev: "high", section: "now", score: 84, since: 555,
         next: "Won't sleep there tonight · next guest Sun 11:00", effort: "10 min", tagline: "suspected bed bugs",
         fd: { tier: "A2", l1: null, ask: "Reimburse her hotel and refund the last night", told: "Answer by 10:30" },
         reasons: ["Suspected bed bugs: health and hygiene", "The owner must be called before anyone enters", "Mateusz arrives Sun 11:00, and the key kiosk is closed on Sundays", "Early signal on 19 Nov: 'itchy red spots'"],
@@ -250,7 +250,7 @@ window.SousCases = (function () {
       },
 
       moreau: {
-        id: "moreau", name: "Camille Moreau", sub: "Lindenhof Garden Flat 02 · Berlin", lang: "EN", sev: "high", section: "now", score: 82, since: 570,
+        id: "moreau", domain: "mould_health", name: "Camille Moreau", sub: "Lindenhof Garden Flat 02 · Berlin", lang: "EN", sev: "high", section: "now", score: 82, since: 570,
         next: "4 nights left · child with asthma", effort: "8 min", tagline: "4th mould complaint",
         fd: { tier: "A2", l1: null, ask: "Hotel for the 4 nights, or free cancellation of the rest", told: "Answer by 11:00" },
         reasons: ["Child with asthma coughed all night", "4th mould complaint since 03/2025", "The bot implied blame ('open the window')", "No free 4-person flat in Berlin → hotel or free cancellation"],
@@ -288,7 +288,7 @@ window.SousCases = (function () {
       },
 
       owen: {
-        id: "owen", name: "Owen Garrity", sub: "Loft 31 · stayed 10–14 Nov", lang: "EN", sev: "high", section: "now", score: 78, since: 492,
+        id: "owen", domain: "compensation_claim", name: "Owen Garrity", sub: "Loft 31 · stayed 10–14 Nov", lang: "EN", sev: "high", section: "now", score: 78, since: 492,
         next: "Review window closes tonight", effort: "5 min", tagline: "promise overdue 9 days",
         fd: { tier: "A2", l1: "owen", note: "Front Desk owns the broken promise; the €121 refund waits for Lena's one-click approval" },
         reasons: ["Promise from 12 Nov was never tracked: overdue 9 days", "Last day to write his review", "Same boiler as Anna's case today"],
@@ -326,7 +326,7 @@ window.SousCases = (function () {
       },
 
       arjun: {
-        id: "arjun", name: "Arjun Mehta + Laura Bianchi", sub: "Hofgarten Top 3 · Wien", lang: "EN · IT", sev: "medium", section: "now", score: 60, since: 485,
+        id: "arjun", domain: "extension", name: "Arjun Mehta + Laura Bianchi", sub: "Hofgarten Top 3 · Wien", lang: "EN · IT", sev: "medium", section: "now", score: 60, since: 485,
         next: "Arjun wants confirmation today", effort: "10 min", tagline: "linked: one flat, two stays",
         fd: { tier: "A2", l1: null, ask: "Move Laura to Family 7 (free upgrade) so Arjun can extend", told: "Confirmation by 14:00" },
         reasons: ["Arjun can stay in Top 3 only if Laura moves", "Family 7 (same building) is free 1–6 Dec and has a baby cot", "Availability changes during the day: hold now"],
@@ -349,7 +349,7 @@ window.SousCases = (function () {
           reach: ["felix", "katharina", "finops"]
         },
         move: [
-          { id: "hold", t: "Hold Top 3 for Arjun until Laura answers", owner: "Felix (Central Ops)", ok: 1, due: "now", on: true },
+          { id: "hold", t: "Hold Hofgarten Family 7 (1–6 Dec) + Top 3 gap nights (30 Nov–2 Dec, 6–7 Dec) until Laura answers", owner: "Felix (Central Ops)", ok: 1, due: "now", on: true },
           { id: "upgrade", t: "Offer Laura a free upgrade to Family 7, cot set up (in Italian)", owner: "Lena", ok: 1, on: true },
           { id: "ripple", t: "If yes: move Laura's booking, extend Arjun's codes to 7 Dec, cancel job 31186268, add cleaning 7 Dec", owner: "Sous → Layer 3", ok: 1, on: true },
           { id: "quote", t: "Quote for Arjun at 129 €/night to Fennwick & Doyle (FinOps invoices Monday)", owner: "Lena", ok: 1, due: "14:00", on: true },
@@ -375,7 +375,7 @@ window.SousCases = (function () {
       },
 
       julia: {
-        id: "julia", name: "Julia Brenner", sub: "Lindenhof Balcony 21 · arrives 3 Dec", lang: "DE", sev: "medium", section: "now", score: 50, since: 560,
+        id: "julia", domain: "pet_policy", name: "Julia Brenner", sub: "Lindenhof Balcony 21 · arrives 3 Dec", lang: "DE", sev: "medium", section: "now", score: 50, since: 560,
         next: "Same-day answer", effort: "3 min", tagline: "dog question",
         fd: { tier: "A2", l1: null, ask: "Waive the cancellation fee: our Booking.com listing was wrong", told: "Answer today" },
         reasons: ["No pets anywhere in Lindenhof (owner's lease)", "Booking.com says 'pets on request': our listing is wrong", "Free cancellation ended 26 Nov → waive the fee"],
@@ -411,10 +411,10 @@ window.SousCases = (function () {
       },
 
       carlos: {
-        id: "carlos", name: "Carlos Medina", sub: "Kanalblick Loft · arrives 15:00", lang: "EN", sev: "high", section: "hidden", score: 88, since: 536,
+        id: "carlos", domain: "appliance", unitId: "unt-01c572fed84c", name: "Carlos Medina", sub: "Kanalblick Loft · arrives 15:00", lang: "EN", sev: "high", section: "hidden", score: 88, since: 536,
         next: "Arrives 15:00 with 5 people", effort: "5 min", tagline: "bot said the washer works",
-        fd: { tier: "A1", l1: "carlos", note: "Honest answer about the washer, the cleaning clash fixed, the garage remote in the key box" },
-        reasons: ["Washing machine out_of_order since 20 Nov; the bot said it works", "Cleaning 11:30, but the previous guest leaves at 12:30", "5 guests next: 5 towel sets, sofa bed made"],
+        fd: { tier: "A1", l1: "carlos", note: "Honest answer about the washer, the cleaning clash fixed, the garage remote in the key box, 1 Dec code 8124#" },
+        reasons: ["Washing machine out_of_order since 20 Nov; the bot said it works", "Cleaning 11:30, but the previous guest leaves at 12:30", "5 guests next: 5 towel sets, sofa bed made", "Building door code rotates from 4471# to 8124# on Tue 1 Dec (unread HV Sommer email)"],
         title: "Carlos Medina · five friends arrive by car",
         meta: ["Airbnb", "5 adults", "28 Nov → 2 Dec · garage booked", "writes EN · profile ES"],
         threadDefs: [
@@ -424,13 +424,14 @@ window.SousCases = (function () {
         brief: {
           what: "5 friends arrive around 15:00 by car (garage booked). They asked about the washing machine for football kits.",
           tried: "The bot said yes, washer and dryer.",
-          diff: "The washing machine is out of order (part ordered, no date). Tobias checks out at 12:30, but the cleaning is planned for 11:30. This loft's cleaning takes 2.5 to 4.5 h. 5 guests need 5 towel sets and the sofa bed. The garage remote is inside the flat.",
+          diff: "The washing machine is out of order (part ordered, no date). Tobias checks out at 12:30, but the cleaning is planned for 11:30. This loft's cleaning takes 2.5 to 4.5 h. 5 guests need 5 towel sets and the sofa bed. The garage remote is inside the flat. Plus: HV Sommer emailed an unread building door code rotation to 8124# from Tue 1 Dec (kne-703be3faee5d still says 4471#).",
           facts: [
             { l: "Washing machine · out_of_order", s: "units.json · Kanalblick Loft · job 31143390 'Waiting for the part. No date.'" },
             { l: "Cleaning 11:30 · job 31295767", s: "cleaning_and_repairs.json · Olena · not_started · Tobias leaves 12:30" },
             { l: "5 guests = 5 towel sets · unit note", s: "'Cleaning: 5 guests = 5 towel sets, sofa bed made only if more than 4 guests.'" },
             { l: "Garage · kne-68cf4ec7d881", s: "Entry from Kanalgasse. Remote in the kitchen drawer left of the stove. Spare remote with the building management, weekdays only." },
-            { l: "Laundromat 300 m · 19 Nov", s: "Tomás to Sofia: 'Laundromat Waschsalon Kanal is 300 m away (open until 22:00).'" }
+            { l: "Laundromat 300 m · 19 Nov", s: "Tomás to Sofia: 'Laundromat Waschsalon Kanal is 300 m away (open until 22:00).'" },
+            { l: "Door code 8124# from 1 Dec · email 27 Nov", s: "emails.json · HV Sommer 'Neuer Türcode Am Kanalbogen 7 ab 01.12.2026' (unread) · kne-703be3faee5d still lists November code 4471#" }
           ],
           reach: ["cleancrew", "sophie"]
         },
@@ -439,23 +440,26 @@ window.SousCases = (function () {
           { id: "ana", t: "Add a second cleaner (Ana works Thu–Mon) so the flat is ready by 15:00", owner: "CleanCrew", ok: 1, due: "12:30", on: true },
           { id: "towels", t: "Tell the cleaners: 5 guests next → 5 towel sets, sofa bed made", owner: "CleanCrew", ok: 1, on: true },
           { id: "correct", t: "Correct the bot: washer broken, dryer works, laundromat 300 m, we cover it", owner: "Lena", ok: 1, on: true },
-          { id: "garage", t: "Garage tip: go up first, the remote is in the kitchen drawer", owner: "Lena", ok: 1, on: true }
+          { id: "garage", t: "Garage tip: go up first, the remote is in the kitchen drawer", owner: "Lena", ok: 1, on: true },
+          { id: "doorcode", t: "Heads-up on Tue 1 Dec building door code (8124#) & patch kne-703be3faee5d (4471# → 8124#)", owner: "Lena", ok: 1, due: "30 Nov", on: true }
         ],
         drafts: [{ to: "Carlos Medina", lang: "EN", s: [
           { t: "Hola Carlos, a correction to our automatic reply, sorry about that: the washing machine is out of order at the moment (a part is on order). The dryer works.", req: "correct", src: ["equipment status"] },
           { t: "The laundromat Waschsalon Kanal is 300 m away (open until 22:00), and we'll cover the cost of washing your kits.", req: "correct", src: ["message 19 Nov"], p: { o: "Lena", d: "on receipt", key: "laundry", c: true } },
           { t: "For the garage: the entrance is on Kanalgasse, and the remote is in the kitchen drawer left of the stove. So please stop briefly, go up first, then park.", req: "garage", src: ["kne-68cf4ec7d881"] },
+          { t: "Heads-up for Tuesday 1 Dec: the building door code changes from 4471# to 8124# at 00:00 (your key box code stays 3307).", req: "doorcode", src: ["email 27 Nov", "kne-703be3faee5d"] },
           { t: "The apartment will be ready for you at 15:00.", req: "ana", p: { o: "CleanCrew", d: "15:00", key: "ana", c: false }, softT: "The apartment should be ready around 15:00." },
           { t: "If anything changes, I'll write to you by 14:00.", p: { o: "Lena", d: "14:00", key: "upd", c: true } }
         ] }],
         checks: [
           { key: "ripple", kind: "apply", st: "warn", t: "Side effects in this flat: cleaning at 11:30 while Tobias stays until 12:30, and the next group is 5 people.", okT: "Applied: cleaning 12:30, second cleaner requested, 5 towel sets and sofa bed noted.", fix: "Apply all 3 to the cleaning plan" },
-          { key: "ana", kind: "confirm", st: "warn", t: "'ready at 15:00' depends on a second cleaner. CleanCrew hasn't confirmed.", okT: "CleanCrew confirmed Ana from 12:30.", who: "CleanCrew" }
+          { key: "ana", kind: "confirm", st: "warn", t: "'ready at 15:00' depends on a second cleaner. CleanCrew hasn't confirmed.", okT: "CleanCrew confirmed Ana from 12:30.", who: "CleanCrew" },
+          { key: "doorcode_kbfix", kind: "apply", st: "warn", conflictId: "cfl-code-unt-01c572fed84c-kne-703be3faee5d", kbId: "kne-703be3faee5d", unitId: "unt-01c572fed84c", t: "kne-703be3faee5d still lists November building code 4471# instead of 8124# (from 1 Dec).", okT: "Knowledge fix applied: kne-703be3faee5d updated with 1 Dec door code 8124#.", fix: "Patch door-code KB" }
         ]
       },
 
       daniel: {
-        id: "daniel", name: "Daniel Okafor", sub: "Lindenhof Studio 11 · arrives ~23:30", lang: "EN", sev: "high", section: "hidden", score: 85, since: 600,
+        id: "daniel", domain: "access", name: "Daniel Okafor", sub: "Lindenhof Studio 11 · arrives ~23:30", lang: "EN", sev: "high", section: "hidden", score: 85, since: 600,
         next: "Lock battery 9 % · arrives after the shift", effort: "4 min", tagline: "bot said 'any time'",
         fd: { tier: "A1", l1: "daniel", note: "Risk radar, heads-up, the live arrival guide and the Lifeline backup key at 23:46" },
         reasons: ["Arrives after the shift ends (23:00)", "Lock battery 9 %; the batteries are inside the door", "Backup code on file twice: 2580 vs 1937", "Front building: no heating until about 16:00"],
@@ -492,7 +496,7 @@ window.SousCases = (function () {
       },
 
       rhys: {
-        id: "rhys", name: "Rhys Pendlebury", sub: "Hofgarten Penthouse · last night tonight", lang: "EN", sev: "high", section: "hidden", score: 80, since: 581,
+        id: "rhys", domain: "noise_complaint", name: "Rhys Pendlebury", sub: "Hofgarten Penthouse · last night tonight", lang: "EN", sev: "high", section: "hidden", score: 80, since: 581,
         next: "Owner hears about it around 13:00", effort: "5 min", tagline: "bot said 'Of course!'",
         fd: { tier: "A3", l1: null, ask: "Police and noise: Front Desk hands it to a person", told: "Lena writes by 11:15" },
         reasons: ["Police came at 01:50 (building management email 09:41, unread)", "Owner rules: max 4 guests, no visitors after 22:00", "3rd complaint this year: a formal warning is possible"],
@@ -567,12 +571,15 @@ window.SousCases = (function () {
     { at: 690, c: "moreau", kind: "chase", th: 0, text: "Any news? We are going out for the day, please tell us before 18:00 what will happen." },
     { at: 700, c: "anna", kind: "patch", fn: "callIn" },
     { at: 720, c: "arjun", kind: "chase", th: 0, text: "Hi, could you confirm today? My company needs to approve the cost by Monday." },
+    { at: 860, c: "arjun", kind: "patch", fn: "penthouseBooked" },
     { at: 900, kind: "handover" },
     { at: 900, c: "owen", kind: "chase", th: 0, text: "No answer yet. I am writing my review tonight." },
+    { at: 960, c: "arjun", kind: "chase", th: 0, text: "If it has to be another apartment: I need a proper desk and a stable internet connection, I am on calls all day." },
+    { at: 970, c: "sarah", kind: "patch", fn: "sarahDelay" },
     { at: 1005, c: "anna", kind: "patch", fn: "part" },
     { at: 1030, c: "anna", kind: "chase", th: 0, after: 1005, text: "So we will be cold until Monday?? We want to move to another apartment or get money back." }
   ];
-  var STOPS = [600, 620, 700, 900, 1005, 1030];
+  var STOPS = [600, 620, 700, 860, 900, 970, 1005, 1030];
 
   var CALL = [
     { who: "Kowalczyk", t: "Kowalczyk Haustechnik, guten Tag.", en: "Kowalczyk heating, hello." },

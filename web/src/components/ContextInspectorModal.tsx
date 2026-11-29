@@ -25,25 +25,50 @@ export const ContextInspectorModal: React.FC<Props> = ({
   onClose,
   onPatched,
 }) => {
-  const [rsvId, setRsvId] = useState(initialReservationId || 'rsv-c3c3c18f9dec');
+  const [rsvId, setRsvId] = useState(
+    initialReservationId || reservations[0]?.resource_id || 'rsv-c3c3c18f9dec'
+  );
   const [ctx, setCtx] = useState<CompiledGuestContext | null>(null);
   const [ragQuery, setRagQuery] = useState('Morning, the internet is down since 8:30, which router do I restart?');
   const [ragResult, setRagResult] = useState<RagComparisonResult | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadAll = async (id: string, q: string) => {
-    const [c, r] = await Promise.all([api.getContext(id), api.compareRag(id, q)]);
-    setCtx(c);
-    setRagResult(r);
+    setErrorMsg(null);
+    try {
+      const [c, r] = await Promise.all([api.getContext(id), api.compareRag(id, q)]);
+      setCtx(c);
+      setRagResult(r);
+    } catch (e: any) {
+      setErrorMsg(e?.message || 'Unable to load verified context.');
+    }
   };
+
+  useEffect(() => {
+    if (initialReservationId) setRsvId(initialReservationId);
+  }, [initialReservationId]);
 
   useEffect(() => {
     if (rsvId) loadAll(rsvId, ragQuery);
   }, [rsvId]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const handlePatch = async (conflictId: string) => {
-    await api.patchConflictKb(conflictId, 'Property Mgmt');
-    await loadAll(rsvId, ragQuery);
-    await onPatched();
+    setErrorMsg(null);
+    try {
+      await api.patchConflictKb(conflictId, 'Property Mgmt');
+      await loadAll(rsvId, ragQuery);
+      await onPatched();
+    } catch (e: any) {
+      setErrorMsg(e?.message || 'Unable to patch stale KB note.');
+    }
   };
 
   return (
@@ -53,12 +78,15 @@ export const ContextInspectorModal: React.FC<Props> = ({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Verified Facts and Truth-Checked RAG"
         className="w-full max-w-4xl max-h-[88vh] rounded-[20px] border shadow-2xl flex flex-col overflow-hidden"
         style={{ backgroundColor: 'var(--ops-panel)', borderColor: 'var(--ops-line)', color: 'var(--ops-ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="px-5 py-4 border-b flex items-center justify-between"
+          className="px-5 py-4 border-b flex items-center justify-between shrink-0"
           style={{ borderColor: 'var(--ops-line)' }}
         >
           <div>
@@ -66,8 +94,10 @@ export const ContextInspectorModal: React.FC<Props> = ({
             <h2 className="text-lg font-medium mt-0.5">Verified Facts &amp; Truth-Checked RAG</h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center"
+            aria-label="Close"
+            className="w-8 h-8 rounded-full inline-flex items-center justify-center hover:opacity-75"
             style={{ backgroundColor: 'var(--ops-panel-2)' }}
           >
             <X className="w-4 h-4" />
@@ -75,12 +105,13 @@ export const ContextInspectorModal: React.FC<Props> = ({
         </div>
 
         <div
-          className="px-5 py-3 border-b flex items-center gap-3"
+          className="px-5 py-3 border-b flex items-center gap-3 shrink-0"
           style={{ backgroundColor: 'var(--ops-panel-2)', borderColor: 'var(--ops-line)' }}
         >
           <select
             value={rsvId}
             onChange={(e) => setRsvId(e.target.value)}
+            aria-label="Select reservation to inspect"
             className="flex-1 px-3 py-2 rounded-xl border text-xs"
             style={{ backgroundColor: 'var(--ops-panel)', borderColor: 'var(--ops-line-2)', color: 'var(--ops-ink)' }}
           >
@@ -91,6 +122,16 @@ export const ContextInspectorModal: React.FC<Props> = ({
             ))}
           </select>
         </div>
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mx-5 mt-4 p-3 rounded-xl border text-xs shrink-0"
+            style={{ backgroundColor: 'var(--ops-urgent-soft)', borderColor: 'var(--ops-urgent)' }}
+          >
+            {errorMsg}
+          </div>
+        )}
 
         {ctx && (
           <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
@@ -171,6 +212,7 @@ export const ContextInspectorModal: React.FC<Props> = ({
                     </div>
                     {!c.resolved && c.proposedKnowledgePatch ? (
                       <button
+                        type="button"
                         onClick={() => handlePatch(c.id)}
                         className="shrink-0 px-3.5 py-1.5 rounded-full ark-mono text-[10px] font-semibold flex items-center gap-1"
                         style={{ backgroundColor: 'var(--ops-ink)', color: 'var(--ops-panel)' }}
@@ -202,11 +244,15 @@ export const ContextInspectorModal: React.FC<Props> = ({
                 <input
                   value={ragQuery}
                   onChange={(e) => setRagQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') loadAll(rsvId, ragQuery);
+                  }}
                   className="flex-1 px-3 py-2 rounded-xl border text-xs"
                   style={{ backgroundColor: 'var(--ops-panel)', borderColor: 'var(--ops-line-2)', color: 'var(--ops-ink)' }}
                   placeholder="Ask a guest question (e.g. internet down, washing machine, dog)…"
                 />
                 <button
+                  type="button"
                   onClick={() => loadAll(rsvId, ragQuery)}
                   className="px-4 py-2 rounded-full ark-mono text-[11px] font-semibold"
                   style={{ backgroundColor: 'var(--ops-lime)', color: '#121212' }}

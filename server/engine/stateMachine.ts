@@ -3,8 +3,9 @@
  *
  * Pure deterministic transition guards that enforce Arbio's core operational rules in code:
  *   1. Hard Incident Close Guard: cannot close until required tickets are terminal,
- *      physical/operational fix is verified, guest has been notified AFTER verification,
- *      and no pending approvals remain ("a refund alone does not close a case").
+ *      no pending approvals, no active unconsented unit holds, no blocked_pending_approval syncs,
+ *      physical/operational fix is verified, and guest has been notified AFTER verification
+ *      ("a refund alone does not close a case").
  *   2. Strict Ticket Transition Table: prevents invalid status jumps by AI or UI.
  *   3. False-Completion Guard (S05): flags suspiciously short turnovers or degraded equipment
  *      when housekeeping marks a cleaning `finished`.
@@ -17,9 +18,11 @@ import type {
   ApprovalRecord,
   IncidentCloseCheck,
   IncidentRecord,
+  OutboundSyncPayload,
   TicketRecord,
   TicketStatus,
   TurnoverLockRecord,
+  UnitHoldRecord,
 } from '../../shared/types.js';
 
 const ALLOWED_TICKET_TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
@@ -40,7 +43,11 @@ export function canTransitionTicket(from: TicketStatus, to: TicketStatus): boole
 
 export function assertValidTicketTransition(from: TicketStatus, to: TicketStatus, ticketId: string): void {
   if (!canTransitionTicket(from, to)) {
-    throw new Error(`Invalid ticket transition for ${ticketId}: ${from} -> ${to}`);
+    const err = new Error(`Invalid ticket transition for ${ticketId}: ${from} -> ${to}`) as Error & {
+      statusCode?: number;
+    };
+    err.statusCode = 409;
+    throw err;
   }
 }
 
@@ -51,7 +58,9 @@ export function assertValidTicketTransition(from: TicketStatus, to: TicketStatus
 export function evaluateIncidentCloseGuard(
   incident: IncidentRecord,
   tickets: TicketRecord[],
-  approvals: ApprovalRecord[]
+  approvals: ApprovalRecord[],
+  unitHolds: UnitHoldRecord[] = [],
+  outboundSyncs: OutboundSyncPayload[] = []
 ): IncidentCloseCheck {
   const blockers: string[] = [];
 
@@ -69,14 +78,63 @@ export function evaluateIncidentCloseGuard(
     blockers.push(`${pendingApprovals.length} pending human approval(s) must be decided first.`);
   }
 
+  const activeHolds = unitHolds.filter((h) => h.status === 'held');
+  if (activeHolds.length > 0) {
+    blockers.push(
+      `${activeHolds.length} active unit hold(s) still awaiting guest relocation consent (commit or roll back before closing).`
+    );
+  }
+
+  const blockedSyncs = outboundSyncs.filter((s) => s.status === 'blocked_pending_approval');
+  if (blockedSyncs.length > 0) {
+    blockers.push(
+      `${blockedSyncs.length} outbound sync action(s) remain blocked pending approval (${blockedSyncs.map((s) => `${s.method} ${s.endpoint}`).join(', ')}).`
+    );
+  }
+
   if (!incident.fixVerifiedAt) {
     blockers.push('Fix has not been verified (a refund or ticket edit alone cannot close an incident).');
   }
 
+  const verifiedMs = incident.fixVerifiedAt ? Date.parse(incident.fixVerifiedAt) : NaN;
+  const postFixConduitSyncs =
+    !Number.isNaN(verifiedMs)
+      ? outboundSyncs.filter(
+          (s) =>
+            s.system === 'conduit_messaging' &&
+            s.payload?.postFixConfirmation === true &&
+            Date.parse(s.createdAt) >= verifiedMs
+        )
+      : [];
+  const postFixNotifiedIds = new Set<string>();
+  for (const s of postFixConduitSyncs) {
+    const ids = Array.isArray(s.payload?.reservationResourceIds)
+      ? (s.payload.reservationResourceIds as string[])
+      : [];
+    for (const id of ids) postFixNotifiedIds.add(id);
+  }
+  const missingPostFixGuests =
+    incident.fixVerifiedAt && incident.affectedReservationIds.length > 0
+      ? incident.affectedReservationIds.filter((id) => !postFixNotifiedIds.has(id))
+      : [];
+
   if (!incident.guestNotifiedAfterFixAt) {
-    blockers.push('Affected guest(s) have not been notified after fix verification.');
-  } else if (incident.fixVerifiedAt && incident.guestNotifiedAfterFixAt < incident.fixVerifiedAt) {
+    if (postFixNotifiedIds.size > 0 && missingPostFixGuests.length > 0) {
+      blockers.push(
+        `Not all affected guests have been notified after fix verification — missing: ${missingPostFixGuests.join(', ')}.`
+      );
+    } else {
+      blockers.push('Affected guest(s) have not been notified after fix verification.');
+    }
+  } else if (
+    incident.fixVerifiedAt &&
+    Date.parse(incident.guestNotifiedAfterFixAt) < Date.parse(incident.fixVerifiedAt)
+  ) {
     blockers.push('Guest notification predates fix verification — send a final confirmation update.');
+  } else if (postFixConduitSyncs.length > 0 && missingPostFixGuests.length > 0) {
+    blockers.push(
+      `Not all affected guests have been notified after fix verification — missing: ${missingPostFixGuests.join(', ')}.`
+    );
   }
 
   return {
@@ -192,8 +250,11 @@ export function recomputeTurnoverLock(params: {
   }
 
   if (params.hasSafetyBlocker) {
+    const note = (params.safetyBlockerNote || 'Unresolved safety device fault').trim().replace(/\.$/, '');
     conflicts.push(
-      `SAFETY BLOCKER: ${params.safetyBlockerNote || 'Unresolved safety device fault'} must be fixed before new guest check-in.`
+      /before\s+.*check-?in/i.test(note)
+        ? `SAFETY BLOCKER: ${note}.`
+        : `SAFETY BLOCKER: ${note} must be fixed before new guest check-in.`
     );
   }
 

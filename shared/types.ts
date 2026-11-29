@@ -42,6 +42,8 @@ export type FaultDomain =
   | 'cleanliness'
   | 'appliance'
   | 'safety_smoke_detector'
+  | 'safety_emergency'
+  | 'building_utility'
   | 'turnover_conflict'
   | 'extension'
   | 'double_booking'
@@ -114,6 +116,22 @@ export interface FactEntry {
   quarantined?: boolean;
   supersededBy?: string;
   quarantineReason?: string;
+  /** Marks internal/owner/staff/vendor-only facts that MUST be excluded from guest-facing replies & guest RAG */
+  internalOnly?: boolean;
+}
+
+/** Alias for FactEntry used by knowledge/fact-ledger consumers */
+export type KnowledgeFact = FactEntry;
+
+export interface TeachBackRule {
+  id: string;
+  caseId?: string;
+  reservationResourceId?: string;
+  title: string;
+  rule: string;
+  appliesTo: string;
+  actor: string;
+  createdAt: string;
 }
 
 export interface ConflictRecord {
@@ -328,7 +346,9 @@ export interface ApprovalRecord {
     | 'block_unit'
     | 'patch_knowledge_base'
     | 'send_guest_update'
-    | 'cancel_with_refund';
+    | 'cancel_with_refund'
+    | 'extend_stay'
+    | 'page_on_call';
   autonomyLevel: AutonomyLevel;
   requiredTeam: string;
   status: ApprovalStatus;

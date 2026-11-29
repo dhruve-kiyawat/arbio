@@ -4,8 +4,21 @@
  */
 (function () {
   "use strict";
+  var Q = new URLSearchParams(location.search);
+  if (Q.get("embed") === "1") document.documentElement.classList.add("embed");
+  function initPhoneTheme() {
+    var q = Q.get("theme");
+    if (q === "dark" || q === "light") return q;
+    try {
+      var a = localStorage.getItem("arbio-theme");
+      if (a === "dark" || a === "light") return a;
+      var f = localStorage.getItem("fd-theme");
+      if (f === "dark" || f === "light") return f;
+    } catch (e) {}
+    return "light";
+  }
   var frame = document.getElementById("stay");
-  var FD = null, E = null, SC = null, DATA = null, current = null, logCount = 0, phoneTheme = "light";
+  var FD = null, E = null, SC = null, DATA = null, current = null, logCount = 0, phoneTheme = initPhoneTheme();
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
@@ -133,11 +146,21 @@
     phoneTheme = mode;
     document.querySelectorAll("button[data-theme]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme") === mode)); });
   }
-  function setPhoneTheme(mode) {
-    if (FD) FD.setTheme(mode);
+  function setPhoneTheme(mode, fromUser) {
+    if (mode !== "dark" && mode !== "light") return;
+    phoneTheme = mode;
+    if (FD) FD.setTheme(mode, !!fromUser);
     markTheme(mode);
     syncBar(E && E.state());
   }
+
+  window.addEventListener("message", function (ev) {
+    if (ev.origin && ev.origin !== location.origin) return;
+    var d = ev.data;
+    if (d && d.type === "arbio:theme" && (d.theme === "light" || d.theme === "dark")) {
+      setPhoneTheme(d.theme, false);
+    }
+  });
 
   function toggle(id, flag) {
     var b = $(id), on = b.getAttribute("aria-pressed") !== "true";
@@ -150,7 +173,7 @@
     var sc = e.target.closest("[data-sc]");
     if (sc) { select(sc.getAttribute("data-sc")); return; }
     var th = e.target.closest("button[data-theme]");
-    if (th) { setPhoneTheme(th.getAttribute("data-theme")); return; }
+    if (th) { setPhoneTheme(th.getAttribute("data-theme"), true); return; }
   });
   $("next").addEventListener("click", function () { var st = E.state(); if (st && st.done) select(current.id); else E.next(); });
   $("t-auto").addEventListener("click", function () { toggle("t-auto", "autoplay"); });
@@ -172,7 +195,8 @@
     if (handleKey(e.key) && (e.key === " " || e.key === "ArrowRight")) e.preventDefault();
   });
   // Keys pressed inside the phone are forwarded here by stay.js.
-  window.FDStage = { key: handleKey };
+  window.FDStage = { key: handleKey, setTheme: function (m) { setPhoneTheme(m, false); } };
+  markTheme(phoneTheme);
   window.addEventListener("hashchange", function () { var id = location.hash.slice(1); if (SC && current && id && id !== current.id) select(id); });
   // Sous (the technician demo) can open a scenario here, so both screens show the same guest.
   if (window.FDBus) window.FDBus.on(function (m) { if (m.type === "sous.load" && m.data && m.data.id && SC && SC.byId(m.data.id)) select(m.data.id); });

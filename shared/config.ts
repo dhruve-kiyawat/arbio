@@ -42,6 +42,7 @@ export const SLA_MINUTES = {
   urgent: 15, // immediate / building emergency ack is 5 min
   building_emergency_ack: 5,
   building_emergency_recall: 15,
+  building_emergency_update: 30,
   building_emergency_pm_escalate: 60,
   high: 120, // 2 hours
   medium: 480, // same working day

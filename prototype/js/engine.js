@@ -21,7 +21,7 @@ window.FDEngine = (function () {
   "use strict";
 
   var listeners = [], speakers = [];
-  var state, sc, ctx, queue = [], msgSeq = 0;
+  var state, sc, ctx, queue = [], msgSeq = 0, eventSeq = 0;
   var stepTimer = null, autoTimer = null, adhoc = [], gen = 0, activeCall = null;
   var flags = { prevention: false, autoplay: false, audio: false, speed: 1 };
 
@@ -76,6 +76,7 @@ window.FDEngine = (function () {
   function load(scenario, context) {
     clearAll();
     gen++;
+    eventSeq = 0;
     sc = scenario; ctx = context; state = blank();
     state.scenarioId = sc.id;
     state.clock = { day: sc.day, time: sc.start };
@@ -117,7 +118,11 @@ window.FDEngine = (function () {
       exec(queue.shift());
       if (afterExecPaused()) return;
     }
-    state.waiting = null; state.done = true; state.nextLabel = "End of scenario";
+    if (sc && sc.isLiveMode) {
+      state.waiting = null; state.done = false; state.nextLabel = "Live · listening";
+    } else {
+      state.waiting = null; state.done = true; state.nextLabel = "End of scenario";
+    }
     emit();
   }
 
@@ -145,11 +150,11 @@ window.FDEngine = (function () {
   }
 
   function log(tool, detail, kind) {
-    state.log.push({ day: state.clock.day, at: state.clock.time, tool: tool, detail: detail, kind: kind || "call" });
+    state.log.push({ seq: ++eventSeq, day: state.clock.day, at: state.clock.time, tool: tool, detail: detail, kind: kind || "call" });
   }
 
   function pushMsg(m) {
-    m.id = ++msgSeq; m.at = state.clock.time; m.day = state.clock.day;
+    m.id = ++msgSeq; m.seq = ++eventSeq; m.at = state.clock.time; m.day = state.clock.day;
     state.chat.push(m);
     if (m.from !== "guest" && !state.chatOpen) {
       state.notif = { id: m.id, who: m.from === "human" ? m.who : "Arbio Front Desk", text: m.text };
@@ -311,7 +316,7 @@ window.FDEngine = (function () {
         countAgent(nx, ans.final, false);
         noteReply();
         (ans.calls || []).forEach(function (c) { log(c[0], c[1], c[2]); });
-        if (ans.guestView) applyLayer3GuestView(ans.guestView, !!(sc && sc.isLiveMode));
+        if (ans.guestView && sc && sc.isLiveMode) applyLayer3GuestView(ans.guestView, true);
         emit();
       }).catch(function () {
         if (g !== gen) return;
@@ -324,13 +329,31 @@ window.FDEngine = (function () {
     return true;
   }
 
-  /* Hydrate live Layer 3 GuestCaseView cards, promises & building notices onto the Stay page. */
+  /* Hydrate live Layer 3 GuestCaseView cards, promises, equipment, wifi & outbound guest messages onto the Stay page. */
   function applyLayer3GuestView(gv, replaceAll) {
     if (!state || !gv) return;
     if (gv.clock && sc && sc.isLiveMode) {
       var mDay = gv.clock.slice(0, 10), mTime = gv.clock.slice(11, 16);
       if (mDay) state.clock.day = mDay;
       if (mTime) state.clock.time = mTime;
+    }
+    if (ctx && ctx.facts) {
+      if (Array.isArray(gv.liveEquipment) && gv.liveEquipment.length) {
+        gv.liveEquipment.forEach(function (le) {
+          var existing = ctx.facts.equipment.find(function (e) { return e.name.toLowerCase() === String(le.name || "").toLowerCase(); });
+          if (existing) {
+            if (le.status) existing.status = le.status;
+            if (le.note != null) existing.note = le.note;
+          } else if (le.name) {
+            ctx.facts.equipment.push({ name: le.name, status: le.status || "operational", note: le.note || null, location: null, onDemand: false });
+          }
+        });
+      }
+      if (gv.verifiedWifi && gv.verifiedWifi.ssid && gv.verifiedWifi.password) {
+        ctx.facts.wifi.ssid = gv.verifiedWifi.ssid;
+        ctx.facts.wifi.password = gv.verifiedWifi.password;
+        if (gv.verifiedWifi.routerLocation) ctx.facts.wifi.router = gv.verifiedWifi.routerLocation;
+      }
     }
     if (replaceAll) {
       state.cases = gv.cases || [];
@@ -348,6 +371,38 @@ window.FDEngine = (function () {
         });
       }
     }
+    // Hydrate Live-Mode Lifeline state from /api/guest-view/:id without exposing unverified codes.
+    if (sc && sc.isLiveMode) {
+      if (gv.lifeline && gv.lifeline.active) {
+        var prevL = state.lifeline || {};
+        state.lifeline = {
+          hidden: prevL.hidden != null ? prevL.hidden : false,
+          shown: !!prevL.shown,
+          active: true,
+          lockedOut: !!gv.lifeline.lockedOut,
+          backupCodeVerified: !!gv.lifeline.backupCodeVerified,
+          code: (gv.lifeline.backupCodeVerified && gv.lifeline.code) ? gv.lifeline.code : null,
+          instructions: gv.lifeline.instructions || null,
+          nightPhone: gv.lifeline.nightPhone || null
+        };
+      } else if (replaceAll) {
+        state.lifeline = null;
+      }
+    }
+    // Surface Layer 3 outbound guest updates ("2. Tell Guest" / Conduit syncs) in Live Mode chat.
+    var outbound = gv.outboundMessages || gv.guestMessages || gv.notifications || [];
+    if (sc && sc.isLiveMode && Array.isArray(outbound) && outbound.length) {
+      if (!state._seenL3Msgs) state._seenL3Msgs = {};
+      outbound.forEach(function (om) {
+        var key = om.id || om.syncId || ((om.at || om.createdAt || "") + ":" + String(om.body || om.text || "").slice(0, 60));
+        if (!key || state._seenL3Msgs[key]) return;
+        state._seenL3Msgs[key] = true;
+        var txt = om.body || om.text;
+        if (txt && !state.chat.some(function (m) { return m.from === "human" && m.text === txt; })) {
+          pushMsg({ from: "human", who: om.sentBy || om.who || "Arbio Team", text: txt, nx: om.nx || null });
+        }
+      });
+    }
     emit();
   }
 
@@ -359,6 +414,28 @@ window.FDEngine = (function () {
     pushMsg({ from: "guest", text: "", photo: photo });
     noteGuest();
     var B = window.FDBrain;
+    var L3 = window.FDL3;
+    if (L3 && L3.isOnline() && sc && sc.isLiveMode && ctx && ctx.r && ctx.r.resourceId) {
+      var g = gen;
+      state.typingAdhoc++;
+      emit();
+      L3.chat(ctx.r.resourceId, "Guest uploaded a photo for diagnosis.", photo).then(function (ans) {
+        if (g !== gen) return;
+        state.typingAdhoc = Math.max(0, state.typingAdhoc - 1);
+        var nx = typeof ans.nx === "string" ? ans.nx : null;
+        pushMsg({ from: "agent", text: ans.text, nx: nx, final: !!ans.final });
+        countAgent(nx, ans.final, false);
+        noteReply();
+        (ans.calls || []).forEach(function (c) { log(c[0], c[1], c[2]); });
+        if (ans.guestView) applyLayer3GuestView(ans.guestView, true);
+        emit();
+      }).catch(function () {
+        if (g !== gen) return;
+        state.typingAdhoc = Math.max(0, state.typingAdhoc - 1);
+        replyLater(B.photoAck(photo, ctx, state));
+      });
+      return true;
+    }
     replyLater(st && st.guest.photo ? B.wrongPhoto(photo, st.guest, ctx, state) : B.photoAck(photo, ctx, state));
     return true;
   }

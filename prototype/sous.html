@@ -9,10 +9,21 @@
 <link rel="stylesheet" href="css/sous.css">
 <script>
   (function () {
+    function applyTheme(t) {
+      var dark = t === "dark" || ((!t || t === "system") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    }
     var q = new URLSearchParams(location.search), t = q.get("theme");
     if (!t) { try { t = localStorage.getItem("sous-theme"); } catch (e) {} }
-    var dark = t === "dark" || ((!t || t === "system") && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    applyTheme(t);
+    window.addEventListener("message", function (ev) {
+      if (ev.origin && ev.origin !== location.origin) return;
+      var d = ev.data;
+      if (d && d.type === "arbio:theme" && (d.theme === "light" || d.theme === "dark")) {
+        applyTheme(d.theme);
+        try { localStorage.setItem("sous-theme", d.theme); } catch (e) {}
+      }
+    });
   })();
 </script>
 </head>

@@ -4,45 +4,53 @@
 
 /* Arbio Ark Design System Bridge (aligns Layer 3 React UI 1:1 with stay.html & sous.html) */
 :root {
+  color-scheme: light;
   --ops-bg: #f3f3f3;
   --ops-panel: #ffffff;
   --ops-panel-2: #f3f3f3;
   --ops-ink: #121212;
-  --ops-ink-2: #5c5c5c;
-  --ops-ink-3: #8c8c8c;
+  --ops-ink-2: #525252;
+  --ops-ink-3: #666666;
   --ops-line: rgba(18, 18, 18, 0.1);
-  --ops-line-2: rgba(18, 18, 18, 0.2);
+  --ops-line-2: rgba(18, 18, 18, 0.22);
   --ops-lime: #ddf299;
   --ops-lime-soft: #f5fcda;
   --ops-lime-border: rgba(159, 191, 42, 0.45);
   --ops-urgent: #b42318;
   --ops-urgent-soft: #fef3f2;
+  --ops-urgent-ink: #ffffff;
+  --ops-urgent-pill-bg: rgba(255, 255, 255, 0.22);
   --ops-high: #b54708;
   --ops-high-soft: #fffaeb;
   --ops-ok: #067647;
   --ops-ok-soft: #ecfdf3;
+  --ops-ok-ink: #ffffff;
   --ops-info: #175cd3;
   --ops-info-soft: #eff8ff;
 }
 
 html[data-theme='dark'] {
+  color-scheme: dark;
   --ops-bg: #121212;
   --ops-panel: #161616;
   --ops-panel-2: #212121;
   --ops-ink: #ffffff;
-  --ops-ink-2: #b8b8b8;
-  --ops-ink-3: #8a8a8a;
-  --ops-line: rgba(255, 255, 255, 0.1);
-  --ops-line-2: rgba(255, 255, 255, 0.22);
+  --ops-ink-2: #c2c2c2;
+  --ops-ink-3: #9e9e9e;
+  --ops-line: rgba(255, 255, 255, 0.12);
+  --ops-line-2: rgba(255, 255, 255, 0.24);
   --ops-lime: #ddf299;
   --ops-lime-soft: rgba(221, 242, 153, 0.12);
   --ops-lime-border: rgba(221, 242, 153, 0.4);
   --ops-urgent: #f97066;
   --ops-urgent-soft: rgba(217, 45, 32, 0.16);
+  --ops-urgent-ink: #121212;
+  --ops-urgent-pill-bg: rgba(18, 18, 18, 0.16);
   --ops-high: #fdb022;
   --ops-high-soft: rgba(247, 144, 9, 0.15);
   --ops-ok: #75e0a7;
   --ops-ok-soft: rgba(69, 178, 107, 0.16);
+  --ops-ok-ink: #121212;
   --ops-info: #84caff;
   --ops-info-soft: rgba(46, 144, 250, 0.16);
 }
@@ -53,8 +61,33 @@ html[data-theme='dark'] {
     height: 100%;
     background-color: var(--ops-bg);
     color: var(--ops-ink);
-    font-family: var(--ark-font-display, 'Neue Haas Grotesk Display Pro', system-ui, sans-serif);
+    font-family: var(--ark-font-display, 'Neue Haas Grotesk Display Pro', 'Inter', system-ui, sans-serif);
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* Restore solid border-style so Tailwind .border / .border-2 / .border-b work on buttons after /ark/ark.css */
+  button {
+    border-width: 0;
+    border-style: solid;
+    border-color: var(--ops-line);
+  }
+
+  select,
+  option,
+  optgroup {
+    background-color: var(--ops-panel);
+    color: var(--ops-ink);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ops-ink-2);
+    opacity: 0.85;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--ops-ink);
   }
 }
 

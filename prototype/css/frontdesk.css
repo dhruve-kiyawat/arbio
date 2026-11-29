@@ -239,6 +239,8 @@ html.fd-has-dev .fd-notif { top: calc(2.85rem + env(safe-area-inset-top, 0px)); 
 /* inside the demo phone, keep content clear of the home indicator */
 html.fd-framed .fd-fab { bottom: 1.6rem; }
 html.fd-framed .fd-chat-foot { padding-bottom: 1.35rem; }
+.fd-foot-human { font: inherit; color: var(--ark-text-default); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; background: none; border: 0; padding: 0; }
+.fd-foot-human:hover { opacity: 0.75; }
 html.fd-framed .fd-lifeline, html.fd-framed .fd-call { padding-bottom: 2.1rem; }
 
 /* footer links rendered as buttons (no dead # links) */

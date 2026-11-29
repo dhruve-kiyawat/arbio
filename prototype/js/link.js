@@ -4,6 +4,7 @@
  * to Sous (cases, promises, chat, tool calls, the approval Front Desk is waiting on) and
  * carries Sous's actions back into the engine:
  *   - sous.approve: the scenario's approval step continues (the step must carry l2.key)
+ *   - sous.reject:  logs the rejection reason from Sous without approving
  *   - sous.reply:   a person's message appears in the guest chat, signed with their name
  */
 (function () {
@@ -21,14 +22,24 @@
     var cur = E.current();
     var pending = st.waiting === "world" && cur && cur.l2 && cur.l2.kind === "approval" ? cur.l2 : null;
     var handovers = [];
-    st.log.forEach(function (r, i) { if (r.tool === "handover_to_human") handovers.push({ i: i, day: r.day, at: r.at, detail: r.detail }); });
+    st.log.forEach(function (r, i) {
+      if (r.tool === "handover_to_human") {
+        handovers.push({ i: i, seq: r.seq != null ? r.seq : i, day: r.day, at: r.at, detail: r.detail });
+      }
+    });
     return {
-      scenarioId: sc.id, situation: sc.situation, guest: sc.guest, title: sc.title, rsv: sc.rsv,
+      scenarioId: sc.id, isLiveMode: !!sc.isLiveMode,
+      situation: sc.situation, guest: sc.guest, title: sc.title, rsv: sc.rsv,
       unit: ctx ? ctx.name : "", lang: sc.lang || (ctx && ctx.lang) || "en",
       clock: st.clock, waiting: st.waiting, nextLabel: st.nextLabel, done: st.done,
       cases: st.cases, promises: st.promises, events: st.events, log: st.log,
       chat: st.chat.map(function (m) {
-        return { id: m.id, from: m.from, who: m.who || null, text: m.text || "", at: m.at, day: m.day, nx: m.nx || null, photo: photoName(m.photo), card: m.card ? m.card.type : null };
+        return {
+          id: m.id, seq: m.seq != null ? m.seq : m.id,
+          from: m.from, who: m.who || null, text: m.text || "",
+          at: m.at, day: m.day, nx: m.nx || null, photo: photoName(m.photo),
+          card: m.card ? m.card.type : null
+        };
       }),
       pending: pending, handovers: handovers,
       choice: st.pendingChoice ? { id: st.pendingChoice.id, heldUntil: st.pendingChoice.heldUntil || null, options: st.pendingChoice.options.map(function (o) { return { id: o.id, label: o.label }; }) } : null,
@@ -51,6 +62,20 @@
       if (st && st.waiting === "world" && cur && cur.l2 && cur.l2.key === d.key) {
         E.log("approval", "Approved in Sous by " + (d.who || "Guest Communication") + " · one click · " + cur.l2.title);
         E.next();
+      }
+      return;
+    }
+    if (m.type === "sous.reject") {
+      var stR = E.state(), curR = E.current();
+      if (stR && stR.waiting === "world" && curR && curR.l2 && curR.l2.key === d.key) {
+        var reason = d.reason || "Declined by operator";
+        E.log("approval_rejected", "Declined in Sous by " + (d.who || "Guest Communication") + " · " + reason);
+        E.say({
+          from: "human",
+          who: d.who || "Lena · Arbio",
+          text: "We are reviewing an alternative option with our team before confirming this request. We'll update you shortly.",
+          nx: "Next update within 15 minutes"
+        });
       }
       return;
     }

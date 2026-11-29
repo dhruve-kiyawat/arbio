@@ -21,6 +21,8 @@
       access: "Access", accessTitle: "Access My Apartment", accessSub: "All the information you need to enter",
       yourCode: "Your personal code · opens all doors", codeFrom: "Your code works from", codesFrom: "Your codes appear here from",
       accessEnded: "Your access ended on", accessEndedSub: "The codes no longer work. If you left something behind, message us.",
+      accessCancelled: "This reservation was cancelled", accessCancelledSub: "Access codes and WiFi details are not available for cancelled bookings.",
+      pickupCode: "Pickup code", kioskHours: "Trafik kiosk (Mon–Sat 06:00–19:00, Sun closed). Outside kiosk hours, message us for personal key handover.",
       backupHint: "Door won't open? This page gives you the backup key, right at the door.",
       buildingDoor: "Building door", keypadBells: "Keypad next to the bells", keypadBellsHash: "Keypad next to the bells, then #", keyBox: "Key box", keyBoxWhere: "Bike room, ground floor, right of the lift",
       share: "Share access instructions via SMS or email", parking: "Parking", parkingSub: "1 spot booked for your stay",
@@ -31,7 +33,7 @@
       towelsAdded: "Towel change added · {n} set(s)", towelsRemoved: "Towel change updated · {n} set(s)", expressOn: "Express cleaning added", expressOff: "Express cleaning removed",
       essentials: "Essentials", thingsTitle: "Things To Know", thingsSub: "WiFi, what works in the flat, house rules",
       wifi: "WiFi details", wifiName: "WiFi name", wifiPw: "WiFi password", router: "Router",
-      wifiBefore: "Your WiFi details appear here when check-in starts", wifiAfter: "Your stay has ended, so the WiFi details are no longer shown.",
+      wifiBefore: "Your WiFi details appear here when check-in starts", wifiAfter: "Your stay has ended, so the WiFi details are no longer shown.", wifiCancelled: "This reservation was cancelled, so WiFi details are unavailable.",
       inFlat: "In your apartment · live status", works: "Works", outOfOrder: "Out of order", onRequest: "On request",
       arrDep: "Arrival & Departure", arrivalAt: "Arrival at", departureAt: "Departure at", during: "During your stay",
       petsNo: "Pets: not allowed", petsYes: "Pets: one dog allowed, with a pet fee", smoking: "Smoking inside: not allowed", parties: "Parties and events: not allowed", quiet: "Quiet hours",
@@ -44,18 +46,18 @@
       promises: "Promises", promisesTitle: "Our promises to you", promisesSub: "Everything we said we'd do, with who and when",
       kept: "Kept", late2: "Late", open: "Open", nextUpdate: "Next update by", messageUs: "Message us",
       urgent: "Urgent · on it", high: "High · on it", medium: "On it", resolvedOk: "Resolved", fixedConfirm: "Fixed · please confirm",
-      openCase: "Open", closedNote: "Closed after your confirmation", live: "Live", livePage: "Live on your page", heldUntil: "Held for you until",
+      openCase: "Open", closedNote: "Closed after your confirmation", confirmFixed: "Confirm it's fixed", live: "Live", livePage: "Live on your page", heldUntil: "Held for you until",
       howIn: "How to get in", offline: "Works offline", welcome: "You're in. Welcome!",
       checkoutCard: "Check-out", livePlan: "Live from the cleaning plan", beforeLeave: "Before you leave", choose: "Choose",
       headsUp: "Heads-up", ready: "Ready", adults: "adults", children: "children", child: "child", adult: "adult",
       fab: "Message the front desk", fabSub: "Replies in seconds, any hour", fabReply: "The front desk is waiting for you", inputPh: "Write a message…",
-      chatSub: "AI · replies in seconds", chatFoot: "You're chatting with an AI · a person is one tap away", frontDeskAi: "Front Desk · AI",
+      chatSub: "AI · replies in seconds", chatFoot: "You're chatting with an AI · a person is one tap away", chatFootAi: "You're chatting with an AI", talkHuman: "Talk to a person", frontDeskAi: "Front Desk · AI",
       intro: "Arbio Front Desk", introText: "Ask anything about your stay. I can fix things, change your stay and send people, at any hour.",
       photos: "Send a photo", upload: "Upload from your phone", photoBoiler: "Boiler display", photoRouter: "Router", typing: "Front Desk is typing", now: "now",
       howto: "Round button with the flame symbol. Press it for about 3 seconds, once.",
       showCode: "Show code", imIn: "I'm in", callMe: "Call me", lifeTitle: "The lock didn't respond. Plan B takes one minute.",
       life1: "Go back to the courtyard. The bike room is on the left.", life2: "Open the key box with this code:", life3: "Take the key and open your door. Leave the key on the table.",
-      lifeSms: "Also sent by SMS · your battery is low", lifeEyebrow: "Lifeline · we're with you", back: "Back to the page",
+      lifeSms: "Also sent by SMS · your battery is low", lifePending: "Our night team is verifying your backup key code right now and will call you within 2 minutes.", lifeEyebrow: "Lifeline · we're with you", back: "Back to the page",
       stillOutside: "Still outside?", stillOutsideText: "Your backup key is one minute away.", openLifeline: "Open the backup key steps", marekCalls: "Marek from our night team calls you within 2 minutes",
       refund: "Refund", onItsWay: "On its way", backOnCard: "Back on your card in 3–5 days.",
       connecting: "Connecting…", callEnded: "Call ended", speaker: "Speaker", end: "End", aiNoteCall: "You're talking to an AI · codes are never read out, only sent by SMS",
@@ -70,6 +72,8 @@
       access: "Zugang", accessTitle: "Zugang zur Wohnung", accessSub: "Alles, was Sie zum Reinkommen brauchen",
       yourCode: "Ihr persönlicher Code · öffnet alle Türen", codeFrom: "Ihr Code gilt ab", codesFrom: "Ihre Codes erscheinen hier ab",
       accessEnded: "Ihr Zugang endete am", accessEndedSub: "Die Codes funktionieren nicht mehr. Haben Sie etwas vergessen? Schreiben Sie uns.",
+      accessCancelled: "Diese Buchung wurde storniert", accessCancelledSub: "Für stornierte Buchungen werden keine Zugangs- oder WLAN-Daten angezeigt.",
+      pickupCode: "Abholcode", kioskHours: "Trafik-Kiosk (Mo–Sa 06:00–19:00, So geschlossen). Außerhalb der Öffnungszeiten organisieren wir eine persönliche Übergabe.",
       backupHint: "Tür geht nicht auf? Diese Seite gibt Ihnen den Ersatzschlüssel, direkt an der Tür.",
       buildingDoor: "Haustür", keypadBells: "Tastenfeld neben den Klingeln", keypadBellsHash: "Tastenfeld neben den Klingeln, dann #", keyBox: "Schlüsselbox", keyBoxWhere: "Fahrradraum, Erdgeschoss, rechts vom Lift",
       share: "Zugangsdaten per SMS oder E-Mail teilen", parking: "Parken", parkingSub: "1 Platz für Ihren Aufenthalt gebucht",
@@ -80,7 +84,7 @@
       towelsAdded: "Handtuchwechsel hinzugefügt · {n} Set(s)", towelsRemoved: "Handtuchwechsel geändert · {n} Set(s)", expressOn: "Zwischenreinigung hinzugefügt", expressOff: "Zwischenreinigung entfernt",
       essentials: "Wissenswertes", thingsTitle: "Gut zu wissen", thingsSub: "WLAN, was in der Wohnung funktioniert, Hausregeln",
       wifi: "WLAN", wifiName: "WLAN-Name", wifiPw: "WLAN-Passwort", router: "Router",
-      wifiBefore: "Ihre WLAN-Daten erscheinen hier, sobald der Check-in beginnt", wifiAfter: "Ihr Aufenthalt ist vorbei, deshalb zeigen wir die WLAN-Daten nicht mehr.",
+      wifiBefore: "Ihre WLAN-Daten erscheinen hier, sobald der Check-in beginnt", wifiAfter: "Ihr Aufenthalt ist vorbei, deshalb zeigen wir die WLAN-Daten nicht mehr.", wifiCancelled: "Diese Buchung wurde storniert, daher sind keine WLAN-Daten verfügbar.",
       inFlat: "In Ihrer Wohnung · Live-Status", works: "Funktioniert", outOfOrder: "Außer Betrieb", onRequest: "Auf Anfrage",
       arrDep: "Anreise & Abreise", arrivalAt: "Anreise ab", departureAt: "Abreise bis", during: "Während Ihres Aufenthalts",
       petsNo: "Haustiere: nicht erlaubt", petsYes: "Haustiere: ein Hund erlaubt, mit Gebühr", smoking: "Rauchen: nicht erlaubt", parties: "Partys: nicht erlaubt", quiet: "Ruhezeiten",
@@ -93,18 +97,18 @@
       promises: "Zusagen", promisesTitle: "Unsere Zusagen an Sie", promisesSub: "Alles, was wir versprochen haben, mit wer und wann",
       kept: "Erledigt", late2: "Verspätet", open: "Offen", nextUpdate: "Nächstes Update bis", messageUs: "Schreiben",
       urgent: "Dringend · in Arbeit", high: "Hoch · in Arbeit", medium: "In Arbeit", resolvedOk: "Erledigt", fixedConfirm: "Behoben · bitte bestätigen",
-      openCase: "Offen", closedNote: "Geschlossen nach Ihrer Bestätigung", live: "Live", livePage: "Live auf Ihrer Seite", heldUntil: "Für Sie reserviert bis",
+      openCase: "Offen", closedNote: "Geschlossen nach Ihrer Bestätigung", confirmFixed: "Als behoben bestätigen", live: "Live", livePage: "Live auf Ihrer Seite", heldUntil: "Für Sie reserviert bis",
       howIn: "So kommen Sie rein", offline: "Funktioniert offline", welcome: "Sie sind drin. Willkommen!",
       checkoutCard: "Check-out", livePlan: "Live aus dem Putzplan", beforeLeave: "Vor dem Gehen", choose: "Wählen",
       headsUp: "Hinweis", ready: "Fertig", adults: "Erwachsene", children: "Kinder", child: "Kind", adult: "Erwachsene",
       fab: "Der Rezeption schreiben", fabSub: "Antwort in Sekunden, rund um die Uhr", fabReply: "Die Rezeption wartet auf Sie", inputPh: "Nachricht schreiben…",
-      chatSub: "KI · antwortet in Sekunden", chatFoot: "Sie schreiben mit einer KI · ein Mensch ist einen Tipp entfernt", frontDeskAi: "Rezeption · KI",
+      chatSub: "KI · antwortet in Sekunden", chatFoot: "Sie schreiben mit einer KI · ein Mensch ist einen Tipp entfernt", chatFootAi: "Sie schreiben mit einer KI", talkHuman: "Mit einer Person sprechen", frontDeskAi: "Rezeption · KI",
       intro: "Arbio Rezeption", introText: "Fragen Sie alles zu Ihrem Aufenthalt. Ich kann Dinge reparieren lassen, Ihren Aufenthalt ändern und Leute schicken, rund um die Uhr.",
       photos: "Foto senden", upload: "Vom Handy hochladen", photoBoiler: "Heizungsdisplay", photoRouter: "Router", typing: "Die Rezeption schreibt", now: "jetzt",
       howto: "Runder Knopf mit dem Flammensymbol. Einmal etwa 3 Sekunden drücken.",
       showCode: "Code zeigen", imIn: "Ich bin drin", callMe: "Rufen Sie mich an", lifeTitle: "Das Schloss reagiert nicht. Plan B dauert eine Minute.",
       life1: "Zurück in den Hof. Der Fahrradraum ist links.", life2: "Öffnen Sie die Schlüsselbox mit diesem Code:", life3: "Schlüssel nehmen, Tür öffnen, Schlüssel auf den Tisch legen.",
-      lifeSms: "Auch per SMS · Ihr Akku ist fast leer", lifeEyebrow: "Lifeline · wir sind bei Ihnen", back: "Zurück zur Seite",
+      lifeSms: "Auch per SMS · Ihr Akku ist fast leer", lifePending: "Unser Nachtteam prüft gerade den Ersatzschlüssel-Code und ruft Sie innerhalb von 2 Minuten an.", lifeEyebrow: "Lifeline · wir sind bei Ihnen", back: "Zurück zur Seite",
       stillOutside: "Noch draußen?", stillOutsideText: "Ihr Ersatzschlüssel ist eine Minute entfernt.", openLifeline: "Schritte zum Ersatzschlüssel öffnen", marekCalls: "Marek aus unserem Nachtteam ruft Sie in 2 Minuten an",
       refund: "Erstattung", onItsWay: "Unterwegs", backOnCard: "In 3–5 Tagen auf Ihrer Karte.",
       connecting: "Verbinde …", callEnded: "Anruf beendet", speaker: "Laut", end: "Ende", aiNoteCall: "Sie sprechen mit einer KI · Codes kommen nie am Telefon, nur per SMS",
@@ -207,7 +211,7 @@
     document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
     $("#fd-input").placeholder = t("inputPh");
     $("#fd-chat-sub").textContent = t("chatSub");
-    $("#fd-chat-foot").textContent = t("chatFoot");
+    $("#fd-chat-foot").innerHTML = esc(t("chatFootAi")) + ' · <button type="button" class="fd-foot-human" data-act="talk-human">' + esc(t("talkHuman")) + "</button>";
     $("#fd-footer-links").innerHTML = ["terms", "privacy", "contact"].map(function (k) { return '<li><button type="button" data-act="toast" data-msg="' + esc(t("linkDemo")) + '">' + esc(t(k)) + "</button></li>"; }).join("");
     $("#fd-msgs").innerHTML = '<div class="fd-intro"><span class="fd-mono">' + esc(t("intro")) + "</span>" + esc(t("introText")) + "</div>";
     $("#fd-picker").innerHTML = '<p class="fd-mono subtle">' + esc(t("photos")) + '</p><div class="grid"><button type="button" class="ph" data-photo="boiler" aria-label="' + esc(t("photoBoiler")) + '">' + PHOTOS.boiler + '</button><button type="button" class="ph" data-photo="fritzbox" aria-label="' + esc(t("photoRouter")) + '">' + PHOTOS.fritzbox + '</button></div><label>' + esc(t("upload")) + '<input type="file" accept="image/*" id="fd-file" hidden></label>';
@@ -261,6 +265,10 @@
 
   function fillAccess(st) {
     var win = DATA.stayWindow(ctx, st), h = "";
+    if (win.phase === "cancelled") {
+      setBody("access", '<p class="ark-t-display-16">' + esc(t("accessCancelled")) + '.</p><p class="ark-t-display-14 subtle mt-3">' + esc(t("accessCancelledSub")) + "</p>");
+      return;
+    }
     if (win.phase === "after") {
       setBody("access", '<p class="ark-t-display-16">' + esc(t("accessEnded")) + " <strong>" + esc(DATA.fmtDate(ctx.r.departureDate, lang) + " · " + DATA.fmtTime(win.endTime, lang)) + '</strong>.</p><p class="ark-t-display-14 subtle mt-3">' + esc(t("accessEndedSub")) + "</p>");
       return;
@@ -271,17 +279,42 @@
       h += during
         ? '<div class="fd-code"><small class="fd-mono">' + esc(t("yourCode")) + "</small>" + esc(ctx.personalCode) + "</div>"
         : '<p class="ark-t-display-16">' + esc(t("codeFrom")) + " <strong>" + esc(startLabel(win)) + "</strong>.</p>";
-      h += stepList(ctx.steps.filter(function (s) { return s.lock.classification !== "backup"; }).map(function (s) {
+      h += stepList(ctx.steps.filter(function (s) { return !s.lock || s.lock.classification !== "backup"; }).map(function (s) {
         return [esc(s.name), (s.accessMethods[0] || {}).instructions || s.description || ""];
       }));
-      if (ctx.steps.some(function (s) { return s.lock.classification === "backup"; })) h += '<p class="ark-t-display-14 subtle mt-5">' + esc(t("backupHint")) + "</p>";
+      if (ctx.steps.some(function (s) { return s.lock && s.lock.classification === "backup"; })) h += '<p class="ark-t-display-14 subtle mt-5">' + esc(t("backupHint")) + "</p>";
     } else {
       var rows = [], bc = buildingCodeNow(st);
-      if (bc) rows.push([esc(t("buildingDoor")) + (during ? " · <strong>" + esc(bc) + "</strong>" : ""), bc.indexOf("#") >= 0 ? t("keypadBells") : t("keypadBellsHash")]);
-      if (ctx.keyBoxNo) rows.push([esc(t("keyBox")) + " " + esc(ctx.keyBoxNo) + (during ? " · <strong>" + esc(ctx.keyBoxCode) + "</strong>" : ""), t("keyBoxWhere")]);
-      rows.push([esc(ctx.unit.profile.locationInBuilding), ""]);
-      if (!during) h += '<p class="ark-t-display-16">' + esc(t("codesFrom")) + " <strong>" + esc(startLabel(win)) + "</strong>.</p>";
-      h += stepList(rows);
+      var visibleSteps = (ctx.steps || []).filter(function (s) { return !s.lock || s.lock.classification !== "backup"; });
+      if (ctx.isKiosk || ctx.pickupCode) {
+        if (during && ctx.pickupCode) {
+          h += '<div class="fd-code"><small class="fd-mono">' + esc(t("pickupCode")) + "</small>" + esc(ctx.pickupCode) + "</div>";
+        } else if (!during) {
+          h += '<p class="ark-t-display-16">' + esc(t("codesFrom")) + " <strong>" + esc(startLabel(win)) + "</strong>.</p>";
+        }
+        visibleSteps.forEach(function (s) {
+          var instr = (s.accessMethods && s.accessMethods[0] && s.accessMethods[0].instructions) || s.description || "";
+          var title = esc(s.name) + (during && ctx.pickupCode && /key|pickup|kiosk|schlüssel/i.test(s.name) ? " · <strong>" + esc(ctx.pickupCode) + "</strong>" : "");
+          rows.push([title, instr]);
+        });
+        if (!rows.length) {
+          rows.push([esc(t("pickupCode")) + (during && ctx.pickupCode ? " · <strong>" + esc(ctx.pickupCode) + "</strong>" : ""), ctx.kioskNote || t("kioskHours")]);
+        }
+        rows.push([esc(ctx.unit.profile.locationInBuilding), ""]);
+        h += stepList(rows);
+        h += '<p class="ark-t-display-14 subtle mt-5">' + esc(t("kioskHours")) + "</p>";
+      } else {
+        if (bc) rows.push([esc(t("buildingDoor")) + (during ? " · <strong>" + esc(bc) + "</strong>" : ""), bc.indexOf("#") >= 0 ? t("keypadBells") : t("keypadBellsHash")]);
+        if (ctx.keyBoxNo) rows.push([esc(t("keyBox")) + " " + esc(ctx.keyBoxNo) + (during && ctx.keyBoxCode ? " · <strong>" + esc(ctx.keyBoxCode) + "</strong>" : ""), t("keyBoxWhere")]);
+        if (!rows.length && visibleSteps.length) {
+          visibleSteps.forEach(function (s) {
+            rows.push([esc(s.name), (s.accessMethods && s.accessMethods[0] && s.accessMethods[0].instructions) || s.description || ""]);
+          });
+        }
+        rows.push([esc(ctx.unit.profile.locationInBuilding), ""]);
+        if (!during) h += '<p class="ark-t-display-16">' + esc(t("codesFrom")) + " <strong>" + esc(startLabel(win)) + "</strong>.</p>";
+        h += stepList(rows);
+      }
     }
     h += '<button type="button" class="ark-btn ark-btn-outline ark-btn-pill ark-btn-full ark-focusable mt-5" data-act="toast" data-msg="' + esc(t("toastSms")) + '">' + esc(t("share")) + "</button>";
     setBody("access", h);
@@ -301,7 +334,8 @@
         '<div class="label-icon" style="column-gap:0.5rem"><div class="label-icon">' + icon("lock") + '<span class="lbl">' + esc(t("wifiPw")) + ": " + esc(f.wifi.password) + '</span></div><button type="button" class="copy-btn ark-focusable" data-copy="' + esc(f.wifi.password) + '" aria-label="Copy WiFi password"><img src="assets/copy.svg" alt=""></button></div>' +
         '<p class="ark-t-display-14 subtle">' + esc(t("router")) + ": " + esc(f.wifi.router) + "</p></div>";
     } else {
-      h += '<p class="ark-t-display-14 subtle mt-3">' + esc(win.phase === "before" ? t("wifiBefore") + " (" + startLabel(win) + ")." : t("wifiAfter")) + "</p>";
+      var wifiBlockedMsg = win.phase === "cancelled" ? t("wifiCancelled") : win.phase === "before" ? t("wifiBefore") + " (" + startLabel(win) + ")." : t("wifiAfter");
+      h += '<p class="ark-t-display-14 subtle mt-3">' + esc(wifiBlockedMsg) + "</p>";
     }
     h += "</div>";
     var eq = f.equipment.filter(function (e) { return !/smoke/i.test(e.name) || e.status !== "operational"; });
@@ -367,14 +401,21 @@
       return '<li class="is-' + r.state + '"><span class="fd-st fd-st--' + r.state + '"></span><span class="tm">' + esc(r.at || "") + '</span><span class="tx">' + esc(r.label) + (r.sub ? "<small>" + esc(r.sub) + "</small>" : "") + "</span></li>";
     }).join("") + "</ol>";
   }
-  /* The one card. c.note may hold markup written by us (scenarios); everything else is escaped. */
+  /* Escape all HTML in dynamic notes/holds, permitting only a fixed allowlist of leading bold labels. */
+  function safeHoldHtml(raw) {
+    var s = String(raw == null ? "" : raw);
+    var m = s.match(/^<b>(Plan B on hold:|Plan B active:|For today:|Ready for you:|Before you leave:|Für Sie vorbereitet:|Vor dem Gehen:|Plan B:)<\s*\/b>\s*/);
+    if (m) return "<b>" + esc(m[1]) + "</b> " + esc(s.slice(m[0].length));
+    return esc(s);
+  }
+  /* The one card. Dynamic fields are always escaped to prevent HTML injection. */
   function card(c, compact) {
     var h = '<article class="fd-card' + (c.alert ? " fd-card--alert" : "") + (compact ? " fd-card--inline" : "") + '"' + (c.id ? ' data-card="' + esc(c.id) + '"' : "") + ">";
     h += '<div class="fd-card__head"><span class="fd-eyebrow fd-mono"><span class="fd-dot"></span>' + esc(c.topic) + "</span>" + (c.badge ? '<span class="fd-badge fd-badge--' + c.badge.tone + '">' + esc(c.badge.text) + "</span>" : "") + "</div>";
     h += '<h3 class="fd-card__title">' + esc(c.title) + "</h3>";
     if (c.value) h += '<div class="fd-code">' + (c.valueLabel ? '<small class="fd-mono">' + esc(c.valueLabel) + "</small>" : "") + esc(c.value) + "</div>";
     if (c.steps && c.steps.length) h += trk(c.steps);
-    if (c.note) h += '<div class="fd-hold">' + c.note + "</div>";
+    if (c.note) h += '<div class="fd-hold">' + safeHoldHtml(c.note) + "</div>";
     if (c.next || c.action) h += '<div class="fd-next">' + (c.next ? '<span class="fd-mono">' + esc(c.next) + "</span>" : "") + (c.action ? '<button type="button" class="fd-btn' + (c.action.lime ? " fd-btn--lime" : "") + '" ' + c.action.attrs + ">" + esc(c.action.label) + "</button>" : "") + "</div>";
     return h + "</article>";
   }
@@ -383,9 +424,22 @@
 
   function caseCard(c, compact) {
     var done = c.status === "confirmed";
+    var action = null;
+    if (!compact && !done) {
+      var confirmAct = Array.isArray(c.guestActions) && c.guestActions.find(function (a) { return a && a.id === "confirm_fix"; });
+      if (confirmAct) {
+        action = {
+          label: confirmAct.label || t("confirmFixed"),
+          attrs: 'data-act="confirm-fix" data-inc="' + esc(c.incidentId || c.id) + '"',
+          lime: true
+        };
+      } else {
+        action = msgAction();
+      }
+    }
     return card({ id: "case-" + c.id, topic: c.area, badge: sevBadge(c), title: c.title, steps: c.steps, note: c.hold,
       next: compact ? t("livePage") : done ? t("closedNote") : c.nextUpdate ? t("nextUpdate") + " " + c.nextUpdate : "",
-      action: compact || done ? null : msgAction() }, compact);
+      action: action }, compact);
   }
   function arrivalCard(a) {
     return card({ id: "arrival", topic: t("checkin"), badge: badge(t("offline"), "high"), title: a.welcome ? t("welcome") : t("arrivalTitle"),
@@ -395,7 +449,7 @@
   function readinessCard(r, st) {
     if (r.kind === "late") {
       return card({ id: "ready", topic: t("checkin"), badge: badge(t("ready"), "lime"), title: r.title,
-        steps: ctx.steps.filter(function (s) { return s.lock.classification !== "backup"; }).map(function (s) { return { state: "next", at: "", label: s.name, sub: firstSentence((s.accessMethods[0] || {}).instructions || s.description || "") }; }),
+        steps: ctx.steps.filter(function (s) { return !s.lock || s.lock.classification !== "backup"; }).map(function (s) { return { state: "next", at: "", label: s.name, sub: firstSentence((s.accessMethods[0] || {}).instructions || s.description || "") }; }),
         note: esc(r.text), next: t("codeFrom") + " " + startLabel(DATA.stayWindow(ctx, st)), action: msgAction() });
     }
     return card({ id: "ready", topic: t("checkin"), badge: badge(t("live"), "high"), title: r.title,
@@ -552,11 +606,17 @@
     var el = $("#fd-lifeline");
     if (!lifelineOpen(st)) { el.hidden = true; el._last = null; return; }
     var L = st.lifeline;
+    var hasVerifiedCode = !!(L.code && L.backupCodeVerified !== false);
+    var bodySteps = hasVerifiedCode
+      ? '<ol class="fd-steps"><li><span>' + esc(t("life1")) + "</span></li><li><span>" + esc(t("life2")) + '<span class="fd-keycode"><span>' + (L.shown ? esc(L.code) : "●●●●") + "</span>" + (L.shown ? "" : '<button type="button" class="fd-btn fd-btn--lime" data-act="show-code">' + esc(t("showCode")) + "</button>") + "</span></span></li><li><span>" + esc(t("life3")) + "</span></li></ol>"
+      : '<p class="ark-t-display-16" style="margin:1rem 0">' + esc(L.instructions || t("lifePending")) + "</p>";
     setHtml(el, '<div class="top"><span class="ark-eyebrow ark-t-mono-12uc">' + esc(t("lifeEyebrow")) + '</span><button type="button" class="fd-icon-btn" style="color:inherit" data-act="hide-lifeline" aria-label="' + esc(t("back")) + '"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>' +
       "<h2>" + esc(t("lifeTitle")) + "</h2>" + (st.arrival ? trk(st.arrival.doors) : "") +
-      '<ol class="fd-steps"><li><span>' + esc(t("life1")) + "</span></li><li><span>" + esc(t("life2")) + '<span class="fd-keycode"><span>' + (L.shown ? esc(L.code) : "●●●●") + "</span>" + (L.shown ? "" : '<button type="button" class="fd-btn fd-btn--lime" data-act="show-code">' + esc(t("showCode")) + "</button>") + "</span></span></li><li><span>" + esc(t("life3")) + "</span></li></ol>" +
+      bodySteps +
       '<p class="fd-mono note">' + esc(t("lifeSms")) + "</p>" +
-      '<div class="btns"><button type="button" class="fd-btn fd-btn--lime fd-btn--full" data-act="im-in">' + esc(t("imIn")) + '</button><button type="button" class="fd-btn fd-btn--outline fd-btn--full" data-act="call-me">' + esc(t("callMe")) + "</button></div>");
+      '<div class="btns">' +
+        (hasVerifiedCode ? '<button type="button" class="fd-btn fd-btn--lime fd-btn--full" data-act="im-in">' + esc(t("imIn")) + '</button>' : "") +
+        '<button type="button" class="fd-btn ' + (hasVerifiedCode ? "fd-btn--outline" : "fd-btn--lime") + ' fd-btn--full" data-act="call-me">' + esc(t("callMe")) + "</button></div>");
     el.hidden = false;
   }
 
@@ -628,6 +688,34 @@
     else if (act === "close-chat") closeChat();
     else if (act === "attach") { var p = $("#fd-picker"); p.hidden = !p.hidden; }
     else if (act === "report") { openChat(); E.freeText(t("reportMsg")); }
+    else if (act === "talk-human") { if (!chatOpen) openChat(); E.freeText(t("talkHuman")); }
+    else if (act === "confirm-fix") {
+      var incId = el.getAttribute("data-inc");
+      var rsvId = ctx && ctx.r ? ctx.r.resourceId : null;
+      if (window.FDL3 && window.FDL3.isOnline() && incId) {
+        el.disabled = true;
+        window.FDL3.sendAction({
+          kind: "confirm_fix",
+          incidentId: incId,
+          reservationResourceId: rsvId || undefined,
+          actor: ctx && ctx.guest ? ctx.guest.fullName : "Guest"
+        }).then(function (r) {
+          el.disabled = false;
+          if (r && (r.ok || r.closed || r.syncedToLayer3)) {
+            toast(lang === "de" ? "Danke für Ihre Bestätigung! Fall geschlossen." : "Thanks for confirming! Case closed.");
+            if (rsvId) {
+              window.FDL3.fetchGuestView(rsvId).then(function (gv) {
+                if (gv && scenario && scenario.rsv === rsvId) E.applyLayer3GuestView(gv, true);
+              });
+            }
+          } else {
+            toast((r && (r.error || r.note)) || (lang === "de" ? "Bestätigung noch nicht möglich." : "Could not close yet — our team is checking."));
+          }
+        });
+      } else {
+        toast(lang === "de" ? "Danke für Ihre Bestätigung!" : "Thanks for confirming!");
+      }
+    }
     else if (act === "call") {
       if (st.waiting === "guest" && st.chips[0] && st.chips[0].call) { closeChat(); E.guestSend(); }
       else toast(t("callDemo"));
@@ -747,10 +835,32 @@
   }
 
   if (window.FDL3) {
-    window.FDL3.onEvent(function () {
+    window.FDL3.onEvent(function (ev) {
+      if (ev && ev.type === "snapshot_reset") {
+        if (scenario && scenario.isLiveMode && ctx && ctx.r) {
+          loadLiveReservation(ctx.r.resourceId);
+        }
+        return;
+      }
+      if (ev && ev.type === "approval_decided" && scenario && !scenario.isLiveMode) {
+        var cur = E.current(), st = E.state(), p = ev.payload || {};
+        var isApproved = p.decision === "approved" || (p.approval && (p.approval.status === "executed" || p.approval.status === "approved"));
+        var decidedBy = p.decidedBy || (p.approval && p.approval.decidedBy) || "Ops";
+        if (st && st.waiting === "world" && cur && cur.l2 && cur.l2.kind === "approval" && isApproved) {
+          var matchesRsv = p.incident && Array.isArray(p.incident.affectedReservationIds) && ctx && ctx.r && p.incident.affectedReservationIds.indexOf(ctx.r.resourceId) >= 0;
+          if (matchesRsv) {
+            E.log("approval", "Approved in Layer 3 by " + decidedBy + " · " + cur.l2.title);
+            E.next();
+          }
+        }
+        return;
+      }
       if (scenario && scenario.isLiveMode && ctx && ctx.r) {
-        window.FDL3.fetchGuestView(ctx.r.resourceId).then(function (gv) {
-          if (gv) E.applyLayer3GuestView(gv, true);
+        var rsvId = ctx.r.resourceId;
+        window.FDL3.fetchGuestView(rsvId).then(function (gv) {
+          if (gv && scenario && scenario.isLiveMode && scenario.rsv === rsvId) {
+            E.applyLayer3GuestView(gv, true);
+          }
         });
       }
     });

@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="css/ark.css">
 <style>
   /* Demo stage: the guest's phone on the left, the director on the right. Dark, so the phone is the brightest thing in the room. */
-  :root { --st-bg: #0c0c0c; --st-panel: #151515; --st-panel-2: #1d1d1d; --st-line: rgba(255,255,255,0.09); --st-line-2: rgba(255,255,255,0.18); --st-fg: #ffffff; --st-sub: #a9a9a9; --st-muted: #6f6f6f; --st-lime: #ddf299; --st-warn: #ff8f5e; color-scheme: dark; }
+  :root { --st-bg: #0c0c0c; --st-panel: #151515; --st-panel-2: #1d1d1d; --st-line: rgba(255,255,255,0.09); --st-line-2: rgba(255,255,255,0.18); --st-fg: #ffffff; --st-sub: #a9a9a9; --st-muted: #929292; --st-lime: #ddf299; --st-warn: #ff8f5e; color-scheme: dark; }
+  html.embed .demos { display: none; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--st-bg); color: var(--st-fg); font-family: var(--ark-font-display); -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
@@ -102,6 +103,7 @@
   @media (max-width: 720px) { .scenarios { grid-template-columns: repeat(2, minmax(0, 1fr)); } .control { grid-template-columns: minmax(0, 1fr); } .tools { flex-direction: row; flex-wrap: wrap; } }
   @media (prefers-reduced-motion: reduce) { .log .row { animation: none; } }
 </style>
+<script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.classList.add("embed");</script>
 </head>
 <body class="ark">
 <div class="stage">
@@ -123,7 +125,7 @@
         <p>Layer 1, from the guest's side. Saturday 28 November, replayed on Arbio's own reservation page. Everything on the phone is built from the data pack.</p>
       </div>
       <div class="head-r">
-        <nav class="demos mono" aria-label="Demos"><a href="/">Unified Stage</a><a href="index.html" aria-current="page">Visitor demo</a><a href="sous.html" target="arbio-sous" title="Opens Sous in its own window. Both stay in sync.">Technician demo ↗</a><a href="live.html">Side by side</a></nav>
+        <nav class="demos mono" aria-label="Demos"><a href="/" target="_top">Unified Stage</a><a href="index.html" aria-current="page">Visitor demo</a><a href="sous.html" target="arbio-sous" title="Opens Sous in its own window. Both stay in sync.">Technician demo ↗</a><a href="live.html">Side by side</a></nav>
         <div class="seg mono" role="group" aria-label="Phone theme"><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div>
       </div>
     </div>

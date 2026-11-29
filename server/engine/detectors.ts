@@ -6,10 +6,12 @@
  *   1. Smart Lock Low Battery vs Upcoming Arrival (any `vendor_b` lock < 15%)
  *   2. Paid Double-Booking Collisions (any overlapping confirmed+paid stays on any unit)
  *   3. Entity-Linked Ops Emails (building outages, door code rotations, noise/police complaints)
- *   4. Unresolved Guest Conversations (dynamically scans ALL threads in `conversations.json` for
- *      unanswered guest messages, Auto-Reply handoffs in EN/DE/IT, Auto-Reply lies vs broken
- *      equipment, unfulfilled compensation promises, and late-checkout vs cleaning collisions!)
- *   5. Knowledge & Listing Conflicts across all units (stale Wi-Fi, door codes, keybox codes, pets)
+ *   4. Knowledge & Listing Conflicts across all units (stale Wi-Fi, door codes, keybox codes, pets, house rules)
+ *   5. Unresolved Guest Conversations (dynamically scans ALL threads in `conversations.json` for
+ *      unanswered guest messages, Auto-Reply handoffs in EN/DE/IT/ES/FR, Auto-Reply lies vs broken
+ *      equipment/house rules, unfulfilled compensation promises, and late-checkout vs cleaning collisions!)
+ *   6. Same-Day Approved Late-Checkout vs Cleaning Job Collisions (`jobs` vs departing conversations)
+ *   7. Proactive Sunday / After-Hours Kiosk Key-Handover Scanner (non-smartlock kiosk units)
  */
 
 import { OpsDatabase } from '../db/database.js';
@@ -20,6 +22,36 @@ import type { ConflictRecord, FaultDomain, OpsEventInput } from '../../shared/ty
 export interface DetectorScanResult {
   events: OpsEventInput[];
   conflicts: ConflictRecord[];
+}
+
+const APPLIANCE_SYNONYMS: Array<{ canonical: RegExp; query: RegExp }> = [
+  {
+    canonical: /washing|washer|laundry/i,
+    query: /\b(washing\s*machine|washer|laundry|lavadora|waschmaschine|w[äa]sche|lave[- ]linge|lavatrice)\b/i,
+  },
+  {
+    canonical: /dish\s*wash/i,
+    query: /\b(dish\s*washer|sp[üu]lmaschine|geschirrsp[üu]ler|lavavajillas|lave[- ]vaisselle|lavastoviglie)\b/i,
+  },
+  {
+    canonical: /dryer/i,
+    query: /\b(dryer|trockner|secadora|s[èe]che[- ]linge|asciugatrice)\b/i,
+  },
+  {
+    canonical: /air\s*cond|\bac\b/i,
+    query: /\b(air\s*conditioning|air\s*con|ac|klimaanlage|aire\s*acondicionado|climatisation)\b/i,
+  },
+];
+
+function matchesDegradedAmenity(textLower: string, amenityName: string): boolean {
+  const nameLower = amenityName.toLowerCase();
+  if (textLower.includes(nameLower)) return true;
+  for (const syn of APPLIANCE_SYNONYMS) {
+    if (syn.canonical.test(nameLower) && syn.query.test(textLower)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -75,18 +107,27 @@ export function classifyConversationThread(
     payload.promisedAt = priorPromiseMsg.date;
   }
 
-  // 1. Pests / Bed bugs
-  if (/(bed\s*bug|brown bugs|mattress seam|itchy.*bites|bettwanzen)/i.test(lower)) {
+  // 0. Acute life-safety emergencies (gas, fire, smoke in flat, flood from ceiling, trapped in elevator)
+  if (
+    /(?:smell\s+gas|gas\s*leak|gasgeruch|\bfire\b|\bfeuer\b|es\s+brennt|flames|carbon\s+monoxide|kohlenmonoxid|water.*(?:coming|pouring|leaking).*ceiling|wasser.*aus\s+der\s+decke|stuck\s+in\s+(?:the\s+)?(?:elevator|lift)|aufzug\s+steckt\s+fest|eingesperrt|unconscious|bewusstlos)/i.test(
+      lower
+    )
+  ) {
+    return { domain: 'safety_emergency', summaryText: recentGuestText, payload };
+  }
+
+  // 1. Pests / Bed bugs (EN/DE/FR)
+  if (/(bed\s*bug|brown bugs|mattress seam|itchy.*bites|bettwanzen|punaises\s+de\s+lit|piq[ûu]res)/i.test(lower)) {
     return { domain: 'pests', summaryText: recentGuestText, payload: { ...payload, suspectedPest: 'bed_bugs' } };
   }
 
-  // 2. Mould / Health
-  if (/(mould|mold|schimmel)/i.test(lower)) {
+  // 2. Mould / Health (EN/DE/FR)
+  if (/(mould|mold|schimmel|moisissure)/i.test(lower)) {
     return { domain: 'mould_health', summaryText: recentGuestText, payload };
   }
 
-  // 3. Smoke detector / Safety device
-  if (/(smoke detector|rauchmelder)/i.test(lower)) {
+  // 3. Smoke detector / Safety device (including "Melder piept" / ceiling beeping)
+  if (/(smoke detector|rauchmelder|melder.*piep|piep.*melder|detector.*beep|beeping.*ceiling|alarm.*beep)/i.test(lower)) {
     const lateMatch = recentGuestText.match(/bis\s*(\d{1,2})(?::(\d{2}))?\s*uhr|until\s*(\d{1,2}:\d{2})/i);
     if (lateMatch) payload.requestedLateCheckout = lateMatch[3] || `${lateMatch[1].padStart(2, '0')}:${lateMatch[2] || '00'}`;
     return { domain: 'safety_smoke_detector', summaryText: recentGuestText, payload };
@@ -106,8 +147,12 @@ export function classifyConversationThread(
     return { domain: 'heating', summaryText: recentGuestText, payload };
   }
 
-  // 6. Wi-Fi / Internet
-  if (/(internet is down|wifi|wlan|router|fritz!box|vodafone|client call)/i.test(lower)) {
+  // 6. Wi-Fi / Internet (supports hyphenated "wi-fi"!)
+  if (
+    /(internet\s+(?:is\s+)?(?:down|not\s+working|broken|offline|weg|geht\s+nicht)|wi-?fi|wlan|router|fritz!box|vodafone|client\s+call)/i.test(
+      lower
+    )
+  ) {
     const callMatch = recentGuestText.match(/call at (\d{1,2}:\d{2})/i);
     if (callMatch) payload.clientCallTime = callMatch[1];
     return { domain: 'wifi', summaryText: recentGuestText, payload };
@@ -127,14 +172,18 @@ export function classifyConversationThread(
     return { domain: 'turnover_conflict', summaryText: recentGuestText, payload };
   }
 
-  // 9. Pet policy inquiry (asking permission to bring a pet)
-  if (/(darf ich.*hund|bring.*dog|bring.*pet|haustiere auf anfrage|pets on request)/i.test(lower)) {
+  // 9. Pet policy inquiry (asking permission to bring a pet — EN/DE/ES/FR/IT)
+  if (
+    /(darf ich.*hund|bring.*dog|bring.*pet|mit.*hund|are.*dogs?.*allowed|haustiere auf anfrage|pets on request|\b(?:dogs?|hunde?|pets?|haustiere?)\b)/i.test(
+      lower
+    )
+  ) {
     return { domain: 'pet_policy', summaryText: recentGuestText, payload };
   }
 
-  // 10. Auto-reply lied about an out-of-order amenity on this unit!
+  // 10. Auto-reply lied about an out-of-order amenity on this unit (multilingual!)
   for (const brokenName of unitDegradedNames) {
-    if (lower.includes(brokenName.toLowerCase())) {
+    if (matchesDegradedAmenity(lower, brokenName)) {
       return {
         domain: 'appliance',
         summaryText: `Guest asked about ${brokenName} (currently out_of_order on unit): ${recentGuestText}`,
@@ -158,6 +207,14 @@ export function classifyConversationThread(
   }
 
   return { domain: 'guest_request', summaryText: recentGuestText, payload: { ...payload, fullThreadLength: fullThreadText.length } };
+}
+
+function maxIsoTime(a: string, b: string): string {
+  const ma = Date.parse(a);
+  const mb = Date.parse(b);
+  if (Number.isNaN(ma)) return b;
+  if (Number.isNaN(mb)) return a;
+  return ma >= mb ? a : b;
 }
 
 export function runProactiveDetectors(opsDb: OpsDatabase, currentTime: string): DetectorScanResult {
@@ -267,36 +324,127 @@ export function runProactiveDetectors(opsDb: OpsDatabase, currentTime: string): 
     if (em.received_at > currentTime || !em.resolved_location_id) continue;
     const rawEm = JSON.parse(em.raw_json as string);
     const meta = rawEm.extractedMetadata || {};
+    // Preserve receivedAt separately, while dispatching tickets/timers at active shift time `max(received_at, currentTime)`!
+    const dispatchAt = maxIsoTime(String(em.received_at), currentTime);
 
-    if (em.parsed_category === 'building_heating_maintenance' || em.parsed_category === 'building_utility_outage') {
-      events.push({
-        idempotencyKey: `det-email-${em.id}`,
-        occurredAt: em.received_at as string,
-        source: 'email',
-        eventType: em.parsed_category as string,
-        buildingResourceId: em.resolved_location_id as string,
-        domain: 'heating',
-        actor: `email:${em.from_name}`,
-        text: em.parsed_summary as string,
-        payload: { emailId: em.id, subject: em.subject, ...meta },
-      });
+    if (
+      em.parsed_category === 'building_heating_maintenance' ||
+      em.parsed_category === 'building_utility_outage' ||
+      em.parsed_category === 'safety_emergency'
+    ) {
+      const domain: FaultDomain =
+        em.parsed_category === 'safety_emergency'
+          ? 'safety_emergency'
+          : em.parsed_category === 'building_utility_outage'
+            ? 'building_utility'
+            : 'heating';
+      const locRow = db
+        .prepare('SELECT resource_id, layer, pms_id, parent_pms_id, name FROM locations WHERE resource_id = ?')
+        .get(em.resolved_location_id) as
+        | { resource_id: string; layer: string; pms_id: string; parent_pms_id: string | null; name: string }
+        | undefined;
+
+      if (locRow?.layer === 'property') {
+        // Fan out property-scoped outages to every child building so affected stays are never 0!
+        const childBlds = db
+          .prepare(`SELECT resource_id FROM locations WHERE layer = 'building' AND parent_pms_id = ?`)
+          .all(locRow.pms_id) as Array<{ resource_id: string }>;
+        for (const cb of childBlds) {
+          events.push({
+            idempotencyKey: `det-email-${em.id}-${cb.resource_id}`,
+            occurredAt: dispatchAt,
+            source: 'email',
+            eventType: em.parsed_category as string,
+            buildingResourceId: cb.resource_id,
+            domain,
+            actor: `email:${em.from_name}`,
+            text: em.parsed_summary as string,
+            payload: { emailId: em.id, subject: em.subject, receivedAt: em.received_at, ...meta },
+          });
+        }
+      } else if (locRow?.layer === 'unit') {
+        // Never pass a unit resource_id as buildingResourceId — pass unitResourceId (+ active stay)!
+        const activeStay = db
+          .prepare(
+            `SELECT resource_id FROM reservations
+             WHERE unit_resource_id = ?
+               AND lifecycle_state IN ('during_stay', 'pre_checkin')
+               AND arrival_date <= date(?, '+1 day')
+               AND departure_date >= ?
+             ORDER BY CASE lifecycle_state WHEN 'during_stay' THEN 0 ELSE 1 END LIMIT 1`
+          )
+          .get(locRow.resource_id, todayDate, todayDate) as { resource_id: string } | undefined;
+        events.push({
+          idempotencyKey: `det-email-${em.id}`,
+          occurredAt: dispatchAt,
+          source: 'email',
+          eventType: em.parsed_category as string,
+          unitResourceId: locRow.resource_id,
+          reservationResourceId: activeStay?.resource_id,
+          domain,
+          actor: `email:${em.from_name}`,
+          text: em.parsed_summary as string,
+          payload: { emailId: em.id, subject: em.subject, receivedAt: em.received_at, ...meta },
+        });
+      } else {
+        events.push({
+          idempotencyKey: `det-email-${em.id}`,
+          occurredAt: dispatchAt,
+          source: 'email',
+          eventType: em.parsed_category as string,
+          buildingResourceId: em.resolved_location_id as string,
+          domain,
+          actor: `email:${em.from_name}`,
+          text: em.parsed_summary as string,
+          payload: { emailId: em.id, subject: em.subject, receivedAt: em.received_at, ...meta },
+        });
+      }
     }
 
     if (em.parsed_category === 'door_code_change') {
       const effectiveDate = String(meta.effectiveDate || '2026-12-01');
       const newCode = String(meta.newCode || '');
-      const bldLoc = db
-        .prepare('SELECT pms_id, name FROM locations WHERE resource_id = ?')
-        .get(em.resolved_location_id) as { pms_id: string; name: string } | undefined;
+      const locRow = db
+        .prepare('SELECT resource_id, layer, pms_id, parent_pms_id, name FROM locations WHERE resource_id = ?')
+        .get(em.resolved_location_id) as
+        | { resource_id: string; layer: string; pms_id: string; parent_pms_id: string | null; name: string }
+        | undefined;
 
-      if (bldLoc) {
-        const bldUnits = db
-          .prepare(`SELECT resource_id FROM locations WHERE layer = 'unit' AND parent_pms_id = ?`)
-          .all(bldLoc.pms_id) as Array<{ resource_id: string }>;
+      if (locRow) {
+        // Resolve up to parent building if a door-code email landed on a unit, or down to all units if property!
+        let targetBuilding = locRow;
+        if (locRow.layer === 'unit' && locRow.parent_pms_id) {
+          const parentBld = db
+            .prepare(`SELECT resource_id, layer, pms_id, parent_pms_id, name FROM locations WHERE pms_id = ?`)
+            .get(locRow.parent_pms_id) as
+            | { resource_id: string; layer: string; pms_id: string; parent_pms_id: string | null; name: string }
+            | undefined;
+          if (parentBld) targetBuilding = parentBld;
+        }
+
+        let bldUnits: Array<{ resource_id: string }> = [];
+        if (targetBuilding.layer === 'property') {
+          const childBlds = db
+            .prepare(`SELECT pms_id FROM locations WHERE layer = 'building' AND parent_pms_id = ?`)
+            .all(targetBuilding.pms_id) as Array<{ pms_id: string }>;
+          for (const cb of childBlds) {
+            const units = db
+              .prepare(`SELECT resource_id FROM locations WHERE layer = 'unit' AND parent_pms_id = ?`)
+              .all(cb.pms_id) as Array<{ resource_id: string }>;
+            bldUnits.push(...units);
+          }
+        } else if (targetBuilding.layer === 'building') {
+          bldUnits = db
+            .prepare(`SELECT resource_id FROM locations WHERE layer = 'unit' AND parent_pms_id = ?`)
+            .all(targetBuilding.pms_id) as Array<{ resource_id: string }>;
+        } else {
+          bldUnits = [{ resource_id: targetBuilding.resource_id }];
+        }
 
         const spanningStays: Array<Record<string, any>> = [];
+        const postCutoffArrivals: Array<Record<string, any>> = [];
         for (const u of bldUnits) {
-          const stays = db
+          const spanning = db
             .prepare(
               `SELECT * FROM reservations
                WHERE unit_resource_id = ?
@@ -304,27 +452,53 @@ export function runProactiveDetectors(opsDb: OpsDatabase, currentTime: string): 
                  AND arrival_date < ? AND departure_date >= ?`
             )
             .all(u.resource_id, effectiveDate, effectiveDate) as Array<Record<string, any>>;
-          spanningStays.push(...stays);
+          spanningStays.push(...spanning);
+
+          const upcoming = db
+            .prepare(
+              `SELECT * FROM reservations
+               WHERE unit_resource_id = ?
+                 AND lifecycle_state IN ('confirmed', 'pre_checkin', 'during_stay')
+                 AND arrival_date >= ? AND arrival_date <= date(?, '+14 days')`
+            )
+            .all(u.resource_id, effectiveDate, effectiveDate) as Array<Record<string, any>>;
+          postCutoffArrivals.push(...upcoming);
         }
 
-        if (spanningStays.length > 0) {
+        const primaryStays = spanningStays.length > 0 ? spanningStays : postCutoffArrivals;
+        if (primaryStays.length > 0) {
+          const spanningSummary =
+            spanningStays.length > 0
+              ? `${spanningStays.length} stay(s) span this cutoff (${spanningStays.map((s) => s.guest_name).join(', ')})`
+              : '0 spanning stays';
+          const postSummary =
+            postCutoffArrivals.length > 0
+              ? `; ${postCutoffArrivals.length} post-cutoff arrival(s) need updated check-in templates/KB (${postCutoffArrivals
+                  .map((s) => `${s.guest_name} ${s.arrival_date}`)
+                  .join(', ')})`
+              : '';
+
           events.push({
-            idempotencyKey: `det-code-rotation-${em.id}-${em.resolved_location_id}`,
+            idempotencyKey: `det-code-rotation-${em.id}-${targetBuilding.resource_id}`,
             occurredAt: currentTime,
             source: 'detector',
             eventType: 'proactive_door_code_rotation',
-            buildingResourceId: em.resolved_location_id as string,
-            unitResourceId: spanningStays[0].unit_resource_id as string,
-            reservationResourceId: spanningStays[0].resource_id as string,
+            buildingResourceId: targetBuilding.resource_id,
+            unitResourceId: primaryStays[0].unit_resource_id as string,
+            reservationResourceId: primaryStays[0].resource_id as string,
             domain: 'access',
             actor: 'detector:door_code_rotation',
-            text: `${bldLoc.name} door code rotates to ${newCode} on ${effectiveDate} 00:00. ${spanningStays.length} stay(s) span this cutoff (${spanningStays.map((s) => s.guest_name).join(', ')}) and must receive the new code beforehand.`,
+            text: `${targetBuilding.name} door code rotates to ${newCode} on ${effectiveDate} 00:00. ${spanningSummary}${postSummary}.`,
             payload: {
               emailId: em.id,
+              receivedAt: em.received_at,
               newCode,
               effectiveDate,
+              isFutureRotation: effectiveDate > todayDate,
               affectedUnitIds: bldUnits.map((u) => u.resource_id),
-              affectedReservationIds: spanningStays.map((s) => s.resource_id),
+              affectedReservationIds: primaryStays.map((s) => s.resource_id),
+              upcomingArrivalReservationIds: postCutoffArrivals.map((s) => s.resource_id),
+              upcomingArrivalGuests: postCutoffArrivals.map((s) => `${s.guest_name} (${s.arrival_date})`),
             },
           });
         }
@@ -341,7 +515,7 @@ export function runProactiveDetectors(opsDb: OpsDatabase, currentTime: string): 
 
       events.push({
         idempotencyKey: `det-email-${em.id}`,
-        occurredAt: em.received_at as string,
+        occurredAt: dispatchAt,
         source: 'email',
         eventType: 'email_noise_police_complaint',
         unitResourceId: em.resolved_location_id as string,
@@ -349,7 +523,7 @@ export function runProactiveDetectors(opsDb: OpsDatabase, currentTime: string): 
         domain: 'noise_complaint',
         actor: `email:${em.from_name}`,
         text: em.parsed_summary as string,
-        payload: { emailId: em.id, subject: em.subject, ...meta },
+        payload: { emailId: em.id, subject: em.subject, receivedAt: em.received_at, ...meta },
       });
     }
   }
@@ -357,13 +531,20 @@ export function runProactiveDetectors(opsDb: OpsDatabase, currentTime: string): 
   // =========================================================================
   // SCANNER 4: Dynamic Knowledge, Equipment, Keybox & Listing Conflict Audit (ALL Units)
   // =========================================================================
-  const allUnits = db.prepare(`SELECT resource_id FROM locations WHERE layer = 'unit'`).all() as Array<{
-    resource_id: string;
-  }>;
+  const allUnits = db
+    .prepare(`SELECT resource_id, name, raw_json, resolved_json FROM locations WHERE layer = 'unit'`)
+    .all() as Array<{ resource_id: string; name: string; raw_json: string; resolved_json: string }>;
   const seenConflictIds = new Set<string>();
   const degradedByUnit = new Map<string, string[]>();
+  const partyRiskUnits = new Set<string>();
 
   for (const u of allUnits) {
+    const rawUnit = JSON.parse(u.raw_json) as Record<string, any>;
+    const opNotes = String(rawUnit.operationalInfo?.notes || '');
+    if (/party\s+risk|no\s+visitors|terrace.*closed/i.test(opNotes)) {
+      partyRiskUnits.add(u.resource_id);
+    }
+
     const activeConvs = db
       .prepare(
         `SELECT r.resource_id FROM reservations r
@@ -374,7 +555,7 @@ export function runProactiveDetectors(opsDb: OpsDatabase, currentTime: string): 
 
     const toCheck = activeConvs.length > 0 ? activeConvs.map((c) => c.resource_id) : [undefined];
     for (const rsvId of toCheck) {
-      const { unit, conflicts } = resolveUnitContext(opsDb, u.resource_id, rsvId);
+      const { unit, conflicts } = resolveUnitContext(opsDb, u.resource_id, rsvId, currentTime);
       degradedByUnit.set(
         u.resource_id,
         unit.degradedAmenities.map((a) => a.name)
@@ -409,16 +590,41 @@ export function runProactiveDetectors(opsDb: OpsDatabase, currentTime: string): 
     if (msgs.length === 0) continue;
 
     const lastMsg = msgs[msgs.length - 1];
+    const prevMsg = msgs.length >= 2 ? msgs[msgs.length - 2] : null;
     const lastBody = String(lastMsg.body || '').toLowerCase();
     const isHandoff = /(passed this on to my colleagues|kolleginnen und kollegen weitergegeben|passato le altre domande)/i.test(lastBody);
     const isOpenColleagueCheck = !lastMsg.isIncoming && /(checking what is going on|organising a technician|will update you)/i.test(lastBody);
     const unitDegraded = degradedByUnit.get(cr.unit_resource_id as string) || [];
     const hasAutoReplyEquipmentLie =
       lastMsg.sentBy === 'Auto-reply' &&
-      unitDegraded.some((eq) => lastBody.includes(eq.toLowerCase()));
+      unitDegraded.some((eq) => matchesDegradedAmenity(lastBody, eq));
 
-    const needsAttention = Boolean(cr.has_unread) || isHandoff || isOpenColleagueCheck || hasAutoReplyEquipmentLie;
+    const hasAutoReplyHouseRulesLie =
+      partyRiskUnits.has(cr.unit_resource_id as string) &&
+      lastMsg.sentBy === 'Auto-reply' &&
+      /\b(of course|yes|ja|gerne|sure|no problem)\b/i.test(lastBody) &&
+      Boolean(prevMsg?.isIncoming) &&
+      /(?:friends|visitors|dinner|party|guests\s+over|feiern|besuch|freunde|terrace|dachterrasse)/i.test(String(prevMsg?.body || ''));
+
+    const needsAttention =
+      Boolean(cr.has_unread) || isHandoff || isOpenColleagueCheck || hasAutoReplyEquipmentLie || hasAutoReplyHouseRulesLie;
     if (!needsAttention) continue;
+
+    if (hasAutoReplyHouseRulesLie) {
+      events.push({
+        idempotencyKey: `conv-intake-${cr.reservation_resource_id}-noise_complaint`,
+        occurredAt: String(lastMsg.date || currentTime),
+        source: 'snapshot',
+        eventType: 'conversation_auto_reply_house_rules_conflict',
+        unitResourceId: cr.unit_resource_id as string,
+        reservationResourceId: cr.reservation_resource_id as string,
+        domain: 'noise_complaint',
+        actor: String(cr.guest_name),
+        text: `Auto-reply contradicted house/visitor rules ("${String(lastMsg.body)}") in response to "${String(prevMsg?.body || '')}".`,
+        payload: { autoReplyContradiction: true, messageId: lastMsg.id },
+      });
+      continue;
+    }
 
     const classified = classifyConversationThread(msgs, unitDegraded, cr.lifecycle_state as string);
     if (!classified) continue;
@@ -435,6 +641,220 @@ export function runProactiveDetectors(opsDb: OpsDatabase, currentTime: string): 
       text: classified.summaryText,
       payload: classified.payload,
     });
+  }
+
+  // =========================================================================
+  // SCANNER 6: Same-Day Cleaning Job vs Approved Late-Checkout Clash
+  // (Placed after Scanner 5 so existing unit appliance/safety cases correlate cleanly!)
+  // =========================================================================
+  const todayCleanJobs = db
+    .prepare(
+      `SELECT * FROM jobs
+       WHERE department = 'housekeeping'
+         AND status = 'not_started'
+         AND scheduled_date = ?
+         AND scheduled_time IS NOT NULL`
+    )
+    .all(todayDate) as Array<Record<string, any>>;
+
+  for (const job of todayCleanJobs) {
+    const depRsvId = job.reservation_resource_id as string | null;
+    if (!depRsvId) continue;
+    const convRow = db
+      .prepare('SELECT raw_json FROM conversations WHERE reservation_resource_id = ?')
+      .get(depRsvId) as { raw_json: string } | undefined;
+    if (!convRow) continue;
+
+    const conv = JSON.parse(convRow.raw_json) as { messages?: Array<Record<string, any>> };
+    const msgs = conv.messages || [];
+    // Find a human staff message approving a late checkout time later than `job.scheduled_time`
+    const CHECKOUT_CONTEXT_RX =
+      /(?:check[- ]?out|late\s+check|auschecken|abreise|bleiben|stay\s+until|leave\s+(?:at|around|by|until)|verlassen)/i;
+    const NON_CHECKOUT_ETA_RX =
+      /(?:plumber|technician|handwerker|klempner|elektriker|electrician|repair|reparatur|inspect|inspektion|drain|abfluss|boiler|therme|heating|heizung|deliver|lieferung|cleaner\s+will)/i;
+
+    let approvedLateTime: string | null = null;
+    let approvedBy: string | null = null;
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      if (m.isIncoming || m.sentBy === 'Auto-reply' || m.sentBy === 'Arbio (automatic message)') continue;
+      const bodyStr = String(m.body || '');
+      if (NON_CHECKOUT_ETA_RX.test(bodyStr)) continue;
+      if (!/(?:ist\s+in\s+ordnung|in\s+ordnung|kein\s+problem|no\s+problem|confirmed|approved|is\s+fine|works\s+for\s+us|all\s+set|gerne|ok\b)/i.test(bodyStr)) {
+        continue;
+      }
+      // Require check-out/departure context in either this staff reply or the immediately preceding guest message
+      const prevGuestMsg = msgs
+        .slice(0, i)
+        .reverse()
+        .find((pm) => pm.isIncoming);
+      const hasCheckoutContext =
+        CHECKOUT_CONTEXT_RX.test(bodyStr) || (prevGuestMsg ? CHECKOUT_CONTEXT_RX.test(String(prevGuestMsg.body || '')) : false);
+      if (!hasCheckoutContext) continue;
+
+      const timeMatch = bodyStr.match(/\b(\d{1,2}):(\d{2})\b/);
+      if (timeMatch) {
+        const hhmm = `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`;
+        if (hhmm > String(job.scheduled_time)) {
+          approvedLateTime = hhmm;
+          approvedBy = String(m.sentBy || 'Staff');
+        }
+      }
+    }
+
+    if (approvedLateTime) {
+      const depRsv = db.prepare('SELECT * FROM reservations WHERE resource_id = ?').get(depRsvId) as
+        | Record<string, any>
+        | undefined;
+      const arrRsv = db
+        .prepare(
+          `SELECT * FROM reservations
+           WHERE unit_resource_id = ? AND arrival_date = ? AND lifecycle_state != 'cancelled' LIMIT 1`
+        )
+        .get(job.unit_resource_id, todayDate) as Record<string, any> | undefined;
+      const arrRaw = arrRsv ? (JSON.parse(arrRsv.raw_json as string) as Record<string, any>) : null;
+      const incomingGuests = Number(arrRaw?.guest?.composition?.numberOfGuests || 0);
+
+      events.push({
+        idempotencyKey: `det-turnover-clash-${job.job_id}-${approvedLateTime}`,
+        occurredAt: currentTime,
+        source: 'detector',
+        eventType: 'proactive_turnover_clash',
+        unitResourceId: job.unit_resource_id as string,
+        reservationResourceId: depRsvId,
+        domain: 'turnover_conflict',
+        actor: 'detector:turnover_job_clash',
+        text: `Cleaning collision detected: ${approvedBy} approved ${approvedLateTime} late check-out for ${depRsv?.guest_name || 'departing guest'}, but housekeeping job #${job.job_id} is still scheduled at ${job.scheduled_time}${arrRsv ? ` ahead of ${arrRsv.guest_name} (${incomingGuests || '?'} guests)` : ''}. Reschedule cleaning start to ${approvedLateTime}.`,
+        payload: {
+          jobId: job.job_id,
+          scheduledTime: job.scheduled_time,
+          requestedLateCheckout: approvedLateTime,
+          approvedBy,
+          departingReservationId: depRsvId,
+          arrivingReservationId: arrRsv?.resource_id || null,
+          incomingGuests,
+        },
+      });
+    }
+  }
+
+  // =========================================================================
+  // SCANNER 7: Proactive Sunday / After-Hours Key-Handover Detector
+  // (100% general: any non-smartlock unit whose key kiosk/locker is closed on arrival day!)
+  // =========================================================================
+  const allKnowledgeRows = db.prepare('SELECT title, body_markdown, links_json FROM knowledge_entries').all() as Array<{
+    title: string;
+    body_markdown: string;
+    links_json: string;
+  }>;
+
+  for (const u of allUnits) {
+    const resolved = JSON.parse(u.resolved_json) as {
+      lineageResourceIds?: string[];
+      mergedCheckInSteps?: Array<{ name?: string; description?: string; smartLockResourceId?: string }>;
+    };
+    const lineageSet = new Set(resolved.lineageResourceIds || [u.resource_id]);
+
+    // Check whether this unit uses smart locks or physical key kiosk/locker
+    const hasSmartLock = (resolved.mergedCheckInSteps || []).some((s) => Boolean(s.smartLockResourceId));
+    if (hasSmartLock) continue;
+
+    // Collect check-in instructions across lineage locations + linked KB entries
+    const lineageLocs = db
+      .prepare(
+        `SELECT raw_json FROM locations WHERE resource_id IN (${Array.from(lineageSet)
+          .map(() => '?')
+          .join(',')})`
+      )
+      .all(...Array.from(lineageSet)) as Array<{ raw_json: string }>;
+
+    const accessTexts: string[] = [];
+    for (const loc of lineageLocs) {
+      const r = JSON.parse(loc.raw_json) as Record<string, any>;
+      for (const step of (r.accessInfo?.checkInSteps || []) as Array<Record<string, any>>) {
+        if (step.description) accessTexts.push(String(step.description));
+        for (const m of (step.accessMethods || []) as Array<Record<string, any>>) {
+          if (m.instructions) accessTexts.push(String(m.instructions));
+        }
+      }
+    }
+    for (const k of allKnowledgeRows) {
+      const links = JSON.parse(k.links_json) as Array<{ resourceId: string }>;
+      if (links.some((l) => lineageSet.has(l.resourceId))) {
+        accessTexts.push(`${k.title}\n${k.body_markdown}`);
+      }
+    }
+
+    const combinedAccessText = accessTexts.join('\n');
+    const sundayClosed = /(?:sunday\s+closed|sun\s+closed|sonntag.*geschlossen|closed\s+on\s+sunday)/i.test(combinedAccessText);
+    const hoursMatch = combinedAccessText.match(
+      /(?:open|offen|trafik|kiosk)[^.\n]{0,40}?(\d{1,2})(?::(\d{2}))?\s*(?:to|bis|-)\s*(\d{1,2})(?::(\d{2}))?/i
+    );
+    const openHour = hoursMatch ? Number(hoursMatch[1]) : null;
+    const closingHour = hoursMatch ? Number(hoursMatch[3]) : null;
+    if (!sundayClosed && closingHour === null && openHour === null) continue;
+
+    // Check upcoming arrivals within the next 48h
+    const upcomingArrivals = db
+      .prepare(
+        `SELECT * FROM reservations
+         WHERE unit_resource_id = ?
+           AND lifecycle_state IN ('confirmed', 'pre_checkin')
+           AND arrival_date >= ?
+           AND arrival_date <= date(?, '+2 days')`
+      )
+      .all(u.resource_id, todayDate, todayDate) as Array<Record<string, any>>;
+
+    for (const rsv of upcomingArrivals) {
+      const arrivalDow = new Date(`${rsv.arrival_date}T12:00:00Z`).getUTCDay(); // 0 = Sunday
+      const isSundayArrival = sundayClosed && arrivalDow === 0;
+
+      // Also check if guest conversation mentions arriving outside kiosk hours (after closing OR before opening, e.g. 01:00!)
+      let afterHoursArrival = false;
+      if (closingHour !== null || openHour !== null) {
+        const cRow = db
+          .prepare('SELECT raw_json FROM conversations WHERE reservation_resource_id = ?')
+          .get(rsv.resource_id) as { raw_json: string } | undefined;
+        if (cRow) {
+          const cObj = JSON.parse(cRow.raw_json) as { messages?: Array<Record<string, any>> };
+          const guestMsgs = (cObj.messages || []).filter((m) => m.isIncoming).map((m) => String(m.body || '')).join(' ');
+          const etaMatch = guestMsgs.match(/(?:arrive|arriving|arrival|land|ankommen|anreise)[^0-9\n]{0,30}(\d{1,2}):(\d{2})/i);
+          if (etaMatch) {
+            const etaHour = Number(etaMatch[1]);
+            if ((closingHour !== null && etaHour >= closingHour) || (openHour !== null && etaHour < openHour)) {
+              afterHoursArrival = true;
+            }
+          }
+        }
+      }
+
+      if (isSundayArrival || afterHoursArrival) {
+        const hoursDesc =
+          openHour !== null && closingHour !== null
+            ? `outside kiosk hours ${String(openHour).padStart(2, '0')}:00–${String(closingHour).padStart(2, '0')}:00`
+            : `after kiosk closing hour ${closingHour}:00`;
+        events.push({
+          idempotencyKey: `det-kiosk-handover-${u.resource_id}-${rsv.resource_id}`,
+          occurredAt: currentTime,
+          source: 'detector',
+          eventType: 'proactive_kiosk_handover',
+          unitResourceId: u.resource_id,
+          reservationResourceId: rsv.resource_id as string,
+          domain: 'access',
+          actor: 'detector:kiosk_hours_guard',
+          text: `Proactive key-handover required for ${rsv.guest_name} arriving at ${u.name} on ${rsv.arrival_date} (${isSundayArrival ? 'Sunday — key kiosk closed' : hoursDesc}). Arrange advance owner/staff handover and verify unit readiness.`,
+          payload: {
+            unitName: u.name,
+            guestName: rsv.guest_name,
+            arrivalDate: rsv.arrival_date,
+            reason: isSundayArrival ? 'kiosk_closed_sunday' : 'after_kiosk_hours',
+            kioskClosedDay: isSundayArrival ? 'Sunday' : null,
+            kioskOpenHour: openHour,
+            kioskClosingHour: closingHour,
+          },
+        });
+      }
+    }
   }
 
   return { events, conflicts: allConflicts };

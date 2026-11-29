@@ -9,7 +9,8 @@
 <style>
   /* Side by side: the guest's phone (Layer 1) on the left, Sous (Layer 2) on the right, one clock.
      Reuses js/stage.js, so the controls below carry the same IDs as the visitor demo. */
-  :root { --st-bg: #0c0c0c; --st-panel: #151515; --st-line: rgba(255,255,255,0.09); --st-line-2: rgba(255,255,255,0.18); --st-fg: #ffffff; --st-sub: #a9a9a9; --st-muted: #6f6f6f; --st-lime: #ddf299; color-scheme: dark; }
+  :root { --st-bg: #0c0c0c; --st-panel: #151515; --st-line: rgba(255,255,255,0.09); --st-line-2: rgba(255,255,255,0.18); --st-fg: #ffffff; --st-sub: #a9a9a9; --st-muted: #929292; --st-lime: #ddf299; color-scheme: dark; }
+  html.embed .demos { display: none; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--st-bg); color: var(--st-fg); font-family: var(--ark-font-display); -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
@@ -67,12 +68,13 @@
     iframe#sous { height: 92vh; }
   }
 </style>
+<script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.classList.add("embed");</script>
 </head>
 <body class="ark">
 <div class="live">
   <header class="bar">
     <div class="ttl"><b>Arbio</b><span>Front Desk (Layer 1) + Sous (Layer 2), live</span></div>
-    <nav class="demos mono" aria-label="Demos"><a href="/">Unified Stage</a><a href="index.html">Visitor demo</a><a href="sous.html">Technician demo</a><a href="live.html" aria-current="page">Side by side</a></nav>
+    <nav class="demos mono" aria-label="Demos"><a href="/" target="_top">Unified Stage</a><a href="index.html">Visitor demo</a><a href="sous.html">Technician demo</a><a href="live.html" aria-current="page">Side by side</a></nav>
     <div class="clock"><b id="clock">--:--</b><span class="mono" id="clock-day">Saturday</span></div>
     <button type="button" class="next" id="next" disabled><span class="lbl"><small id="next-k">Up next</small><span id="next-l">Loading…</span></span><kbd>Space</kbd></button>
     <div class="tools">

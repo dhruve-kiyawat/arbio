@@ -8,7 +8,7 @@
  */
 
 import 'dotenv/config';
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,8 +27,57 @@ import {
   summarizeInternalHandoff,
 } from '../ai/geminiService.js';
 import { runTruthReconciledRag } from '../ai/ragPipeline.js';
-import { registerCrossLayerRoutes } from './crossLayerRoutes.js';
-import type { SystemSnapshotResponse, TicketStatus } from '../../shared/types.js';
+import { doesIncidentApplyToReservation, registerCrossLayerRoutes } from './crossLayerRoutes.js';
+import type { IncidentDetail, SystemSnapshotResponse, TicketStatus } from '../../shared/types.js';
+
+const FAULT_DOMAIN_ENUM = z.enum([
+  'heating',
+  'access',
+  'mould_health',
+  'cleanliness',
+  'appliance',
+  'safety_smoke_detector',
+  'safety_emergency',
+  'building_utility',
+  'turnover_conflict',
+  'extension',
+  'double_booking',
+  'wifi',
+  'noise_complaint',
+  'pests',
+  'compensation_claim',
+  'pet_policy',
+  'guest_request',
+  'knowledge_drift',
+]);
+
+const isoTimestampSchema = z
+  .string()
+  .refine(
+    (s) => {
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/);
+      if (!m) return false;
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      const hh = Number(m[4]);
+      const mm = Number(m[5]);
+      const ss = m[6] !== undefined ? Number(m[6]) : 0;
+      if (mo < 1 || mo > 12 || d < 1 || d > 31 || hh > 23 || mm > 59 || ss > 59) return false;
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return false;
+      return !Number.isNaN(Date.parse(s));
+    },
+    { message: 'Must be a valid calendar ISO-8601 timestamp with timezone offset' }
+  );
+
+function httpStatusForError(err: any, fallback = 400): number {
+  if (typeof err?.statusCode === 'number') return err.statusCode;
+  const msg = String(err?.message || '');
+  if (/not found/i.test(msg)) return 404;
+  if (/closed|already|cannot|not pending|conflict|firewall|forbidden|owner/i.test(msg)) return 409;
+  return fallback;
+}
 
 export function createApp(options?: { dbPath?: string; dataDir?: string }) {
   const opsDb = new OpsDatabase(options?.dbPath || process.env.DB_PATH || ':memory:');
@@ -42,8 +91,24 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
   void postgresMirror.connectIfConfigured();
   void vectorStore.connectIfConfigured().then(() => vectorStore.syncFromOpsDb(opsDb));
 
-  // Mirror incident updates asynchronously to PostgreSQL when DATABASE_URL is active
+  // Track active SSE clients so bridge routes (e.g. teachback_created) can push live events too
+  const sseClients = new Set<Response>();
+  const broadcastSse = (type: string, payload: unknown) => {
+    const chunk = `event: ${type}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const client of sseClients) {
+      try {
+        client.write(chunk);
+      } catch {
+        sseClients.delete(client);
+      }
+    }
+  };
+
+  // Mirror incident updates to PostgreSQL & re-sync vector store on KB conflict patches / resets
   engine.subscribe((evt) => {
+    if (evt.type === 'conflict_resolved' || evt.type === 'snapshot_reset') {
+      void vectorStore.syncFromOpsDb(opsDb);
+    }
     if (postgresMirror.enabled && evt.payload && typeof evt.payload === 'object' && 'id' in (evt.payload as any)) {
       const maybeInc = evt.payload as any;
       if (typeof maybeInc.id === 'string' && maybeInc.id.startsWith('inc-')) {
@@ -65,11 +130,11 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
   app.use(express.json({ limit: '512kb' }));
 
   // Unified Cross-Layer Bridge (Layer 1 Front Desk ↔ Layer 2 Sous ↔ Layer 3 Control Plane)
-  registerCrossLayerRoutes(app, engine);
+  registerCrossLayerRoutes(app, engine, broadcastSse);
 
   // Serve synthetic data pack & integrated Layer 1/2 Arbio Ark prototype on the exact same origin
   const dataRoot = path.resolve(process.cwd(), 'data');
-  if (fs.existsSync(dataRoot)) {
+  if (fs.existsSync(dataRoot) && process.env.DISABLE_PUBLIC_DATA !== 'true') {
     app.use('/data', express.static(dataRoot));
     app.use('/arbio-bbh-2026/data', express.static(dataRoot));
   }
@@ -167,8 +232,8 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
 
   // Truth-Reconciled MongoDB Vector RAG vs Naive RAG Comparison Endpoint
   const ragCompareSchema = z.object({
-    reservationResourceId: z.string().min(4),
-    query: z.string().min(2).max(1000),
+    reservationResourceId: z.string().trim().min(4),
+    query: z.string().trim().min(2).max(1000),
   });
   app.post('/api/rag/compare', async (req, res) => {
     const parsed = ragCompareSchema.safeParse(req.body);
@@ -185,7 +250,7 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
       });
       res.json(comparison);
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      res.status(httpStatusForError(err, 404)).json({ error: err.message });
     }
   });
 
@@ -227,9 +292,7 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
                    ORDER BY arrival_date ASC LIMIT 1`
                 )
                 .get(u.resource_id, today, today) as Record<string, any> | undefined;
-              const unitIncs = openIncs.filter(
-                (inc) => inc.unitResourceIds.includes(u.resource_id as string)
-              );
+              const unitIncs = openIncs.filter((inc) => inc.unitResourceIds.includes(u.resource_id as string));
               const highestSeverity = unitIncs.some((i) => i.severity === 'urgent')
                 ? 'urgent'
                 : unitIncs.some((i) => i.severity === 'high')
@@ -323,23 +386,27 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
       const ctx = engine.getCompiledContext(req.params.reservationId);
       res.json(ctx);
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      res.status(httpStatusForError(err, 404)).json({ error: err.message });
     }
   });
 
   // Ingest ANY new plain-text ops email dynamically at runtime (entityMatcher links to unit/building!)
   const emailIngestSchema = z.object({
-    fromName: z.string().min(1),
-    fromEmail: z.string().min(3),
-    subject: z.string().min(1),
-    body: z.string().min(1),
-    receivedAt: z.string().optional(),
+    fromName: z.string().trim().min(1),
+    fromEmail: z.string().trim().min(3),
+    subject: z.string().trim().min(1),
+    body: z.string().trim().min(1),
+    receivedAt: isoTimestampSchema.optional(),
   });
   app.post('/api/emails', (req, res) => {
     const parsed = emailIngestSchema.safeParse(req.body || {});
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
-    const out = engine.ingestPlainTextEmail(parsed.data);
-    res.json(out);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid email payload', issues: parsed.error.issues });
+    try {
+      const out = engine.ingestPlainTextEmail(parsed.data);
+      res.json(out);
+    } catch (err: any) {
+      res.status(httpStatusForError(err, 400)).json({ error: err.message });
+    }
   });
 
   // =========================================================================
@@ -347,7 +414,7 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
   // =========================================================================
   const eventSchema = z.object({
     idempotencyKey: z.string().optional(),
-    occurredAt: z.string().optional(),
+    occurredAt: isoTimestampSchema.optional(),
     source: z.enum([
       'snapshot',
       'detector',
@@ -359,12 +426,12 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
       'external_tool',
       'timer',
     ]),
-    eventType: z.string().min(1),
+    eventType: z.string().trim().min(1),
     situationId: z.string().optional(),
     reservationResourceId: z.string().optional(),
     unitResourceId: z.string().optional(),
     buildingResourceId: z.string().optional(),
-    domain: z.any().optional(),
+    domain: FAULT_DOMAIN_ENUM.optional(),
     actor: z.string().optional(),
     text: z.string().optional(),
     payload: z.record(z.unknown()).optional(),
@@ -378,20 +445,51 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
     }
 
     const body = parsed.data;
-    let domain = body.domain;
-    let extraction = null;
 
-    if (body.useAiExtraction && body.text) {
-      extraction = await extractStructuredEvent(body.text);
-      if (!domain) domain = extraction.domain;
+    try {
+      // Pre-validate referenced entity IDs so unknown IDs return 404 without writing orphan/unprocessed events
+      if (body.reservationResourceId) {
+        const resExists = opsDb.db
+          .prepare('SELECT resource_id FROM reservations WHERE resource_id = ?')
+          .get(body.reservationResourceId);
+        if (!resExists) {
+          return res.status(404).json({ error: `Reservation not found: ${body.reservationResourceId}` });
+        }
+      }
+      if (body.unitResourceId) {
+        const unitExists = opsDb.db
+          .prepare("SELECT resource_id FROM locations WHERE resource_id = ? AND layer = 'unit'")
+          .get(body.unitResourceId);
+        if (!unitExists) {
+          return res.status(404).json({ error: `Unit not found: ${body.unitResourceId}` });
+        }
+      }
+      if (body.buildingResourceId) {
+        const bldExists = opsDb.db
+          .prepare("SELECT resource_id FROM locations WHERE resource_id = ? AND layer = 'building'")
+          .get(body.buildingResourceId);
+        if (!bldExists) {
+          return res.status(404).json({ error: `Building not found: ${body.buildingResourceId}` });
+        }
+      }
+
+      let domain = body.domain;
+      let extraction = null;
+
+      if (body.useAiExtraction && body.text) {
+        extraction = await extractStructuredEvent(body.text);
+        if (!domain) domain = extraction.domain;
+      }
+
+      const result = engine.ingestEvent({ ...body, domain });
+      const context = body.reservationResourceId
+        ? engine.getCompiledContext(body.reservationResourceId)
+        : null;
+
+      res.json({ ...result, extraction, guestContext: context });
+    } catch (err: any) {
+      res.status(httpStatusForError(err, 400)).json({ error: err.message });
     }
-
-    const result = engine.ingestEvent({ ...body, domain });
-    const context = body.reservationResourceId
-      ? engine.getCompiledContext(body.reservationResourceId)
-      : null;
-
-    res.json({ ...result, extraction, guestContext: context });
   });
 
   // =========================================================================
@@ -401,49 +499,52 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
     try {
       res.json(engine.getIncidentDetail(req.params.id));
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      res.status(httpStatusForError(err, 404)).json({ error: err.message });
     }
   });
 
   app.post('/api/tickets/:id/status', (req, res) => {
     const schema = z.object({
       status: z.enum(['open', 'in_progress', 'blocked', 'waiting_owner', 'waiting_approval', 'verification_failed', 'done', 'cancelled']),
-      actor: z.string().default('Ops Agent'),
+      actor: z.string().trim().min(1, 'actor must be a non-empty string').default('Ops Agent'),
       note: z.string().optional(),
     });
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid ticket update payload', issues: parsed.error.issues });
     try {
       const detail = engine.updateTicketStatus(req.params.id, parsed.data.status as TicketStatus, parsed.data.actor, parsed.data.note);
       res.json(detail);
     } catch (err: any) {
-      res.status(409).json({ error: err.message });
+      res.status(httpStatusForError(err, 409)).json({ error: err.message });
     }
   });
 
   app.post('/api/approvals/:id/decide', (req, res) => {
     const schema = z.object({
       decision: z.enum(['approved', 'rejected']),
-      decidedBy: z.string().min(1).default('Sophie Wendt'),
+      decidedBy: z.string().trim().min(1).default('Sophie Wendt'),
       overrideReason: z.string().optional(),
     });
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid approval decision payload', issues: parsed.error.issues });
+    if (parsed.data.decision === 'rejected' && (!parsed.data.overrideReason || parsed.data.overrideReason.trim().length < 3)) {
+      return res.status(400).json({ error: 'overrideReason (at least 3 characters) is required when rejecting an approval.' });
+    }
     try {
       const out = engine.decideApproval({ approvalId: req.params.id, ...parsed.data });
       res.json(out);
     } catch (err: any) {
-      res.status(400).json({ error: err.message });
+      res.status(httpStatusForError(err, 400)).json({ error: err.message });
     }
   });
 
   app.post('/api/incidents/:id/relocation-consent', (req, res) => {
     const schema = z.object({
       accepted: z.boolean(),
-      actor: z.string().min(1).default('Guest Communication'),
+      actor: z.string().trim().min(1).default('Guest Communication'),
     });
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid relocation consent payload', issues: parsed.error.issues });
     try {
       res.json(
         engine.resolveRelocationConsent({
@@ -453,46 +554,56 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
         })
       );
     } catch (err: any) {
-      res.status(409).json({ error: err.message });
+      res.status(httpStatusForError(err, 409)).json({ error: err.message });
     }
   });
 
   app.post('/api/incidents/:id/verify-fix', (req, res) => {
     const schema = z.object({
-      verifiedBy: z.string().min(1).default('Property Management'),
+      verifiedBy: z.string().trim().min(1).default('Property Management'),
       note: z.string().max(1000).optional(),
     });
     const parsed = schema.safeParse(req.body || {});
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid verify-fix payload', issues: parsed.error.issues });
     try {
       res.json(engine.verifyIncidentFix(req.params.id, parsed.data.verifiedBy, parsed.data.note));
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      res.status(httpStatusForError(err, 404)).json({ error: err.message });
     }
   });
 
   app.post('/api/incidents/:id/notify-guest', (req, res) => {
     const schema = z.object({
-      sentBy: z.string().min(1).default('Guest Communication'),
+      sentBy: z.string().trim().min(1).default('Guest Communication'),
       messageBody: z
         .string()
+        .trim()
         .min(1)
         .max(4000)
         .default('Your issue has been resolved. Please let us know if you need anything else!'),
+      targetReservationIds: z.array(z.string().min(4)).optional(),
     });
     const parsed = schema.safeParse(req.body || {});
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid notify-guest payload', issues: parsed.error.issues });
     try {
-      res.json(engine.notifyIncidentGuest(req.params.id, parsed.data.sentBy, parsed.data.messageBody));
+      const notifyFn = engine.notifyIncidentGuest.bind(engine) as (
+        incidentId: string,
+        sentBy: string,
+        messageBody: string,
+        targetReservationIds?: string[]
+      ) => IncidentDetail;
+      res.json(
+        notifyFn(req.params.id, parsed.data.sentBy, parsed.data.messageBody, parsed.data.targetReservationIds)
+      );
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      res.status(httpStatusForError(err, 404)).json({ error: err.message });
     }
   });
 
   app.post('/api/incidents/:id/close', (req, res) => {
-    const schema = z.object({ actor: z.string().min(1).default('Ops Lead') });
+    const schema = z.object({ actor: z.string().trim().min(1).default('Ops Lead') });
     const parsed = schema.safeParse(req.body || {});
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid close payload', issues: parsed.error.issues });
     try {
       const result = engine.closeIncident(req.params.id, parsed.data.actor);
       if (!result.closed) {
@@ -500,18 +611,18 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
       }
       res.json(result);
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      res.status(httpStatusForError(err, 404)).json({ error: err.message });
     }
   });
 
   app.post('/api/conflicts/:id/patch-kb', (req, res) => {
-    const schema = z.object({ actor: z.string().min(1).default('Property Management') });
+    const schema = z.object({ actor: z.string().trim().min(1).default('Property Management') });
     const parsed = schema.safeParse(req.body || {});
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid patch-kb payload', issues: parsed.error.issues });
     try {
       res.json(engine.patchKnowledgeConflict(req.params.id, parsed.data.actor));
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      res.status(httpStatusForError(err, 404)).json({ error: err.message });
     }
   });
 
@@ -520,22 +631,47 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
   // =========================================================================
   app.post('/api/clock/advance', (req, res) => {
     const schema = z.object({
-      targetTimeIso: z.string().min(10),
+      targetTimeIso: isoTimestampSchema,
       situationFilter: z.array(z.string()).optional(),
     });
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid targetTimeIso or situationFilter', issues: parsed.error.issues });
 
-    const out = clock.advanceTo(parsed.data.targetTimeIso, {
-      situationFilter: parsed.data.situationFilter,
-    });
-    res.json({ ...out, snapshot: buildSnapshot() });
+    try {
+      const out = clock.advanceTo(parsed.data.targetTimeIso, {
+        situationFilter: parsed.data.situationFilter,
+      });
+      broadcastSse('clock_advanced', {
+        clock: out.clock,
+        firedEvents: out.firedEvents.length,
+        preventedEvents: out.preventedEvents.length,
+        firedTimers: out.firedTimers,
+      });
+      res.json({ ...out, snapshot: buildSnapshot() });
+    } catch (err: any) {
+      res.status(httpStatusForError(err, 400)).json({ error: err.message });
+    }
   });
 
   app.post('/api/clock/step', (req, res) => {
-    const { situationFilter } = req.body || {};
-    const out = clock.stepNext(situationFilter);
-    res.json({ ...out, snapshot: buildSnapshot() });
+    const schema = z.object({
+      situationFilter: z.array(z.string()).optional(),
+    });
+    const parsed = schema.safeParse(req.body || {});
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid situationFilter', issues: parsed.error.issues });
+
+    try {
+      const out = clock.stepNext(parsed.data.situationFilter);
+      broadcastSse('clock_advanced', {
+        clock: out.clock,
+        firedEvents: out.firedEvents.length,
+        preventedEvents: out.preventedEvents.length,
+        firedTimers: out.firedTimers,
+      });
+      res.json({ ...out, snapshot: buildSnapshot() });
+    } catch (err: any) {
+      res.status(httpStatusForError(err, 400)).json({ error: err.message });
+    }
   });
 
   app.post('/api/clock/reset', (_req, res) => {
@@ -548,31 +684,37 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
   // =========================================================================
   app.post('/api/ai/draft-reply', async (req, res) => {
     const schema = z.object({
-      reservationResourceId: z.string().min(4),
+      reservationResourceId: z.string().trim().min(4),
       incidentId: z.string().optional(),
+      guestMessage: z.string().max(2000).optional(),
     });
     const parsed = schema.safeParse(req.body || {});
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid draft-reply payload', issues: parsed.error.issues });
     try {
       const ctx = engine.getCompiledContext(parsed.data.reservationResourceId);
       const inc = parsed.data.incidentId ? engine.getIncidentDetail(parsed.data.incidentId) : null;
-      const draft = await draftGuestSafeReply(ctx, inc);
+      if (inc && !doesIncidentApplyToReservation(inc, ctx, engine.getCurrentTime())) {
+        return res.status(403).json({
+          error: 'Forbidden: incidentId does not belong to this reservation or active stay.',
+        });
+      }
+      const draft = await draftGuestSafeReply(ctx, inc, parsed.data.guestMessage);
       res.json(draft);
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      res.status(httpStatusForError(err, 404)).json({ error: err.message });
     }
   });
 
   app.post('/api/ai/handoff-brief', async (req, res) => {
-    const schema = z.object({ incidentId: z.string().min(4) });
+    const schema = z.object({ incidentId: z.string().trim().min(4) });
     const parsed = schema.safeParse(req.body || {});
-    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues });
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid handoff-brief payload', issues: parsed.error.issues });
     try {
       const inc = engine.getIncidentDetail(parsed.data.incidentId);
       const brief = await summarizeInternalHandoff(inc);
       res.json(brief);
     } catch (err: any) {
-      res.status(404).json({ error: err.message });
+      res.status(httpStatusForError(err, 404)).json({ error: err.message });
     }
   });
 
@@ -585,15 +727,22 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders();
 
+    sseClients.add(res);
     res.write(`event: connected\ndata: ${JSON.stringify({ at: clock.getClockState().currentTime })}\n\n`);
     const unsub = engine.subscribe((evt) => {
       res.write(`event: ${evt.type}\ndata: ${JSON.stringify(evt.payload)}\n\n`);
     });
 
     req.on('close', () => {
+      sseClients.delete(res);
       unsub();
       res.end();
     });
+  });
+
+  // JSON 404 for unknown /api/* routes (never fall through to HTML)
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API route not found' });
   });
 
   // Serve built React frontend in production mode
@@ -612,6 +761,30 @@ export function createApp(options?: { dbPath?: string; dataDir?: string }) {
       res.sendFile(path.join(webDist, 'index.html'));
     });
   }
+
+  // Express JSON error-handling middleware (never leaks HTML stack traces or local filesystem paths)
+  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+    const status =
+      typeof err?.status === 'number'
+        ? err.status
+        : typeof err?.statusCode === 'number'
+          ? err.statusCode
+          : err?.type === 'entity.too.large'
+            ? 413
+            : err?.type === 'entity.parse.failed'
+              ? 400
+              : 500;
+    const message =
+      err?.type === 'entity.parse.failed'
+        ? 'Malformed JSON request body'
+        : err?.type === 'entity.too.large'
+          ? 'Request payload too large'
+          : status >= 500
+            ? 'Internal server error'
+            : String(err?.message || 'Bad request');
+    if (res.headersSent) return;
+    res.status(status).json({ error: message });
+  });
 
   return { app, opsDb, engine, clock };
 }

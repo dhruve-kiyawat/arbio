@@ -14,6 +14,7 @@
  */
 
 import { DatabaseSync } from 'node:sqlite';
+import type { TeachBackRule } from '../../shared/types.js';
 
 export class OpsDatabase {
   public readonly db: DatabaseSync;
@@ -326,7 +327,70 @@ export class OpsDatabase {
         sim_time TEXT NOT NULL,
         applied_replay_ids_json TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS teach_back_rules (
+        id TEXT PRIMARY KEY,
+        case_id TEXT,
+        reservation_resource_id TEXT,
+        title TEXT NOT NULL,
+        rule TEXT NOT NULL,
+        applies_to TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
     `);
+  }
+
+  public insertTeachBackRule(rule: TeachBackRule): TeachBackRule {
+    this.db
+      .prepare(
+        `INSERT INTO teach_back_rules (id, case_id, reservation_resource_id, title, rule, applies_to, actor, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        rule.id,
+        rule.caseId ?? null,
+        rule.reservationResourceId ?? null,
+        rule.title,
+        rule.rule,
+        rule.appliesTo,
+        rule.actor,
+        rule.createdAt
+      );
+    return rule;
+  }
+
+  public listTeachBackRules(): TeachBackRule[] {
+    const rows = this.db
+      .prepare(
+        `SELECT id, case_id, reservation_resource_id, title, rule, applies_to, actor, created_at
+         FROM teach_back_rules
+         ORDER BY created_at DESC, rowid DESC`
+      )
+      .all() as Array<{
+        id: string;
+        case_id: string | null;
+        reservation_resource_id: string | null;
+        title: string;
+        rule: string;
+        applies_to: string;
+        actor: string;
+        created_at: string;
+      }>;
+    return rows.map((r) => ({
+      id: r.id,
+      ...(r.case_id ? { caseId: r.case_id } : {}),
+      ...(r.reservation_resource_id ? { reservationResourceId: r.reservation_resource_id } : {}),
+      title: r.title,
+      rule: r.rule,
+      appliesTo: r.applies_to,
+      actor: r.actor,
+      createdAt: r.created_at,
+    }));
+  }
+
+  public clearTeachBackRules(): void {
+    this.db.exec('DELETE FROM teach_back_rules;');
   }
 
   /** Clears all live Layer 3 projection tables so a fresh snapshot/replay can run cleanly. */
@@ -343,7 +407,13 @@ export class OpsDatabase {
       DELETE FROM unit_holds;
       DELETE FROM audit_logs;
       DELETE FROM clock_state;
+      DELETE FROM teach_back_rules;
     `);
+  }
+
+  /** Alias for resetLiveState() for backward/cross-layer compatibility. */
+  public resetDynamicState(): void {
+    this.resetLiveState();
   }
 
   /** Clears ALL tables (both seeded snapshot and live engine tables). */
